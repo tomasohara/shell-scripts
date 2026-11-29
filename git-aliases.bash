@@ -148,6 +148,9 @@
 #     Use '--' to separate paths from revisions, like this:
 #     'git <command> [<revision>...] -- [<file>...]'
 #
+# TODO3:
+# - Fix issues noted under docs/claude-git-alias-quirks-nov2026.txt.
+#
 ## UPDATE 2026-10-25: adds dynamic env. lookup for GIT_DRY and GIT_NO_CONFIRM.
 ## UPDATE 09 Aug 26: tags long-standing issues: see "quirk/bug"
 
