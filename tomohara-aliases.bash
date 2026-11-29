@@ -289,6 +289,7 @@ function startup-trace () { if [ "$STARTUP_TRACING" = "1" ]; then echo "$@" "[$H
 ## function conditional-source () { if [ -e "$1" ]; then source "$1"; else echo "Warning: bash script file not found (so not sourced):"; echo "    $1"; fi; }
 ## function quiet-conditional-source { source "$@" > /dev/null 2>&1; }
 function conditional-source () {
+    startup-trace "conditional-source" "$@"
     if [ -e "$1" ]; then
         source "$1";
     elif [ "${SKIP_WARNING:-0}" = "1" ]; then
@@ -299,7 +300,8 @@ function conditional-source () {
     fi;
 }
 # quiet-conditional-source(filename): omits warning (but still outputs errors)
-function quiet-conditional-source { SKIP_WARNING=1 conditional-source; }
+## BAD: function quiet-conditional-source { SKIP_WARNING=1 conditional-source; }
+function quiet-conditional-source { SKIP_WARNING=1 conditional-source "$@"; }
 #
 # Enable full-blown startup tracing if evailable
 # note: kept separate for use in other scripts
