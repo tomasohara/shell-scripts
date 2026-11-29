@@ -94,6 +94,7 @@
 #   set_xterm_title.bash startup-tracing.bash
 # - Supplemental scripts:
 #   anaconda-aliases.bash git-aliases.bash kill_em.bash ps_mine.bash
+## UPDATE 2026-11-28: reworks quiet-conditional-source to show sourcing errors
 ## UPDATE 2026-11-14: perl-[usual] rename
 ## UPDATE 2026-11-11: grepl-entry tweaks
 ## UPDATE 2026-11-01: refine function-usage error handling; adds rename-emoji usage
@@ -275,15 +276,30 @@ alias tomohara-setup='source "$TOM_BIN/$master_alias_script"'
 
 # Alias for startup-script tracing via startup-trace function
 if [ ! -e "$HOME/temp" ]; then
-   echo "WARNING: creating $HOME/temp for startup script logs"
+   ## OLD: echo "WARNING: creating $HOME/temp for startup script logs"
+   echo "FYI: creating $HOME/temp for startup script logs"
    mkdir "$HOME/temp"
 fi
 #
 # Define simple version of startup tracing
 function startup-trace () { if [ "$STARTUP_TRACING" = "1" ]; then echo "$@" "[$HOSTNAME $(date)]" >> "$HOME/temp/.startup-$HOSTNAME-$$.log"; fi; }
-# conditional-source(filename): source in bash commands from filename if exists
-function conditional-source () { if [ -e "$1" ]; then source "$1"; else echo "Warning: bash script file not found (so not sourced):"; echo "    $1"; fi; }
-function quiet-conditional-source { source "$@" > /dev/null 2>&1; }
+# conditional-source(filename): source in bash commands from filename if exists,
+# issuing warning unless SKIP_WARNING=1.
+## OLD:
+## function conditional-source () { if [ -e "$1" ]; then source "$1"; else echo "Warning: bash script file not found (so not sourced):"; echo "    $1"; fi; }
+## function quiet-conditional-source { source "$@" > /dev/null 2>&1; }
+function conditional-source () {
+    if [ -e "$1" ]; then
+        source "$1";
+    elif [ "${SKIP_WARNING:-0}" = "1" ]; then
+        true;
+    else
+        echo "Warning: bash script file not found (so not sourced):";
+        echo "    $1";
+    fi;
+}
+# quiet-conditional-source(filename): omits warning (but still outputs errors)
+function quiet-conditional-source { SKIP_WARNING=1 conditional-source; }
 #
 # Enable full-blown startup tracing if evailable
 # note: kept separate for use in other scripts
