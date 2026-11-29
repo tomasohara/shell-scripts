@@ -5,6 +5,9 @@
 #    source ~/bin/tomohara-aliases.bash
 #    source ~/bin/anaconda-aliases.bash
 #
+# Warning:
+# - Anaconda support is being phased out due to too many problems related to library conflicts (e.g., during C++ builds for GNU utilities).
+#
 # Note:
 # - This depends on Tom's usual aliases (see all-tomohara-aliases-etc.bash).
 # - Disables shellcheck nitpicking:
@@ -14,6 +17,7 @@
 #
 # TODO: reproduce alias definitions from tomohara-aliases.bash here so independent
 # TODO3: document environment variables: CONDA_PROMPT_MODIFIER, XTERM_TITLE_SUFFIX, etc.
+# TODO4: fix issues under docs/claude-anaconda-aliases-quirks-nov2026.txt.
 #
 #------------------------------------------------------------------------
 # Copyright (c) 2020-2025 ScrappyCito, LLC
