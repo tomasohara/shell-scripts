@@ -74,3 +74,9 @@ P2: standardize env vars across scripts: see https://www.gnu.org/software/bash/m
 Wed 11 Nov 26
 
 P3: Replace direct usages of ~/temp with $TEMP (or $TMP if discardable).
+
+--------------------------------------------------------------------------------
+Sat 28 Nov 26
+
+
+P4: Fix issues noted under docs (e.g., claude-git-alias-quirks-nov2026.txt).
