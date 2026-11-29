@@ -237,6 +237,7 @@ fi
 if [ "$DEBUG_LEVEL" -lt 5 ]; then
     rm "$aux_base"*
 else
-    echo "See "
+    ## OLD: echo "See "
+    echo "For temporary files, see following:"
     ls "$aux_base"*
 fi
