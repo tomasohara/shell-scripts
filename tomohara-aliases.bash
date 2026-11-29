@@ -941,7 +941,8 @@ if [ "$OSTYPE" = "solaris" ]; then other_file_args=""; fi
 ## TAKE1: alias cls="printf '\33[H\33[2J'"
 ##   where \33 is octal code for Escape (i.e., 0x1B)
 ## TAKE2
-alias clear="echo 'use cls instead (or command clear)'"
+## OLD: alias clear="echo 'use cls instead (or command clear)'"
+alias clear="echo -e 'use cls instead; or\n\tcommand clear'"
 alias cls="command clear -x"
 # reset: wrapper around command with warning scrollback buffer
 ## TODO3: use reset-terminal?
