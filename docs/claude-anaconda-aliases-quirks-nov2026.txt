@@ -1,0 +1,37 @@
+Sat 28 Nov 26
+
+I reviewed your commit ef7e9e3d to anaconda-aliases.bash and changed nothing. Both fixes are correct, and I found one new edge-case bug
+  plus a few smaller points.
+
+What the commit gets right
+  
+- ANACONDA_HOME derivation (lines 39–43): with conda off the path, it now stays empty and falls through to the
+  /usr/local/misc/programs/anaconda3 fallback instead of becoming the parent of the current directory. I confirmed this by sourcing the
+  file from /tmp with a bare environment.
+- conda-activate-env-like (line 224): the inference line had been commented out with no replacement, so bin_dir was never reassigned and
+  the error always fired. Restoring it fixes that.
+  
+Issues
+  
+1. An empty env name silently prepends /bin to PATH. With no argument and system python, the regex turns /usr/bin/python3 into //bin,
+   which exists, so it passes the check. I ran conda-activate-env-like "" and got no error and status 0. A usage check on an empty $1
+   would close it.
+2. The inference only works when python is already inside an env. From anaconda3/envs/nlp/bin/python3 it gives the right sibling env. From
+   the base install (anaconda3/bin/python3) it gives /home/x/test-env/bin, which lacks anaconda3/envs. That case then hits the "unable to
+   resolve" error, so it fails safely.
+3. The error message is uninformative. "Error: unable to resolve anaconda bin dir" names neither the env nor the directory tried, and goes
+   to stdout. This is why it was hard to trace in the ai-user log.
+4. The function carries on after an error. It still calls add-conda-env-to-xterm-title and returns 0.
+5. Line 219's message is inaccurate. "neither ANACONDA_HOME set nor python in path" can't be true for the first half, since ANACONDA_HOME
+   always gets the fallback. The real condition is that the env isn't under it.
+6. Line 221's trace says "inferring ANACONDA_HOME" when it is inferring the bin dir.
+
+Minor
+
+- Line 224 calls which $python again instead of reusing $python_path from line 217.
+- Line 224 uses \2 in the Perl replacement where $2 is the proper form, and the outer capture group is unused.
+- Line 217 (local python_path="$(...)") goes against the file's own note at lines 87–89 about separating declaration from assignment;
+  shellcheck flags it as SC2155, and likewise line 311. 
+- Line 40 leaves conda_path as a global after sourcing. It's harmless, since activation-helper declares its own local.
+- The "/home" test at line 44 is now mostly dead: it only caught the old bug when run from a directory under /home.
+- shellcheck also reports SC2145 at lines 134 and 163 ("...($@)" should be $*); these predate your commit.

@@ -1,0 +1,61 @@
+Sat 28 Nov 26
+
+I've finished reading both files; nothing was changed. Findings below, most
+serious first. Of these I ran only two: the dry-run output and the first
+time-diff. The rest come from reading the code.
+
+git-aliases.bash
+
+Likely real bugs
+
+1. git stash pop can apply an unrelated old stash (lines 383–392, and again at
+   1036–1041). When there is nothing to stash, git stash creates no entry,
+   but git stash pop still runs and pops whatever older stash is on top. This
+   is probably the "conflicts in repos not changed" quirk noted at line 328.
+   Fix: only pop if the stash count went up.
+2. Dry-run mode breaks every function that reads git output (line 172). With
+   GIT_DRY=1, git-root-alias returns the literal text # git  rev-parse 
+   --show-toplevel. The same applies to git-diff-list, git-current-branch, and
+   the rev-parse --verify checks in git-diff-plus (which then treat every
+   argument as a revision). Read-only queries need command git.
+3. invoke-next-single-checkin can never work (lines 883–884). It writes
+   _git-template.$$e.sh (note the stray e) and then sources _template.$$.sh, a
+   different name.
+4. GIT_TIME_DIFF first reading is garbage (lines 188, 195). declare -f 
+   last_time_ns doesn't declare anything, and ${last_time_ns:-0} is never
+   empty, so the first diff is the time since 1970 (I got diff=1795854367.6s).
+5. eval of a command containing the filename (lines 941–958). A repo file with
+   $(...), a backquote or " in its name gets evaluated. In GIT_NO_CONFIRM
+   mode this happens with no prompt.
+6. Endless loop in unattended mode (lines 964–966). If a commit fails, the
+   same file is still first in the diff list, and git-next-checkin recurses on
+   it forever when GIT_NO_CONFIRM=1 (auto-next defaults to on).
+
+Hazards
+
+7. Token printed to the terminal (lines 332, 502): GIT_TOKEN is echoed in the
+   UNSAFE_GIT_CREDENTIALS path.
+8. git commit -m commits everything staged, not just the named files
+   (line 519). A failed git add or commit doesn't stop the push either.
+9. git-update-commit-push-all uses * (line 560), which adds untracked files
+   and skips dot files.
+10. Branch check is a substring match (line 1031): grep -c "$branch" lets dev
+    pass for development; the checkout then fails but the stash/pop still
+    runs.
+11. Log name can be corrupted (line 286): the "applying workaround" message
+    goes to stdout inside a function whose stdout is the file name.
+12. GIT_IGNORE replaces --force instead of adding to it (line 608). The TODO
+    there may already cover this.
+
+Minor
+
+13. Line 353: the "use git-update-force" error path returns status 0.
+14. Line 458: "$dir/$file" is wrong when file has a directory part.
+15. Line 926 uses bare egrep rather than $egrep.
+16. Lines 751, 768, 471: loop variables arg, f, dir aren't local.
+17. Line 851: the root and current directory are spliced into a Perl regex
+    unquoted, so a path with +, ( or $ breaks it.
+18. Line 1055: git-current-branch returns nothing on a detached HEAD; git 
+    branch --show-current is sturdier.
+19. Any wrapper run outside a repo still creates ./log-files.
+
