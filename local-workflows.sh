@@ -100,7 +100,7 @@ fi
 
 # Display script usage
 usage() {
-    echo "Usage: $0 [--help|-h] [--build|-b] [--cacheless|-c] [--docker|-d] [--file <workflow_file>] [--json <act_json>]"
+    echo "Usage: $0 [-] [--help|-h] [--build|-b] [--cacheless|-c] [--docker|-d] [--file <workflow_file>] [--json <act_json>]"
     echo "Options:"
     echo "  --build     (-b)    Run docker build"
     echo "  --cacheless (-c)    Run docker build by clearing build caches"
@@ -113,6 +113,7 @@ usage() {
     echo "Note:"
     echo "- Use ACT_PROGRAM to specify different act program."
     echo "- Use RUN_OPTS to specify additional act options (e.g., --container-architecture linux/amd64 for MacOS)."
+    echo "- The - option is used to bypass usage notes."
     echo ""
     exit 1
 }
@@ -163,6 +164,9 @@ set_option(){
     esac
 }
 
+if [[ $# -eq 0 ]]; then
+    usage
+fi
 while [[ $# -gt 0 ]]; do
     set_option "$1"
     shift
@@ -182,6 +186,9 @@ if [ "${TRACE:-0}" = "1" ]; then
 fi
 if [ "${VERBOSE:-0}" = "1" ]; then
     set -o verbose
+fi
+if [[ ("${STRICT:-0}" == "1") || ("$IGNORE_ERRORS" == "0") ]]; then
+    set -euo pipefail
 fi
 
 # Change into script directory
