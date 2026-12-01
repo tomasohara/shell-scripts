@@ -3167,6 +3167,13 @@ function get-free-filename() {
     echo "$filename"
 }
 
+# recent-ubuntu: whether the current distribution is relatively recent
+# TODO2: tighten the bounds function recent-ubuntu {
+#
+function recent-ubuntu {
+    [ "$(under-linux)" == "1" ] && [[ $(linux-version) =~ VERSION=.2[0-9] ]]
+}
+
 # sudo-admin([args]): create typescript as sudo user using filename based on current
 # date using numeric suffixes if necessary until the filename is free (e.g., _config.30aug22.log2)
 # note: exsting _config*.log files are made read-only so not later overwritten
@@ -3199,8 +3206,14 @@ function sudo-admin () {
     # note: uses --login so no shared settings (e.g., env variables)
     # maldito shellcheck: SC2033 [Shell functions can't be passed to external commands]; SC2086 [Double quote to prevent globbing and word splitting]
     # shellcheck disable=SC2033,SC2086
+    if recent-ubunutu; then
+	sudo "$@" --preserve-env=INTERACTIVE_BASH -l script $script_options "$script_log"sudo "$@" --preserve-env=INTERACTIVE_BASH --login script $script_options "$script_log"
+    else
+	sudo --login script $script_options "$script_log"	
+    fi
     ## OLD: sudo --login script $script_options "$script_log"
-    sudo "$@" --preserve-env=INTERACTIVE_BASH --login script $script_options "$script_log"
+    ## TODO2: sudo "$@" --preserve-env=INTERACTIVE_BASH --login script $script_options "$script_log"
+    _sudo-usage.list
 }
 
 # sync2(): invokes files system synchronization twice: one for good effect
