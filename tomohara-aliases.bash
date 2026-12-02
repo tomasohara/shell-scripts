@@ -1011,8 +1011,10 @@ alias delete='command rm -i $other_file_args'
         echo "Warning: run enable-forced-deletions, force_echo='' ${FUNCNAME[1]} ..., or following:"
         echo -n $'\t'
         ## TODO3: for f in "$@"; do echo -n "\"$f"\"; done
-        echo "$@"
-        echo -e "\t# or: cmd-output $*"
+        ## OLD:
+        ## echo "$@"
+        ## echo -e "\t# or: cmd-output $*"
+        echo -e "\tcmd-output $*"
     }
 }
 ##
