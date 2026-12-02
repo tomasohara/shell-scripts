@@ -1246,6 +1246,9 @@ alias oscar="run-app OSCAR"
 # 1pass: run 1password (snap)
 alias 1pass="run-app 1password"
 
+# pinta image editor
+alias pinta='run-app pinta'
+
 # Docker
 # shellcheck disable=SC2046
 function docker-cleanup {
