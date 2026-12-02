@@ -18,26 +18,29 @@
 ansifilter                              #  ANSI terminal escape code filter
 ## OLD: batspp                          #  Bash Automated Testing System with Preprocessor
 bats	                                #  bash automated testing system
+## NOTE: bc and time added 2026-12-01 as tests got "command not found" under act (e.g., old-calc and gtime aliases); facilitated by Claude Code (Sonnet 5.5).
+bc                                      #  GNU basic calculator
 diffutils                               #  GNU diff utilities (diff, cmp, etc.)
 enchant-2                               #  Generic spell checking library
 git                                     #  Fast, distributed revision control system
 jupyter-core                            #  Core common functionality of Jupyter projects
-kdiff3                                  #  Compares and merges files or directories
+## OLD: kdiff3                          #  Compares and merges files or directories
 less                                    #  Pager program
-lsb-release                             #  Linux Standard Base version reporting utility
+## OLD: lsb-release                     #  Linux Standard Base version reporting utility
 lynx                                    #  Text-based web browser
 ncurses-bin                             #  Terminal-related programs and scripts (e.g., tput)
 ## OLD: openssh                         #  Secure Shell (SSH) protocol for remote login
 openssh-client                          #  Secure Shell (SSH) protocol for remote login
-p7zip-full                              #  7z and 7za file archivers
+## OLD: p7zip-full                      #  7z and 7za file archivers
 perl                                    #  Practical Extraction and Report Language
-pv                                      #  Monitor the progress of data through a pipe
+## OLD: pv                              #  Monitor the progress of data through a pipe
 python3-pip                             #  Python 3 package installer
 python3                                 #  Python 3 interpreter
 python-is-python3                       #  Symlinks /usr/bin/python to python3
-rcs                                     #  Revision Control System
+## OLD: rcs                             #  Revision Control System
 tar                                     #  Tape Archiver for file archiving
 tcsh                                    #  TENEX C Shell, enhanced version of Berkeley C shell
+time                                    #  GNU time command for resource usage
 wget                                    #  Retrieves files from the web
 ## OLD: xmllint                         #  XML linting and processing tool
 libxml2-utils                           #  XML linting and processing tool
@@ -75,3 +78,9 @@ zip                                     #  Archiver for .zip files
 ##
 ## TODO: #opt# xyz
 #opt# kcov                              #  Code coverage tool for compiled programs and shell scripts
+## NOTE: Following not needed for the tests, so made optional to lessen CI installation issues
+## (e.g., kdiff3 pulls in 100+ KDE packages); facilitated by Claude Code (Fable 5.2).
+#opt# kdiff3                            #  Compares and merges files or directories
+#opt# lsb-release                       #  Linux Standard Base version reporting utility
+#opt# p7zip-full                        #  7z and 7za file archivers
+#opt# pv                                #  Monitor the progress of data through a pipe

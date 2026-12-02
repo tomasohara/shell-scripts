@@ -118,8 +118,16 @@ usage() {
     exit 1
 }
 
-# Function for set_option and implementing it
-set_option(){
+# Parse the command-line options
+# note: This is done inline rather than via a function, so that shift applies to the
+# script arguments (e.g., for options taking a value).
+## OLD: set_option(){ case "$1" in ... esac } [n.b., body now embedded in loop below]
+## NOTE: Rework facilitated by Claude Code (Fable 5.2).
+if [[ $# -eq 0 ]]; then
+    usage
+fi
+while [[ $# -gt 0 ]]; do
+    ## BAD: set_option "$1"
     case "$1" in
         --build|-b)
             RUN_BUILD=1
@@ -134,7 +142,7 @@ set_option(){
             RUN_WORKFLOW=0
             ;;
         --file|-f)
-            if [ -n "$2" ]; then
+            if [ -n "${2:-}" ]; then
                 WORKFLOW_FILE="$2"
                 shift
             else
@@ -143,7 +151,7 @@ set_option(){
             fi
             ;;
         --json|-j)
-            if [ -n "$2" ]; then
+            if [ -n "${2:-}" ]; then
                 ACT_JSON="$2"
                 shift
             else
@@ -157,18 +165,14 @@ set_option(){
         --help|-h)
             usage
             ;;
+        -)
+            # Just bypasses the usage shown when there are no arguments
+            ;;
         *)
             echo "Error: Unknown option: $1"
             usage
             ;;
     esac
-}
-
-if [[ $# -eq 0 ]]; then
-    usage
-fi
-while [[ $# -gt 0 ]]; do
-    set_option "$1"
     shift
 done
 
@@ -259,10 +263,16 @@ if [[ "$RUN_WORKFLOW" == "1" ]]; then
     ## via temporary settings script)
     # note: ACT_JSON can be used to disable act-specific flags (e.g., to enable runner matrix)
     misc_args=()
+    # Pass each environment setting separately, as act's --env takes a single VAR=value
+    # (n.b., the single combined setting garbled DEBUG_LEVEL, giving it a trailing space, etc.)
+    ## NOTE: Fix facilitated by Claude Code (Sonnet 5.5).
+    env_args=(--env "DEBUG_LEVEL=$DEBUG_LEVEL")
+    for user_env_setting in $USER_ENV; do env_args+=(--env "$user_env_setting"); done
     json="${ACT_JSON}"
     if [ "$json" != "" ]; then misc_args+=(--eventpath ./.github/workflows/"$json"); fi;
     # shellcheck disable=SC2086
-    "$act" --verbose --env "DEBUG_LEVEL=$DEBUG_LEVEL $USER_ENV" --container-architecture linux/amd64 --pull="$ACT_PULL" --workflows ./.github/workflows/"$file" $RUN_OPTS "${misc_args[@]}"
+    ## BAD: "$act" --verbose --env "DEBUG_LEVEL=$DEBUG_LEVEL $USER_ENV" --container-architecture linux/amd64 --pull="$ACT_PULL" --workflows ./.github/workflows/"$file" $RUN_OPTS "${misc_args[@]}"
+    "$act" --verbose "${env_args[@]}" --container-architecture linux/amd64 --pull="$ACT_PULL" --workflows ./.github/workflows/"$file" $RUN_OPTS "${misc_args[@]}"
     # TODO: docker tag IMAGE-ID shell-scripts-dev
     # EX (see above): docker tag $(docker images --quiet | head -1) shell-scripts-dev
 fi

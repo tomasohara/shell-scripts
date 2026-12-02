@@ -6,6 +6,7 @@
 #
 ## NOTE: Initial dashboard reporting facilitated by GitHub Copilot (GPT-5.6 Terra).
 ## UPDATE 2026-11-15: Guard missing paths and add --dispatch.
+## UPDATE 2026-11-30: Flag dependency installation issues (facilitated by Claude Code using Fable 5.2).
 
 """
 Create a weekly summary of Python, alias, and Kcov test results.
@@ -17,6 +18,7 @@ Sample usage:
    {script} --python-log=test-results/test-run.log \
        --alias-reports=test-results/batspp/txt-reports \
        --kcov-reports=test-results/batspp/kcov-output \
+       --install-issues=test-results/installation-issues.txt \
        --output=test-results/weekly-summary.json \
        --markdown=test-results/weekly-summary.md
    {script} --dispatch
@@ -49,6 +51,7 @@ PYTHON_LOG_ARG = "python-log"
 ALIAS_REPORTS_ARG = "alias-reports"
 KCOV_REPORTS_ARG = "kcov-reports"
 ENVIRONMENT_ARG = "environment"
+INSTALL_ISSUES_ARG = "install-issues"
 PREVIOUS_ARG = "previous"
 OUTPUT_ARG = "output"
 MARKDOWN_ARG = "markdown"
@@ -124,6 +127,18 @@ def parse_environment(path):
     return results
 
 
+def parse_install_issues(path):
+    """Return the dependency installation issues recorded in PATH, one per line."""
+    # note: The file is only created by the workflow when something went wrong
+    results = []
+    if path and path.exists():
+        results = [line.strip()
+                   for line in path.read_text(encoding="utf-8", errors="replace").splitlines()
+                   if line.strip()]
+        debug.trace(TL.WARNING, f"Installation issues noted in {path}: {results}")
+    return results
+
+
 def summarize_results(results, success_key):
     """Return aggregate passed, failed, and total counts for RESULTS."""
     total = sum(result["total"] for result in results.values())
@@ -172,7 +187,9 @@ def find_changes(current, previous):
     return changes
 
 
-def make_summary(python_log, alias_reports, kcov_reports, environment, previous):
+## OLD: def make_summary(python_log, alias_reports, kcov_reports, environment, previous):
+def make_summary(python_log, alias_reports, kcov_reports, environment, previous,
+                 install_issues=None):
     """Build a versioned dashboard record from the collected result files."""
     python_results = parse_python_log(python_log)
     alias_results = parse_alias_reports(alias_reports)
@@ -187,6 +204,7 @@ def make_summary(python_log, alias_reports, kcov_reports, environment, previous)
             "aliases": summarize_results(alias_results, "passed"),
         },
         "coverage": coverage,
+        "installation_issues": parse_install_issues(install_issues),
     }
     summary["changes"] = find_changes(summary, previous)
     return summary
@@ -206,6 +224,17 @@ def format_markdown(summary):
     lines.append(
         f"- **Alias coverage:** {coverage_display} "
         f"({coverage['covered']}/{coverage['instrumented']} lines)")
+
+    # Flag setup problems up front, as they can account for the failures above
+    installation_issues = summary.get("installation_issues", [])
+    if installation_issues:
+        lines.extend([
+            "",
+            "## Installation issues",
+            "> **Warning:** dependency setup was incomplete, so the results might include"
+            " spurious failures (e.g., command not found).",
+            ""])
+        lines.extend(f"- {issue}" for issue in installation_issues)
 
     changes = summary["changes"]
     if changes["baseline"]:
@@ -235,6 +264,7 @@ class WeeklyDashboard(Main):
     alias_reports = None
     kcov_reports = None
     environment = None
+    install_issues = None
     previous = None
     output = None
     markdown = None
@@ -245,6 +275,7 @@ class WeeklyDashboard(Main):
         self.alias_reports = self.get_parsed_option(ALIAS_REPORTS_ARG)
         self.kcov_reports = self.get_parsed_option(KCOV_REPORTS_ARG)
         self.environment = self.get_parsed_option(ENVIRONMENT_ARG)
+        self.install_issues = self.get_parsed_option(INSTALL_ISSUES_ARG)
         self.previous = self.get_parsed_option(PREVIOUS_ARG)
         self.output = self.get_parsed_option(OUTPUT_ARG)
         self.markdown = self.get_parsed_option(MARKDOWN_ARG)
@@ -265,7 +296,9 @@ class WeeklyDashboard(Main):
         summary = make_summary(
             Path(self.python_log), Path(self.alias_reports), Path(self.kcov_reports),
             Path(self.environment) if self.environment else None,
-            load_json(Path(self.previous)) if self.previous else None)
+            ## OLD: load_json(Path(self.previous)) if self.previous else None)
+            load_json(Path(self.previous)) if self.previous else None,
+            install_issues=(Path(self.install_issues) if self.install_issues else None))
         Path(self.output).parent.mkdir(parents=True, exist_ok=True)
         Path(self.output).write_text(
             json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
@@ -288,6 +321,7 @@ def main():
             (ALIAS_REPORTS_ARG, "Directory with BatsPP text summary files"),
             (KCOV_REPORTS_ARG, "Directory with Kcov report data"),
             (ENVIRONMENT_ARG, "Path to the tested software version record"),
+            (INSTALL_ISSUES_ARG, "Path to the dependency installation issues, one per line"),
             (PREVIOUS_ARG, "Path to the previous weekly dashboard JSON"),
             (OUTPUT_ARG, "Output path for the dashboard JSON"),
             (MARKDOWN_ARG, "Output path for the dashboard Markdown"),

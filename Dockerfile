@@ -23,6 +23,26 @@
 # - Python scripts should be invoked with python3 due to quirk with distribution archive
 #   lacking plain python executable (unlike anaconda).
 #
+## UPDATE 2026-11-30: Gets system packages from required-packages.txt; adds notes on reconciling with mezcla
+## (facilitated by Claude Code using model Fable 5.2).
+##
+## TODO3: Reconcile with the Dockerfile for mezcla (https://github.com/tomasohara/mezcla), which was revised
+## in Oct 2026 for Ubuntu 26.04 and Python 3.13. The main differences are as follows:
+## - Base image: mezcla uses the smaller catthehacker/ubuntu:act-26.04-dev (vs. act-22.04 here).
+## - Stage scope: both now repeat "ARG UBUNTU_VERSION" after FROM, so the value is visible in the python download
+##   URL (fixed here 30 Nov 2026, as the build failed without it).
+## - Python: mezcla uses 3.13.17 with a sha256sum check on the archive (vs. 3.11.4 unchecked here),
+##   via a single RUN that removes the archive (vs. separate "TEMP" RUN steps here); it also only uses
+##   get-pip.py when PYTHON_VERSION is empty (i.e., opposite condition from here).
+## - System packages: mezcla hardcodes them (lsb-release, enchant-2, and rcs) rather than using its own
+##   packages-required.txt (n.b., different name than required-packages.txt here); it also installs build
+##   support for pip (e.g., build-essential, python3-dev and libffi-dev).
+## - Environment: mezcla sets PYTHONPATH and puts WORKDIR at end of PATH (vs. before system dirs here with tests).
+## - Style: mezcla uses heredocs (i.e., RUN <<END_RUN) instead of line continuations; it also shows disk usage
+##   unconditionally and removes unneeded software (i.e., /opt/acttoolcache/node).
+## - Only here: GIT_BRANCH override for mezcla, emacs when debugging, and apt-get autoremove cleanup.
+## - Only in mezcla: NLTK data download.
+#
 
 
 # Use the GitHub Actions runner image with Ubuntu
@@ -30,6 +50,9 @@
 ## OLD: FROM catthehacker/ubuntu:act-20.04
 ARG UBUNTU_VERSION="22.04"
 FROM catthehacker/ubuntu:act-${UBUNTU_VERSION}
+# Make the version visible within the build stage (n.b., ARG's before FROM are otherwise out of scope)
+## NOTE: Fix facilitated by Claude Code (Sonnet 5.5).
+ARG UBUNTU_VERSION
 
 # Set default debug level (n.b., use docker build --build-arg "arg1=v1" to override)
 # Also optionally set the regex of tests to run.
@@ -54,8 +77,19 @@ ARG WORKDIR=/home/shell-scripts
 WORKDIR $WORKDIR
 
 # Install necessary dependencies and tools
+# note: The main packages come from required-packages.txt as with the workflows (see .github/workflows/github.yml).
+# The ones given explicitly are just for docker support (e.g., ca-certificates for wget downloads below and
+# time for timing commands); kdiff3 was dropped, because it is now optional.
+# The GL libraries are needed by PyQt6 (e.g., clipboard_button.py), and were formerly pulled in via kdiff3.
+ARG REQUIRED_PACKAGES=$WORKDIR/required-packages.txt
+COPY required-packages.txt $REQUIRED_PACKAGES
+## OLD:
+## RUN apt-get update && \
+##     apt-get install -y --no-install-recommends ca-certificates kdiff3 less tar tcsh time wget zip && \
+##     true
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends ca-certificates kdiff3 less tar tcsh time wget zip && \
+    apt-get install -y --no-install-recommends ca-certificates libegl1 libgl1 time && \
+    apt-get install -y --no-install-recommends $(sed 's/ #.*//' $REQUIRED_PACKAGES | grep -v '^#') && \
     true
     ## TODO4: rm -rf /var/lib/apt/lists/*
 
@@ -91,6 +125,10 @@ RUN wget -qO "/tmp/python-${PYTHON_VERSION}-linux-${UBUNTU_VERSION}-x64.tar.gz" 
 RUN mkdir -p "/opt/hostedtoolcache/Python/${PYTHON_VERSION}/x64"
 RUN tar -xzf "/tmp/python-${PYTHON_VERSION}-linux-${UBUNTU_VERSION}-x64.tar.gz" -C "/opt/hostedtoolcache/Python/${PYTHON_VERSION}/x64" --strip-components=1
 RUN echo TODO: rm "/tmp/python-${PYTHON_VERSION}-linux-${UBUNTU_VERSION}-x64.tar.gz";
+# Make plain python resolve to the downloaded version (n.b., the base image's /usr/local/bin/python is the system python,
+# which lacks the pip packages: e.g., tests/test_count_it.py fails with "No module named 'unidecode'").
+## NOTE: Fix facilitated by Claude Code (Sonnet 5.5).
+RUN ln -sf python3 "/opt/hostedtoolcache/Python/${PYTHON_VERSION}/x64/bin/python"
 ##
 ## TODO2: add variable for basenames, /opt dir, /tmp dir, etc.
 

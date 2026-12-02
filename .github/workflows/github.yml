@@ -90,7 +90,10 @@ jobs:
 
       - name: Upload Test Output Artifact
         # Upload combined test log (facilitated by Antigravity)
-        if: always()
+        # note: skipped under act (local-workflows.sh), as act 0.2.89 gets "Error unauthorized" with upload-artifact@v6
+        ## OLD: if: always()
+        ## NOTE: Local-run workaround facilitated by Claude Code (Sonnet 5.5).
+        if: always() && !env.ACT
         uses: actions/upload-artifact@v6
         with:
           name: run-tests-log-${{ matrix.os }}-py${{ matrix.python-version }}

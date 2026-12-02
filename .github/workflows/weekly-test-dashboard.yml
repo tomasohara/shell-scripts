@@ -7,6 +7,7 @@
 #
 ## NOTE: Initial dashboard workflow facilitated by GitHub Copilot (GPT-5.6 Terra).
 ## UPDATE 2026-11-15: Fix kcov installation, missing directory handling, and on-demand dispatch.
+## UPDATE 2026-11-30: Record dependency installation issues for the report instead of aborting.
 name: Weekly-Test-Dashboard
 
 on:
@@ -61,18 +62,47 @@ jobs:
 
       - name: Install Dependencies
         run: |
-          pip install --verbose --requirement requirements.txt
-          sudo apt-get update
+          ## OLD:
+          ## pip install --verbose --requirement requirements.txt
+          ## sudo apt-get update
+          ## sudo apt-get install --yes --fix-missing tcsh libegl1
+          ## sudo apt-get install --yes --fix-missing $(sed 's/ \#.*//' required-packages.txt | grep -v '^#')
+          ## # Build kcov from source (not in Ubuntu 24.04 apt repos)
+          ## sudo apt-get install --yes --fix-missing binutils-dev build-essential cmake libcurl4-openssl-dev libdw-dev libelf-dev libiberty-dev libssl-dev zlib1g-dev
+          ## wget -qO /tmp/_kcov-v43.tar.gz https://github.com/SimonKagstrom/kcov/archive/refs/tags/v43.tar.gz
+          ## tar -xzf /tmp/_kcov-v43.tar.gz -C /tmp
+          ## cmake -S /tmp/kcov-43 -B /tmp/kcov-43/build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr/local
+          ## cmake --build /tmp/kcov-43/build --parallel "$(nproc)"
+          ## sudo cmake --install /tmp/kcov-43/build
+          # Install the dependencies, recording any issues for the dashboard rather than aborting
+          # note: This way the tests still get run (e.g., failing with "command not found"),
+          # and the weekly report flags the installation issues as a likely cause.
+          ## NOTE: Issue recording facilitated by Claude Code (Fable 5.2); see 30 Nov 2026 run with mirror outage.
+          mkdir -p test-results
+          issues_log="$PWD/test-results/installation-issues.txt"
+          pip install --verbose --requirement requirements.txt || echo "Python requirements installation failed (pip)" >> "$issues_log"
+          sudo apt-get update || echo "Package index update failed (apt-get update)" >> "$issues_log"
           ## BAD: sudo apt-get install --yes --fix-missing tcsh libegl1 kcov
-          sudo apt-get install --yes --fix-missing tcsh libegl1
-          sudo apt-get install --yes --fix-missing $(sed 's/ \#.*//' required-packages.txt | grep -v '^#')
+          sudo apt-get install --yes --fix-missing tcsh libegl1 || echo "Package installation failed: tcsh libegl1" >> "$issues_log"
+          required_packages="$(sed 's/ \#.*//' required-packages.txt | grep -v '^#')"
+          sudo apt-get install --yes --fix-missing $required_packages || echo "Package installation failed for required-packages.txt" >> "$issues_log"
+          # Pinpoint the packages that are not usable
+          for package in tcsh libegl1 $required_packages; do
+            if ! dpkg-query --show --showformat='${Status}' "$package" 2>/dev/null | grep --quiet "install ok installed"; then
+              echo "Package not installed: $package" >> "$issues_log"
+            fi
+          done
           # Build kcov from source (not in Ubuntu 24.04 apt repos)
-          sudo apt-get install --yes --fix-missing binutils-dev build-essential cmake libcurl4-openssl-dev libdw-dev libelf-dev libiberty-dev libssl-dev zlib1g-dev
-          wget -qO /tmp/_kcov-v43.tar.gz https://github.com/SimonKagstrom/kcov/archive/refs/tags/v43.tar.gz
-          tar -xzf /tmp/_kcov-v43.tar.gz -C /tmp
-          cmake -S /tmp/kcov-43 -B /tmp/kcov-43/build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr/local
-          cmake --build /tmp/kcov-43/build --parallel "$(nproc)"
-          sudo cmake --install /tmp/kcov-43/build
+          { sudo apt-get install --yes --fix-missing binutils-dev build-essential cmake libcurl4-openssl-dev libdw-dev libelf-dev libiberty-dev libssl-dev zlib1g-dev &&
+            wget -qO /tmp/_kcov-v43.tar.gz https://github.com/SimonKagstrom/kcov/archive/refs/tags/v43.tar.gz &&
+            tar -xzf /tmp/_kcov-v43.tar.gz -C /tmp &&
+            cmake -S /tmp/kcov-43 -B /tmp/kcov-43/build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr/local &&
+            cmake --build /tmp/kcov-43/build --parallel "$(nproc)" &&
+            sudo cmake --install /tmp/kcov-43/build; } || echo "Kcov build from source failed" >> "$issues_log"
+          # Flag the issues in the run annotations
+          if [ -s "$issues_log" ]; then
+            echo "::warning title=Installation issues::$(paste --serial --delimiters=';' "$issues_log")"
+          fi
 
       - name: Download prior dashboard record
         env:
@@ -124,6 +154,7 @@ jobs:
             --alias-reports test-results/batspp/txt-reports \
             --kcov-reports test-results/batspp/kcov-output \
             --environment test-results/environment.txt \
+            --install-issues test-results/installation-issues.txt \
             "${previous_arg[@]}" \
             --output test-results/weekly-summary.json \
             --markdown test-results/weekly-summary.md
@@ -142,7 +173,10 @@ jobs:
         run: python3 .github/workflows/weekly_test_dashboard_email.py --body-file test-results/weekly-summary.md
 
       - name: Upload dashboard artifacts
-        if: always()
+        # note: skipped under act (local-workflows.sh), as act 0.2.89 gets "Error unauthorized" with upload-artifact@v6
+        ## OLD: if: always()
+        ## NOTE: Local-run workaround facilitated by Claude Code (Sonnet 5.5).
+        if: always() && !env.ACT
         uses: actions/upload-artifact@v6
         with:
           name: weekly-test-dashboard
@@ -150,6 +184,7 @@ jobs:
             test-results/weekly-summary.json
             test-results/weekly-summary.md
             test-results/environment.txt
+            test-results/installation-issues.txt
             test-results/test-run.log
             test-results/batspp/txt-reports
             test-results/batspp/kcov-output
