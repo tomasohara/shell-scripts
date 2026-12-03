@@ -3210,7 +3210,7 @@ function sudo-admin () {
     # note: uses --login so no shared settings (e.g., env variables)
     # maldito shellcheck: SC2033 [Shell functions can't be passed to external commands]; SC2086 [Double quote to prevent globbing and word splitting]
     # shellcheck disable=SC2033,SC2086
-    if recent-ubunutu; then
+    if recent-ubuntu; then
 	sudo "$@" --preserve-env=INTERACTIVE_BASH -l script $script_options "$script_log"sudo "$@" --preserve-env=INTERACTIVE_BASH --login script $script_options "$script_log"
     else
 	sudo --login script $script_options "$script_log"	
