@@ -8,6 +8,7 @@
 ## NOTE: Initial dashboard workflow facilitated by GitHub Copilot (GPT-5.6 Terra).
 ## UPDATE 2026-11-15: Fix kcov installation, missing directory handling, and on-demand dispatch.
 ## UPDATE 2026-11-30: Record dependency installation issues for the report instead of aborting.
+## UPDATE 2026-12-02: Add job timeout (n.b., kcov timeout is in tests/batspp_report.py).
 name: Weekly-Test-Dashboard
 
 on:
@@ -36,6 +37,9 @@ jobs:
   weekly-dashboard:
     name: Weekly alias and function coverage summary
     runs-on: ubuntu-24.04
+    # note: The tests normally take around 15 minutes, so this avoids a hangup running until the 6-hour limit
+    ## NOTE: Timeout facilitated by Claude Code (Fable 5.2); see the cancelled runs from Nov 2026.
+    timeout-minutes: 60
 
     steps:
       - name: Prune Unused Software Directories

@@ -19,6 +19,7 @@
 #
 ## UPDATE 2026-10-15: treats evaluation errors as failures if STOP_ON_FAILURE
 ## UPDATE 14 Sep 26: filters console tracing
+## UPDATE 2026-12-02: runs kcov with empty stdin and a timeout (facilitated by Claude Code using Fable 5.2)
 
 """
   Test automation & report generation for BatsPP test files for Bash.
@@ -27,6 +28,10 @@
 
 # Standard modules
 import math
+import os
+import signal
+import subprocess
+import tempfile
 
 # Installed modules
 import yaml
@@ -147,6 +152,9 @@ FORCE_OPTION_DEFAULT = UNDER_TESTING_VM or FORCE_RUN
 KCOV_DEFAULT = system.getenv_bool(
     "KCOV_DEFAULT", False,
     description="Run kcov[erage] by default")
+KCOV_TIMEOUT = system.getenv_int(
+    "KCOV_TIMEOUT", 300,
+    description="Seconds to wait for each kcov run or 0 for no limit")
 
 ## NOTE: the code needs to be thoroughly revamped (e.g., currently puts .batspp in same place as .bats)
 if SINGLE_STORE:
@@ -154,6 +162,61 @@ if SINGLE_STORE:
     debug.trace(3, f"FYI: Using single store for text-based output files, etc.: {BATSPP_STORE}")
 
 #-------------------------------------------------------------------------------
+
+def run_cmd_trapped(command, timeout=None, use_stdin=None, label="command"):
+    """Run shell COMMAND giving up after TIMEOUT seconds (or no limit if not positive).
+    The standard input is empty unless USE_STDIN, so that the command cannot wait on it.
+    Returns tuple with whether completed (i.e., no timeout) and the combined stdout and stderr.
+    Note: Upon a timeout, the partial output and process tree are shown to help diagnose
+    what is still running (n.b., LABEL is used in the warning).
+    """
+    # note: A new session is used, so that lingering subprocesses can be stopped as well.
+    # The output goes to a temporary file, so that it is available even if the command gets killed.
+    debug.trace(5, f"run_cmd_trapped({command!r}, {timeout}, use_stdin={use_stdin}, label={label})")
+    completed = True
+    limit = (timeout if (timeout and (timeout > 0)) else None)
+    with tempfile.TemporaryFile(mode="w+", encoding="utf-8", errors="replace") as output_file:
+        # pylint: disable=consider-using-with
+        process = subprocess.Popen(command, shell=True,
+                                   stdin=(None if use_stdin else subprocess.DEVNULL),
+                                   stdout=output_file, stderr=subprocess.STDOUT,
+                                   start_new_session=True)
+        try:
+            process.wait(timeout=limit)
+        except subprocess.TimeoutExpired:
+            completed = False
+            print(f"Warning: {label} timed out after {timeout} seconds: {command}")
+            # note: shows the processes started by command along with recent ones for the user (e.g., in case daemonized)
+            ps_format = "pid,ppid,sid,etime,stat,args"
+            print(f"Processes under {label} at timeout:")
+            print(gh.run(f"ps --sid {process.pid} --forest -o {ps_format}"))
+            print("Most recent user processes at timeout:")
+            print(gh.run(f"ps -u {os.getuid()} -o {ps_format} --sort=start_time | tail -15"))
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except OSError:
+                debug.trace_exception(4, "killpg in run_cmd_trapped")
+            process.wait()
+        output_file.seek(0)
+        output = output_file.read()
+    if not completed:
+        print(f"Partial output from {label} before timeout:")
+        print(gh.indent_lines(output) if output.strip() else "    n/a")
+    debug.trace(6, f"run_cmd_trapped() => ({completed}, {gh.elide(output)!r})")
+    return (completed, output)
+
+
+def run_kcov(command, timeout=None):
+    """Run kcov COMMAND with empty stdin, giving up after TIMEOUT seconds (KCOV_TIMEOUT by default).
+    Returns True unless the command timed out.
+    """
+    ## NOTE: This addresses kcov never returning for git-aliases-tests-3 under Github Actions
+    ## (see weekly-test-dashboard.yml runs from Nov 2026).
+    if timeout is None:
+        timeout = KCOV_TIMEOUT
+    (completed, _output) = run_cmd_trapped(command, timeout=timeout, label="kcov")
+    return completed
+
 
 def load_thresholds(filename):
     """Load test failure thresholds from a YAML file."""
@@ -564,7 +627,10 @@ def main():
                     misc_args = "--bash-method=DEBUG"
                 else:
                     misc_args = "--bash-dont-parse-binary-dir --exclude-path=/usr"
-                gh.run(f"kcov {misc_args} {KCOV_STORE}/{test_extensionless} {bats_program} {BATS_STORE}/{bats_from_batspp}")
+                ## BAD: gh.run(f"kcov {misc_args} {KCOV_STORE}/{test_extensionless} {bats_program} {BATS_STORE}/{bats_from_batspp}")
+                ## NOTE: The plain run led to hangups under Github Actions (e.g., kcov never returning for
+                ## git-aliases-tests-3), so now run with empty stdin and a timeout (see KCOV_TIMEOUT).
+                run_kcov(f"kcov {misc_args} {KCOV_STORE}/{test_extensionless} {bats_program} {BATS_STORE}/{bats_from_batspp}")
 
         batspp_count = i - 1 
 
