@@ -1493,6 +1493,8 @@ function em-quick () { em -- --quick "$@"; }
 # em-wide: invoke emacs with extra-wide window (e.g., for UHD monitor viewing two files)
 # TODO2: fix order of files so first on left
 function em-wide { em -- -geometry 288x50 -eval "(split-window-right)" "$@"; }
+# em-config-here: invoke emacs using .emacs in current directory  ~/.config retained
+function em-config-here { XDG_CONFIG_HOME="$HOME/.config" HOME="$PWD" em "$@"; }
 
 #--------------------------------------------------------------------------------
 # Simple TODO-list maintenance commands
