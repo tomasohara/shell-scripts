@@ -357,6 +357,9 @@ function test-python-script {
     # TODO3: drop inheritance spec in summary
     # ex: "tests/test_convert_emoticons.py::TestIt::test_over_script <- mezcla/unittest_wrapper.py XPASS" => "tests/test_convert_emoticons.py::TestIt::test_over_script XPASS"
     PYTHON_DEBUG_LEVEL="${PYTEST_DEBUG_LEVEL:-5}" PYTHONUNBUFFERED=1 PYTHON="$PYTEST $pytest_opts" run-python-script "$test_script" "$@" 2>&1;
+    # Summarize result (n.b., redundant in case check-errors excerpt in run-python-script obscures pytest summary
+    echo -n "Summary: "
+    tail --lines=1 "$out" | extract-matches "=== ([^=]+) ==="
 }
 #
 # test-python-script-method(test-name, ...): like test-python-script but for specific test
@@ -754,7 +757,8 @@ function get-last-snapshot {
     local dir="${1:-.}"
     local image;
     shopt -s nullglob
-    image=$(ls -t "$dir/"*.png "$dir/"*.jpg /dev/null | head -1);
+    ## OLD: image=$(ls -t "$dir/"*.png "$dir/"*.jpg /dev/null | head -1);
+    image="$(realpath "$(ls -t "$dir/"*.png "$dir/"*.jpg /dev/null | head -1)")";
     shopt -u nullglob
     echo "$image";
 }
