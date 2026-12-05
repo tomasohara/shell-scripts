@@ -1714,9 +1714,24 @@ function check-errors () {
 # note: With -relaxed, the pattern matching is looser (hence more errors show)
 # In addition, all following based on check-errors alias to avoid sanity check assertion
 # that would occur with defining check-all-warnings in terms of check-warnings.
-alias check-all-errors='check-errors -relaxed'
-alias check-warnings='check-errors -warnings -strict'
-alias check-all-warnings='check-errors -warnings -relaxed -info'
+## OLD:
+## alias check-all-errors='check-errors -relaxed'
+## alias check-warnings='check-errors -warnings -strict'
+## alias check-all-warnings='check-errors -warnings -relaxed -info'
+simple-alias-fn check-all-errors 'check-errors -relaxed'
+simple-alias-fn check-warnings 'check-errors -warnings -strict'
+simple-alias-fn check-all-warnings 'check-errors -warnings -relaxed -info'
+#
+# check-all-all(options): runs check-errors/all-errors/warnings/all-warnings in order
+# note: the intention is to show more severe issues first with progressive relaxation
+# aside: this runs 4 separate less sessions, each requiring 'q' to exit (TODO3: master-quit)
+function check-all-all {
+    local check_fn
+    for check_fn in check-errors check-all-errors check-warnings check-all-warnings; do
+        (echo "$check_fn" "$@";
+        "$check_fn" "$@") | $PAGER;
+    done
+}
 #
 # check-errors-excerpt(log-file): show errors are start of log-file and at end if different
 # maldito shellcheck: SC2119 [Use ... "$@" if function's $1 should mean script'1 $1]
