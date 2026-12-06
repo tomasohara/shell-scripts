@@ -708,7 +708,11 @@ alias git-restore-staged-alias="git-restore-file-helper --staged"
 alias git-restore-both-alias="git-restore-file-helper --both"
 
 # git-revert-commit(commit): effectively undoes COMMIT(s) by issuing new commits
-alias git-revert-commit-alias='git-command revert'
+## OLD: alias git-revert-commit-alias='git-command revert'
+function git-revert-commit-alias {
+    git-pause-for-enter "Warning: this can lead to file deletion (TODO: clarify)"
+    git-command revert
+}
 
 # escape-at-sign(text): escape @ in stdin with \ for use in regexes
 # note: rare except for certain node repos (e.g., n8n)
