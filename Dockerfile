@@ -47,7 +47,6 @@
 
 # Use the GitHub Actions runner image with Ubuntu
 # See https://github.com/catthehacker/docker_images
-## OLD: FROM catthehacker/ubuntu:act-20.04
 ARG UBUNTU_VERSION="22.04"
 FROM catthehacker/ubuntu:act-${UBUNTU_VERSION}
 # Make the version visible within the build stage (n.b., ARG's before FROM are otherwise out of scope)
@@ -83,10 +82,6 @@ WORKDIR $WORKDIR
 # The GL libraries are needed by PyQt6 (e.g., clipboard_button.py), and were formerly pulled in via kdiff3.
 ARG REQUIRED_PACKAGES=$WORKDIR/required-packages.txt
 COPY required-packages.txt $REQUIRED_PACKAGES
-## OLD:
-## RUN apt-get update && \
-##     apt-get install -y --no-install-recommends ca-certificates kdiff3 less tar tcsh time wget zip && \
-##     true
 RUN apt-get update && \
     apt-get install -y --no-install-recommends ca-certificates libegl1 libgl1 time && \
     apt-get install -y --no-install-recommends $(sed 's/ #.*//' $REQUIRED_PACKAGES | grep -v '^#') && \
@@ -177,4 +172,5 @@ fi
 
 # Run the test, normally pytest over ./tests/*.py and batspp over ./tests/*.ipynb
 # Note: the status code (i.e., $?) determines whether docker run succeeds (e.h., OK if 0)
-ENTRYPOINT DEBUG_LEVEL=$DEBUG_LEVEL TEST_REGEX="$TEST_REGEX" './tests/run_tests.bash'
+## OLD: ENTRYPOINT DEBUG_LEVEL=$DEBUG_LEVEL TEST_REGEX="$TEST_REGEX" './tests/run_tests.bash'
+ENTRYPOINT DEBUG_LEVEL=$DEBUG_LEVEL TEST_REGEX="$TEST_REGEX" './tests/run_tests.bash' -
