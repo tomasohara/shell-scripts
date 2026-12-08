@@ -41,6 +41,7 @@ jobs:
 
       - name: Initial Disk Usage
         run: |
+          set +e                        # disables automatic exit on failure
           echo "File system usage:"
           df -h
           echo "Top directories by disk usage:"
@@ -50,7 +51,7 @@ jobs:
         # note: Needed occasionally to ensure enough space for dependencies
         if: runner.os == 'Linux'
         run: |
-          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /usr/share/swift
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /usr/share/swift || true
 
       ## NOTE: Action pins use major-version tags (e.g. @v5). These float within
       ## a major but do NOT cross a major bump (e.g. the Node 20->24 runtime
@@ -113,6 +114,7 @@ jobs:
 
       - name: Final Disk Usage
         run: |
+          set +e                        # disables automatic exit on failure
           echo "File system usage:"
           df -h
           echo "Top directories by disk usage:"
