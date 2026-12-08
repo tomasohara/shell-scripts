@@ -27,12 +27,23 @@ function usage() {
     echo ""
 }
 
+show_usage=1
 case "${1:-}" in
     -h|--help)
-        usage
-        exit 0
+        ## OLD:
+        ## usage
+        ## exit 0
+        show_usage=1
         ;;
+    -)
+        show_usage=0
+    shift
 esac
+#
+if [ "$show_usage" == 1 ]; then
+    usage
+    exit 0
+fi
 
 # Set bash regular and/or verbose tracing
 DEBUG_LEVEL=${DEBUG_LEVEL:-0}
