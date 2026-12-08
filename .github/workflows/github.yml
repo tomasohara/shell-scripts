@@ -6,6 +6,7 @@
 # - For tips on pruning the runners, see
 #   https://dev.to/mathio/squeezing-disk-space-from-github-actions-runners-an-engineers-guide-3pjg
 #
+## UPDATE 2026-12-07: test of running under MacOS and Windows
 ## UPDATE 2026-11-24: documents dependency quirks and clarifies that act.yml no longer active
 ## UPDATE 13 Sep 26: updates runner to ubuntu-24.04
 
@@ -22,11 +23,15 @@ jobs:
     strategy:
       matrix:
         ## OLD: os: [ubuntu-24.04]
-        os: [ubuntu-24.04, macos-26]
+        os: [ubuntu-24.04, macos-26, windows-latest]
         ## TODO: os: [ubuntu-20.04, ubuntu-latest]
         ## OLD: python-version: ["3.9", "3.10", "3.11", "3.12"]
         python-version: ["3.12"]
         ## TODO: 3.x [latest; -or latest, latest-1, latest-2, ...]
+
+    defaults:
+        run:
+            shell: bash
 
     steps:
       - name: Display Environment
@@ -43,6 +48,7 @@ jobs:
 
       - name: Prune Unused Software Directories
         # note: Needed occasionally to ensure enough space for dependencies
+        if: runner.os == 'Linux'
         run: |
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /usr/share/swift
 
@@ -72,7 +78,9 @@ jobs:
             ${{ runner.os }}-pip-
 
       - name: Install Dependencies
+        if: runner.os == 'Linux'
         run: |
+          set +e                        # disables automatic exit on failure
           # Python packages
           pip install --verbose --requirement requirements.txt
           echo "end of python dependencies (status=$?)"
@@ -82,6 +90,8 @@ jobs:
           ## NOTE: libegl1 added for clipboard_button.py (Embedded-System Graphics Library)
           sudo apt-get install --yes --fix-missing tcsh libegl1
           # Install packages from required-packages.txt (facilitated by Gemini 4 Argon)
+          # note: ignore SC2046 [Quote this to prevent word splitting]
+          # shellcheck disable=SC2046
           sudo apt-get install --yes --fix-missing $(sed 's/ \#.*//' required-packages.txt | grep -v '^#')
           echo "end of other dependencies (status=$?)"
 
@@ -112,7 +122,7 @@ jobs:
     name: Build and Run Tests via Docker
     ## TEMP: disable use of Docker
     ## TODO3: derive via environment or via github.event flags (see act.yml)
-    if: false
+    ## OLD: if: false
     runs-on: [ubuntu-22.04]
 
     ## TEST:
