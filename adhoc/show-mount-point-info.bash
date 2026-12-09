@@ -33,6 +33,8 @@
 #-------------------------------------------------------------------------------
 # TODO:
 # - find happy medium between Perl and Python without using awk
+# - refine usage and rework similar to template.bash
+# - convert awk to Perl
 #    
 
 function show-mount-info {
@@ -52,6 +54,7 @@ function show-mount-info {
 
 # Display command-line usage
 # TODO2: add option to hide /mnt/fstab entries
+# TODO3: add synopsis
 if [ "$1" == "--help" ]; then
     script=$(basename "$0")
     echo "usage: $script [mount-point ...] [-]"
