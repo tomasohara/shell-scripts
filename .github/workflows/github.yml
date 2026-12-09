@@ -5,7 +5,9 @@
 #   -- It was removed to avoid confusion, but it contains a bunch of tips (e.g., docker usage).
 # - For tips on pruning the runners, see
 #   https://dev.to/mathio/squeezing-disk-space-from-github-actions-runners-an-engineers-guide-3pjg
+# - See ../../docs/github-runner-packages.md for runner vs. repo package correspondence.
 #
+## UPDATE 2026-12-08: reworks platform-specific steps for Linux, MacOS, and Windows
 ## UPDATE 2026-12-07: test of running under MacOS and Windows
 ## UPDATE 2026-11-24: documents dependency quirks and clarifies that act.yml no longer active
 ## UPDATE 13 Sep 26: updates runner to ubuntu-24.04
@@ -28,6 +30,8 @@ jobs:
         ## OLD: python-version: ["3.9", "3.10", "3.11", "3.12"]
         python-version: ["3.12"]
         ## TODO: 3.x [latest; -or latest, latest-1, latest-2, ...]
+      # Let each OS runner finish independently instead of cancelling siblings
+      fail-fast: false
 
     defaults:
         run:
@@ -41,17 +45,36 @@ jobs:
 
       - name: Initial Disk Usage
         run: |
-          set +e                        # disables automatic exit on failure
+          ## BAD: set +e                        # disables automatic exit on failure
+          set +e +o pipefail            # disables automatic exit on failure
           echo "File system usage:"
           df -h
           echo "Top directories by disk usage:"
-          du --block-size=1K / 2>&1 | sort -rn | head -20
+          ## BAD: du --block-size=1K / 2>&1 | sort -rn | head -20
+          /usr/bin/du -B 1024 / 2>&1 | sort -rn | head -20
 
-      - name: Prune Unused Software Directories
+      ## OLD: - name: Prune Unused Software Directories
+      - name: Prune Unused Software Directories under Linux
         # note: Needed occasionally to ensure enough space for dependencies
         if: runner.os == 'Linux'
         run: |
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /usr/share/swift || true
+
+      - name: Prune Unused Software Directories under MacOS
+        if: runner.os == 'macOS'
+        run: |
+          sudo rm -rf /Users/runner/Library/Android /usr/local/share/dotnet /Library/Frameworks/Mono.framework || true
+
+      - name: Prune Unused Software Directories under Windows
+        if: runner.os == 'Windows'
+        run: |
+          rm -rf /c/Android "/c/Program Files/dotnet" /c/ghcup || true
+
+      - name: Configure Git under Windows
+        # Preserve LF line endings on checkout for Git Bash script compatibility
+        if: runner.os == 'Windows'
+        run: |
+          git config --global core.autocrlf false
 
       ## NOTE: Action pins use major-version tags (e.g. @v5). These float within
       ## a major but do NOT cross a major bump (e.g. the Node 20->24 runtime
@@ -78,7 +101,8 @@ jobs:
             ${{ runner.os }}-pip-${{ matrix.python-version }}-
             ${{ runner.os }}-pip-
 
-      - name: Install Dependencies
+      ## OLD: - name: Install Dependencies
+      - name: Install Dependencies under Linux
         if: runner.os == 'Linux'
         run: |
           set +e                        # disables automatic exit on failure
@@ -96,10 +120,43 @@ jobs:
           sudo apt-get install --yes --fix-missing $(sed 's/ \#.*//' required-packages.txt | grep -v '^#')
           echo "end of other dependencies (status=$?)"
 
+      - name: Install Dependencies under MacOS
+        # Install core test dependencies (80-20 subset; see docs/github-runner-packages.md)
+        if: runner.os == 'macOS'
+        run: |
+          set +e                        # disables automatic exit on failure
+          # Python packages
+          ## TODO3: pip install --verbose --requirement requirements.txt
+          pip install --verbose batspp bashlex click diskcache ipython "mezcla>=1.4.1.1" openai pylint PyMuPDF PyQt6 pytest pyyaml unidecode
+          echo "end of python dependencies (status=$?)"
+          # Software packages (GNU utilities for Linux-oriented aliases plus test tools)
+          brew install ansifilter bash bats-core coreutils enchant findutils gnu-sed gnu-tar gnu-time grep lynx tcsh wget
+          echo "end of other dependencies (status=$?)"
+          # Prepend GNU tool shims ahead of BSD defaults
+          for pkg in coreutils findutils gnu-sed gnu-tar gnu-time grep; do
+            gnubin="$(brew --prefix)/opt/$pkg/libexec/gnubin"
+            if [ -d "$gnubin" ]; then echo "$gnubin" >> "$GITHUB_PATH"; fi
+          done
+
+      - name: Install Dependencies under Windows
+        # Install core test dependencies (80-20 subset; see docs/github-runner-packages.md)
+        if: runner.os == 'Windows'
+        run: |
+          set +e                        # disables automatic exit on failure
+          # Python packages
+          ## TODO3: pip install --verbose --requirement requirements.txt
+          pip install --verbose batspp bashlex click diskcache ipython "mezcla>=1.4.1.1" openai pylint PyMuPDF PyQt6 pytest pyyaml unidecode
+          echo "end of python dependencies (status=$?)"
+          # Software packages (supplements Git for Windows GNU tools)
+          npm install --global bats
+          choco install --yes --no-progress lynx wget zip
+          echo "end of other dependencies (status=$?)"
+
       - name: Run BatsPP and Python Tests under Runner
         run: |
           ## TODO: set -o pipefail
-          PYTHONPATH="$PWD:$PWD/tests:$PYTHONPATH" ./tests/run_tests.bash 2>&1 | tee _run_tests.log
+          ## BAD: PYTHONPATH="$PWD:$PWD/tests:$PYTHONPATH" ./tests/run_tests.bash 2>&1 | tee _run_tests.log
+          PYTHONPATH="$PWD:$PWD/tests:$PYTHONPATH" ./tests/run_tests.bash - 2>&1 | tee _run_tests.log
 
       - name: Upload Test Output Artifact
         # Upload combined test log (facilitated by Antigravity)
@@ -114,11 +171,13 @@ jobs:
 
       - name: Final Disk Usage
         run: |
-          set +e                        # disables automatic exit on failure
+          ## BAD: set +e                        # disables automatic exit on failure
+          set +e +o pipefail            # disables automatic exit on failure
           echo "File system usage:"
           df -h
           echo "Top directories by disk usage:"
-          du --block-size=1K / 2>&1 | sort -rn | head -20
+          ## BAD: du --block-size=1K / 2>&1 | sort -rn | head -20
+          /usr/bin/du -B 1024 / 2>&1 | sort -rn | head -20
 
   build-and-test-docker:
     name: Build and Run Tests via Docker
