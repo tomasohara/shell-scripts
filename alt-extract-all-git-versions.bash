@@ -66,6 +66,7 @@ function full-usage {
 
 # Set bash tracing
 verbose=false
+## TODO3? verbose=$(is-true VERBOSE); see tomohara-aliases.bash
 if [ "${VERBOSE:-0}" = "1" ]; then
     verbose=true
 fi
@@ -73,6 +74,7 @@ debug=false
 declare -g DEBUG
 # note: TL=4 (detailed) is typically used for debugging
 debug_default=$(( DEBUG_LEVEL >= 4 || DEBUG > 0 )) 
+## TODO3? debug=$(is-true DEBUG "$debug_default"); see tomohara-aliases.bash
 if [ "${DEBUG:-$debug_default}" = "1" ]; then
     debug=true
 fi

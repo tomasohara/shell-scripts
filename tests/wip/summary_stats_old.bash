@@ -16,6 +16,7 @@ force=0
 help=0
 trace=0
 verbose=0
+## TODO3? DEBUG_SCRIPT=$(is-true DEBUG_SCRIPT); see tomohara-aliases.bash
 DEBUG_SCRIPT=$([ "${DEBUG_SCRIPT:-0}" -eq 1 ] && echo true || echo false)
 
 # Help Message

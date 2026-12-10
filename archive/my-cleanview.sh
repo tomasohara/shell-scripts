@@ -10,7 +10,8 @@
 ## set -o xtrace
 ## set -o verbose
 
-if [ ! $CLEARCASE_ROOT ] ; then
+## BAD: if [ ! $CLEARCASE_ROOT ] ; then
+if [ -z "$CLEARCASE_ROOT" ] ; then
    echo "Looks like you are not running CCase."
    echo "Set to the CCase view you want to clean and try again."
    exit 1

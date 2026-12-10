@@ -131,8 +131,9 @@ if [ "$test_dir" != "" ]; then
 fi
 
 # Show support files
-if [ $verbose ]; then
+## UPDATE 2026-12-10: fix 0/1 verbose check via Antigravity (Gemini 4 Carbon)
+## BAD: if [ $verbose ]; then
+if [ "$verbose" == "1" ]; then
     ls -l make-$label-rainbow.log index-$label-rainbow.log  int-test-$label-rainbow.log 
     if [ "$test_dir" != "" ]; then ls -l ext-test-$label-rainbow.log; fi
 fi
-

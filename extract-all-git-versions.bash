@@ -43,10 +43,12 @@ function full-usage {
 
 # Set bash tracing
 verbose=false
+## TODO3? verbose=$(is-true VERBOSE); see tomohara-aliases.bash
 if [ "${VERBOSE:-0}" = "1" ]; then
     verbose=true
 fi
 debug=false
+## TODO3? debug=$(is-true DEBUG); see tomohara-aliases.bash
 if [ "${DEBUG:-0}" = "1" ]; then
     debug=true
 fi

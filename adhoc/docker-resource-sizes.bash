@@ -71,6 +71,7 @@ show_cache=0
 show_df=0
 show_volumes=0
 show_tips=0
+## TODO3? DEBUG_SCRIPT=$(is-true DEBUG_SCRIPT); see tomohara-aliases.bash
 DEBUG_SCRIPT=$([ "${DEBUG_SCRIPT:-0}" -eq 1 ] && echo true || echo false)
 orig_argc=$#
 

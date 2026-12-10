@@ -202,6 +202,7 @@ command cd "$src_dir"
 # Do sanity checks for potential problems
 ## TODO1: fix bug with image selection blocking progress (set default and disable interactive mode)
 ##   choose the default image you want to use with act
+## TODO3? IGNORE_ERRORS=$(is-true IGNORE_ERRORS); see tomohara-aliases.bash
 if [ "$IGNORE_ERRORS" != 0 ]; then IGNORE_ERRORS=true; else IGNORE_ERRORS=false; fi
 if [[ ("$RUN_WORKFLOW" == "1") && (! -e ~/.actrc) ]]; then
     echo "Error: run act to configure default image in ~/.actrc"

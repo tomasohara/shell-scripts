@@ -61,6 +61,7 @@ if [[ "" != "$(set -o | grep 'xtrace.*on')" ]]; then
    was_tracing=true
 fi
 show_tracing="$was_tracing"
+## TODO3? show_tracing=$(is-true TRACE_SOURCE); see tomohara-aliases.bash (n.b., chicken-and-egg)
 if [ "${TRACE_SOURCE:-0}" = "1" ]; then
     show_tracing=true
     set -o xtrace
