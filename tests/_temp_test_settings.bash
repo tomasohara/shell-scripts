@@ -14,7 +14,6 @@
 #
 #    export TEST_REGEX="tips|README"    # run tests with tips or README in file
 #
-## export DEBUG_LEVEL=4               # use verbose tracing
 
 # HACK: settings for testing BatsPP archive creation
 ## TEMP: export UNDER_DOCKER=1
@@ -46,6 +45,8 @@ fi
 ## export TEST_REGEX="git|tips|entropy|testing-support-script-tests|eval-condition|sanity"
 ## export REMAP_TMP=1               # all /tmp files => $BATSPP_TEMP (see summary_stats.bash)
 ## export SHOW_FAILURE_CONTEXT=0    # hide redundant error report (see batspp_report.py)
+#
+export DEBUG_LEVEL=6                # run with "quite detailed" tracing
 
 # TEMP: Treat evaluation errors as test failure
 # Note: need to work in way for work-in-progress scripts to be excluded
