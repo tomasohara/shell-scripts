@@ -3226,13 +3226,14 @@ function sudo-admin () {
     # maldito shellcheck: SC2033 [Shell functions can't be passed to external commands]; SC2086 [Double quote to prevent globbing and word splitting]
     # shellcheck disable=SC2033,SC2086
     if recent-ubuntu; then
-	sudo "$@" --preserve-env=INTERACTIVE_BASH -l script $script_options "$script_log"sudo "$@" --preserve-env=INTERACTIVE_BASH --login script $script_options "$script_log"
+	## BAD: sudo "$@" --preserve-env=INTERACTIVE_BASH -l script $script_options "$script_log"sudo "$@" --preserve-env=INTERACTIVE_BASH --login script $script_options "$script_log"
+        sudo "$@" --preserve-env=INTERACTIVE_BASH --login script $script_options "$script_log"
     else
 	sudo --login script $script_options "$script_log"	
     fi
     ## OLD: sudo --login script $script_options "$script_log"
     ## TODO2: sudo "$@" --preserve-env=INTERACTIVE_BASH --login script $script_options "$script_log"
-    _sudo-usage.list
+    ## BAD: _sudo-usage.list
 }
 
 # sync2(): invokes files system synchronization twice: one for good effect
