@@ -218,6 +218,7 @@ function conda-activate-env-like {
     local bin_dir="$ANACONDA_HOME/envs/$env_name/bin"
     if [ ! -e "$bin_dir" ]; then
         bin_dir="$ANACONDA_HOME/$env_name/bin"
+        startup-trace "FYI: alt bin_dir=$bin_dir"
     fi
     if [ ! -e "$bin_dir" ]; then
         ## OLD: bin_dir=$(which $python | perl -pe "s@^((.*)/[^/]+/bin/$python$)@\2/$env_name/bin@;")
