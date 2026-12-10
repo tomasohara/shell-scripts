@@ -85,7 +85,6 @@ echo "in $0: $(date)" >> "$log"
 
 # Determine directories
 # pre-init: OTHER_REPOS="$HOME/text-categorization $HOME/programs/python/visual-diff"
-## OLD: if [ "$OTHER_REPOS" != "" ]; then
 [ "${DEBUG_LEVEL:-0}" -ge 4 ] && echo "OTHER_REPOS=($OTHER_REPOS); repos=(${repos[*]})"
 if [ "$OTHER_REPOS" != "" ]; then
     if [ ${#repos[@]} -ne 0 ]; then
@@ -118,10 +117,14 @@ verbose_mode=$(is-true "VERBOSE_MODE")
 $verbose_mode && echo "$0"
 ## DEBUG: trace-vars verbose_mode
 for dir in "${repos[@]}"; do
+    # Show repo and url (e.g., "repo: /home/tomohara/bin [https://github.com/tomasohara/shell-scripts]"
+    if $verbose_mode; then
+        echo -n "$dir" | tee --append "$log"
+    else
+        echo "repo: $dir" | tee --append "$log"
+    fi
+
     # Make repo dir active
-    ## BAD:
-    ## result=$(command cd "$dir" 2>&1)
-    ## if [ -n "$result" ]; then
     ## NOTE: $(cd ...) creates subprocess so effect is temporary
     if ! command cd "$dir" >| "$temp_log" 2>&1; then
         echo "Warning: unable to cd into repo dir ($dir)":
@@ -131,20 +134,12 @@ for dir in "${repos[@]}"; do
 
     # Ascertain that the local repo is fully accessible
     ## TODO3: trap error message and show in verbose mode
-    ## OLD: if ! git-is-repo-accessible; then
     result=$(git-is-repo-accessible 2>&1)
     if (( $? > 0 )); then
         echo -e "Warning: repository ($dir) not fully accessible ($result)"
         continue
     fi
 
-    # Show repo and url (e.g., "repo: /home/tomohara/bin [https://github.com/tomasohara/shell-scripts]"
-    if $verbose_mode; then
-        echo -n "$dir" | tee --append "$log"
-    else
-        echo "repo: $dir" | tee --append "$log"
-    fi
-    # 
     if $verbose_mode; then
         echo -e "\t[$(git-repo-url)]" | tee --append "$log"
     fi
@@ -156,11 +151,9 @@ for dir in "${repos[@]}"; do
         ## TODO?: branch="$(git-branch-alias || echo n/a)"
         branch="$(git-branch-alias)"; [ -z "$branch" ] && branch="n/a"
         if $verbose_mode; then
-            ## OLD: branch="$(git-branch-alias)"
             last_commit_info="$(git log -1 --all | echoize | COLUMNS=256 truncate-width)"
             echo -e "\t$branch; $last_commit_info"
         fi
-        ## OLD: (grep "files changed" "$temp_log" || echo "No changes") | perl -pe 's/^/\t/;'
         ## TODO3: reword (e.g., "no changes" => "no update"0
         ## TEST: (grep "files changed" "$temp_log" || echo "No changes") | perl -pe "s/^/\t/; s/$/ on \Q$branch\E/;"
         (grep "files changed" "$temp_log" || echo "No changes") | perl -pe "s/^/\t/; s@\$@ on $branch@;"
@@ -168,7 +161,6 @@ for dir in "${repos[@]}"; do
 
     # Add to master log
     cat "$temp_log" >> "$log"
-    ## OLD: python -c 'print("-" * 80);' >> "$log"
     python3 -c 'print("-" * 80);' >> "$log"
 done
 
