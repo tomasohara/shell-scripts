@@ -1,0 +1,344 @@
+
+      ▄▀▀▄        Antigravity CLI 1.5.28
+     ▀▀▀▀▀▀       tomasohara@gmail.com (Google AI Pro)
+    ▀▀▀▀▀▀▀▀      Gemini 4 Carbon (High)
+   ▄▀▀    ▀▀▄     /tpo/adhoc/adhoc-personal-dot-files-clone
+  ▄▀▀      ▀▀▄
+
+────────────────────────────────────────────────────────────
+> Track down missing alias definitions:   $ sudo-admin
+  FYI: change into admin dir, such as follows:
+      cd /home/tomohara/admin
+  /root/.bash_profile.tpo: line 154: ps-mine: command not found
+  /root/.bash_profile.tpo: line 158: sync-loop.sh: command not found
+  /root/.bash_profile.tpo: line 165: T: command not found
+  /root/.bash_profile.tpo: line 165: kill-software-updater: command not found
+  /root/.bash_profile.tpo: line 180: quiet-conditional-source: command not found
+  Script started, output log file is '/home/tomohara/admin/_admin-config.10dec26.log3'.
+
+○ Thought for 27.5s (Establishing a multi-step investigation protocol to track missing command aliases and environment configurations. Initi...)
+● Ran 3 commands (ls -la /tpo/adhoc/ad... ×3) (ctrl+o to expand)
+
+▸ Thought for 7s, 484 tokens
+
+  I checked file accessibility across the workspace and confirmed that while /root/.bash_profile.tpo and /home/tomohara/admin/_admin-         
+  config.10dec26.log3 are not directly readable by ai-user, the dotfile repository copies in .bash_profile.tpo and /tpo/adhoc/adhoc-bin-clone 
+  are accessible. Next, I will trace sudo-admin and inspect how .bash_profile.tpo and the root bash startup files load aliases and scripts.   
+
+○ Thought for 31.3s (Initial path verification missed historical commit logs and golden trace files. Examining specific commit histories and...)
+● Explored 1 file (.bash_profile.tpo)
+● Ran 2 commands (grep -rn "sudo-admin...: failed · grep -n -A 35 "funct...)
+… 10 more actions (9 reads, 1 command) …
+● Explored 1 file (root-trace.golden)
+● Ran (git -C /tpo/adhoc/adhoc-personal-dot-files-clone show --stat 34892e1 2bd7e5a 2fd6350; echo "=== 2fd6350 ==="; gi...) (ctrl+o to expand)
+
+▸ Thought for 34s, 4.0k tokens
+
+  I traced sudo-admin through .bash_profile.tpo and .bashrc.root.tpo, finding that sudo --login script ... invokes a non-interactive login    
+  wrapper shell (bash -l -c "script ...") where INTERACTIVE_BASH=true triggers source "$HOME/.bashrc", which then immediately exits early     
+  because $PS1 is empty. Next, I will locate the exact definitions of all five missing commands/aliases and check startup-tracing.bash and the
+  alias files.                                                                                                                                
+
+○ Thought for 1m 5s (Recent commit history exposes a persistent chicken-and-egg initialization loop within the custom shell profile configur...)
+● Explored 2 files (startup-tracing.bash, all-tomohara-aliases-etc.bash)
+● Ran 4 commands (+1 · grep -n -C 5 -E "^(a... · grep -n -C 4 -E "(fu... · git -C)
+● Explored 1 file (tomohara-aliases.bash)
+● Ran 2 commands (ls -la /tpo/adhoc/ad... · grep -n -C 3 -E "(IN...)
+● Explored 1 file (.bashrc.testuser) (ctrl+o to expand)
+
+▸ Thought for 28s, 3.6k tokens
+
+  I located all five definitions in /tpo/adhoc/adhoc-bin-clone and traced why all-tomohara-aliases-etc.bash is skipped during sudo-admin login
+  initialization. I am ready to summarize the missing definitions and root causes.                                                            
+
+  (Note: /root/.bash_profile.tpo and /home/tomohara/admin/_admin-config.10dec26.log3 are not readable as ai-user, so the trace below uses the 
+  matching repository copies in /tpo/adhoc/adhoc-personal-dot-files-clone — whose line numbers match your error log verbatim — along with     
+  /tpo/adhoc/adhoc-bin-clone and tests/golden/vivo/bashrc-startup/root-trace.golden.)                                                         
+                                                                                                                                              
+  1. Where Each Missing Alias / Command Is Defined                                                                                            
+                                                                                                                                              
+  All five come from $TOM_BIN (/tpo/adhoc/adhoc-bin-clone), normally loaded via                                                               
+  /tpo/adhoc/adhoc-bin-clone/all-tomohara-aliases-etc.bash:74-113 (which also runs shopt -s expand_aliases and appends $TOM_BIN to PATH):     
+                                                                                                                                              
+  1. ps-mine (.bash_profile.tpo:154) — alias in /tpo/adhoc/adhoc-bin-clone/tomohara-aliases.bash:2447-2448:
+      • alias ps-mine='ps-mine-regular --filtered' → alias ps-mine-regular='ps_mine.bash' (/tpo/adhoc/adhoc-bin-clone/ps_mine.bash).          
+  2. sync-loop.sh (.bash_profile.tpo:158) — script at /tpo/adhoc/adhoc-bin-clone/sync-loop.sh:
+      • Missing from PATH because all-tomohara-aliases-etc.bash / /tpo/adhoc/adhoc-bin-clone/tomohara-settings.bash was never sourced, and    
+      .bash_profile:72-74 only prepends $HOME/bin after .bash_profile.tpo returns at line 51.                                                 
+  3. T (.bash_profile.tpo:165) — alias in /tpo/adhoc/adhoc-bin-clone/tomohara-aliases.bash:454:                                               
+      • alias T='TODAY' → alias TODAY=todays-date (line 415) → function todays-date (line 407).
+  4. kill-software-updater (.bash_profile.tpo:165) — alias in /tpo/adhoc/adhoc-bin-clone/tomohara-aliases.bash:4048:
+      • alias kill-software-updater='kill-em --force --all --pattern "(software-properties|gnome-software|update-manager|update-notifier)"' → 
+      alias kill-em='kill_em.bash' (line 2443, /tpo/adhoc/adhoc-bin-clone/kill_em.bash).
+  5. quiet-conditional-source (.bash_profile.tpo:180) — function in /tpo/adhoc/adhoc-bin-clone/tomohara-aliases.bash:304:
+      • function quiet-conditional-source { SKIP_WARNING=1 conditional-source "$@"; }
+      • Note why conditional-source on lines 182 & 184 did not error: /tpo/adhoc/adhoc-bin-clone/startup-tracing.bash:73-80 defines a         
+      duplicate conditional-source workaround for chicken-and-egg startup, but omits quiet-conditional-source (and its duplicate conditional- 
+      source does not check SKIP_WARNING).
+  
+  ──────
+  2. Why They Are Missing When Running sudo-admin
+  
+  1. sudo-admin (/tpo/adhoc/adhoc-bin-clone/tomohara-aliases.bash:3230) invokes:
+    sudo "$@" --preserve-env=INTERACTIVE_BASH --login script $script_options "$script_log"
+  sudo --login <command> runs a non-interactive login wrapper shell (/bin/bash -l -c 'script ...'), where $- lacks i, $PS1 is empty,          
+  $BATCH_MODE is unset, and INTERACTIVE_BASH=true is preserved.
+  2. In .bash_profile.tpo:123-133, ("$INTERACTIVE_BASH" == "true") enters the then branch (bypassing the else branch's SOURCE_SETTINGS=1      
+  source "$TOM_BIN"/all-tomohara-aliases-etc.bash added in 2fd6350) and runs source "$HOME/.bashrc".
+  3. /root/.bashrc (.bashrc.root.tpo:46) gates on $PS1 and $BATCH_MODE without checking $INTERACTIVE_BASH:
+    [[ (-z "$PS1") && ($BATCH_MODE != "1") ]] && startup-trace "early out ${BASH_SOURCE[0]}: non-interactive & non-batch" && return           
+  so /root/.bashrc immediately returns early without sourcing .bashrc.tpo or all-tomohara-aliases-etc.bash.
+  4. Even if /root/.bashrc continued into .bashrc.tpo:69-77, .bashrc.tpo also checks case $- in *i*) ... *) export INTERACTIVE_BASH=false; if 
+  [ "$BATCH_MODE" != "1" ]; then ... return; fi;; esac without honoring INTERACTIVE_BASH=true (and similarly in .bashrc.tomohara:33-38).      
+  5. Control returns to .bash_profile.tpo:145 with INTERACTIVE_BASH=true still set, expand_aliases off, no aliases/functions loaded, and      
+  $TOM_BIN not in PATH, causing lines 154, 158, 165, and 180 to fail.
+  
+  3. Two Related Issues in the Same Flow
+  
+  • [ $INTERACTIVE_BASH ] is always true when non-empty: At .bash_profile.tpo:145, if [ $INTERACTIVE_BASH ]; then tests string non-emptiness  
+  ([ false ] exits 0), rather than [ "$INTERACTIVE_BASH" = "true" ] or if $INTERACTIVE_BASH; then.
+  • sudo-admin fallback in .bashrc.tpo never fires in the inner script shell: The outer sudo --login shell exports PROFILE_PROCESSED=1 at     
+  .bash_profile.tpo:74 before failing. When script spawns the inner interactive root shell, .bash_startup_helpers:129-130 sets
+  dot_file_inherited_profile=1, making dot-file-processed return 0 (line 166) so .bashrc.tpo:277's ! dot-file-processed "$src_dir/.           
+  bash_profile.tpo" workaround is skipped too.
+  
+  Would you like me to propose specific code changes (and/or apply them in /tpo/adhoc/adhoc-personal-dot-files-clone and /tpo/adhoc/adhoc-bin-
+  clone)?
+
+────────────────────────────────────────────────────────────
+> clarify 'if [ $boolean ]; then' vs 'if $boolean; then'
+
+○ Thought for 20.6s (Distinguishing between bracketed conditional tests and direct variable evaluation in shell scripting requires evaluatin...)
+● Ran (bash -c ' for val in "true" "false" "" "0"; do b="$val" r1=$(if [ $b ]; then echo THEN; else echo ELSE; fi) r2=$...) (ctrl+o to expand)
+
+  In Bash, if checks the exit status (0 = true, non-zero = false) of the command that follows it, and [ ... ] is just the test command:
+  
+  1. if [ $boolean ]; then — tests whether the string is non-empty
+                                                                                                                                              
+  • [ string ] (single argument to test) is shorthand for [ -n string ]. It does not parse "true" or "false".
+  • If boolean=false, [ $boolean ] expands to [ false ]. Since "false" is a 5-character non-empty string, test returns 0 (takes the then      
+  branch).
+  • It only takes else when $boolean is empty/unset (expanding to [ ], 0 args → exit 1), and since it is unquoted, whitespace in $boolean     
+  causes [: too many arguments.
+  • That is what happens in .bash_profile.tpo:130-145: line 130 sets export INTERACTIVE_BASH=false, and line 145 runs if [ $INTERACTIVE_BASH ];
+  then, which evaluates [ false ] → true.
+  
+  2. if $boolean; then — executes the value of $boolean as a command
+                                                                                                                                              
+  • Bash has true (exit 0) and false (exit 1) builtins (used in .bashrc.tpo:288: if $USE_ANACONDA; then).
+  • When boolean=true or boolean=false, it runs the true or false builtin and branches as expected.
+  • Pitfalls if $boolean isn't guaranteed to be "true" or "false":
+      • Empty/unset (""): $boolean expands to zero words; an empty simple command in Bash has exit status 0, so if $boolean; then takes the   
+      then branch! (Fixable with if ${boolean:-false}; then.)                                                                                 
+      • 1 / 0 or arbitrary values: tries to execute 1 or the value as a command (1: command not found, exit 127, or unintended command        
+      execution).
+  
+
+  Comparison Table
+  
+   $boolean value                    │ if [ $boolean ]; then            │ if $boolean; then                │ if [ "$boolean" = "true" ]; then
+  ───────────────────────────────────┼──────────────────────────────────┼──────────────────────────────────┼──────────────────────────────────
+   "true"                            │ then (non-empty)                 │ then (runs true → 0)             │ then
+   "false"                           │ then (non-empty!)                │ else (runs false → 1)            │ else
+   "" (unset/empty)                  │ else (0 args → 1)                │ then (empty cmd → 0!)            │ else
+   "0" or "1"                        │ then (non-empty!)                │ else + command not found         │ else
+                                                                                                                                              
+  Rule of thumb: if [ "$boolean" = "true" ]; then (or [[ "$boolean" == "true" ]]) is safest because it never executes $boolean and handles    
+  "false", "", and "0" cleanly without errors.                                                                                                
+
+────────────────────────────────────────────────────────────
+> Fix the INTERACTIVE_BASH tests, along with USE_ANACONDA. Make a check for similar gotcha's.
+
+○ Thought for 59.3s (Scrutinizing codebase for boolean test gotchas involving interactive shell guards and environment flags. Initial focus...)
+● Ran (git -C /tpo/adhoc/adhoc-personal-dot-files-clone status; echo "=== git diff ==="; git -C /tpo/adhoc/adhoc-personal-dot-files-clone diff)
+● Explored 1 file (.shellcheckrc)
+… 10 more actions (4 reads, 6 commands: 1 failed) …
+● Ran 2 commands (+1 · grep -n -C 8 "is-true" /tpo/adhoc/adhoc-bin-clone/tomohara-aliases.bash)
+● Explored 4 files (init-desktop-apps.bash, .bash_profile.toms-mac, .bashrc.toms-mac, +1) (ctrl+o to expand)
+▸ Thought for 40s, 4.1k tokens
+
+  I confirmed the working tree in /tpo/adhoc/adhoc-personal-dot-files-clone is clean and found INTERACTIVE_BASH / USE_ANACONDA boolean test   
+  issues in .bash_profile.tpo, .bashrc.tpo, and .bashrc.vivo. Next, I will finish auditing the remaining shell files for related              
+  conditional/boolean gotchas (such as 0/1 vs true/false mismatches and unguarded numeric tests).
+
+○ Thought for 55.7s (Branch topology reveals a strict convention where minor fixes land directly on the development line, while multi-file i...)
+● Ran 3 commands (python3 -c ' import ... · cd /tpo/adhoc/adhoc-... · sed -n '3135,3160p' ...)
+● Explored 1 file (sync-loop.sh)
+● Ran (git -C /tpo/adhoc/adhoc-personal-dot-files-clone branch -a; echo "--- recent reflog ---"; git -C /tpo/adhoc/adhoc-personal-dot-files-...)
+● Explored 3 files (.bash_profile.tpo, .bashrc.tpo, .bashrc.vivo) (ctrl+o to expand)
+▸ Thought for 16s, 1.4k tokens
+  I completed the audit across all tracked shell scripts in /tpo/adhoc/adhoc-personal-dot-files-clone (and checked /tpo/adhoc/adhoc-bin-clone 
+  for reference), confirming the four INTERACTIVE_BASH / USE_ANACONDA boolean checks in .bash_profile.tpo, .bashrc.tpo, and .bashrc.vivo along
+  with a handful of var-as-cmd patterns in misc/. Next, I will apply minimal fixes to the INTERACTIVE_BASH and USE_ANACONDA checks while      
+  preserving the prior lines with ## BAD:.                                                                                                    
+
+● Edited 3 files (.bash_profile.tpo, .bashrc.tpo, .bashrc.vivo) (ctrl+o to expand)
+
+▸ Thought for 5s, 193 tokens
+  I updated the INTERACTIVE_BASH and USE_ANACONDA boolean checks in .bash_profile.tpo, .bashrc.tpo, and .bashrc.vivo, retaining the original  
+  lines as ## BAD:. Next, I will inspect the diff and run shellcheck along with the dotfile startup and re-entrancy tests.                    
+○ Thought for 5.1s (Execution failure on the reentrancy test stems from a missing executable permission bit rather than script errors. Invok...)
+● Ran 2 commands (cd /tpo/adhoc/adhoc-... ×2) (ctrl+o to expand)
+
+▸ Thought for 14s, 1.5k tokens
+  All shellcheck checks on the edited lines and both test suites (test_dot_file_reentrancy.bash 11/11 and test_bashrc_startup.bash --local)   
+  passed. I am ready to summarize the applied fixes and the gotcha audit results.                                                             
+
+  1. Fixes Applied (Uncommitted for Review)                                                                                                   
+  
+  Replaced all broken/unguarded INTERACTIVE_BASH and USE_ANACONDA boolean tests with [ "$VAR" = "true" ], retaining each prior line via ##    
+  BAD::
+  
+  • **.bash_profile.tpo:145-147**: if [ $INTERACTIVE_BASH ]; then → if [ "$INTERACTIVE_BASH" = "true" ]; then
+  • **.bashrc.tpo:288-290**: if $USE_ANACONDA; then → if [ "$USE_ANACONDA" = "true" ]; then
+  • **.bashrc.vivo:79-87**:
+      • if $USE_ANACONDA; then → if [ "$USE_ANACONDA" = "true" ]; then        
+      • if $INTERACTIVE_BASH; then → if [ "$INTERACTIVE_BASH" = "true" ]; then
+  
+  
+  Verification:
+  
+  • shellcheck reports zero warnings on the updated lines (and .bashrc.tpo passes completely clean).
+  • tests/test_dot_file_reentrancy.bash: 11/11 passed.
+  • tests/test_bashrc_startup.bash (HOST_NICKNAME=vivo ... --local): 3/3 passed (trace 100%, set 99%, set-vars 98%).
+  ──────
+  2. Audit of Similar Conditional / Boolean Gotchas
+  
+  In /tpo/adhoc/adhoc-personal-dot-files-clone                                                                                                
+                                                                                                                                              
+  • Single-arg [ $var ], unquoted [ -n/-z $var ], or true/false vs 0/1 mismatches: None remaining in tracked shell files.                     
+  • Command-execution boolean checks (if $var / $var && ...):
+      • **misc/sync-dir-pairs.bash:72** (DEBUG_SCRIPT=$([ "${DEBUG_SCRIPT:-0}" -eq 1 ] && echo true || echo false)) + lines 100 & 107         
+      ($DEBUG_SCRIPT && ...): if DEBUG_SCRIPT is passed/exported as "true" or "false" instead of 1/0, -eq 1 fails with [: true: integer       
+      expression expected and resets DEBUG_SCRIPT to false.                                                                                   
+      • **misc/elisp-lint.bash:92-143** (if $nitpick; then, if $compile; then, if $just_errors; then): initialized locally to false/true at   
+      lines 31-42, so safe in standalone execution, though still executing the variable as a command.                                         
+  • Interactive guards omitting $INTERACTIVE_BASH (from the sudo-admin trace):                                                                
+      • .bashrc.root.tpo:46, .bashrc.tpo:69-77, and .bashrc.tomohara:33-38 check $PS1 / $- and $BATCH_MODE without checking                   
+      "$INTERACTIVE_BASH" = "true".                                                                                                           
+  
+
+  In /tpo/adhoc/adhoc-bin-clone (reported only; untouched)
+  
+  • DEBUG_SCRIPT -eq 1 + $DEBUG_SCRIPT && ... (same gotcha as sync-dir-pairs.bash if DEBUG_SCRIPT=true):
+  /tpo/adhoc/adhoc-bin-clone/template.bash:72-88, /tpo/adhoc/adhoc-bin-clone/adhoc/find-git-repos.bash:71-78,
+  /tpo/adhoc/adhoc-bin-clone/adhoc/docker-resource-sizes.bash:87-94, and                                                                      
+  /tpo/adhoc/adhoc-bin-clone/examples/chatgpt-get-long-options-parsing.bash:80-89.                                                            
+  • Single-arg [ $var ] in archived scripts: /tpo/adhoc/adhoc-bin-clone/archive/adhoc-rainbow-test.sh:134 (if [ $verbose ]; then, initialized 
+  to 0/1 so [ 0 ] is always true!) and /tpo/adhoc/adhoc-bin-clone/archive/my-cleanview.sh:13 (if [ ! $CLEARCASE_ROOT ] ; then, unquoted).     
+  • if $var / $var && on local true/false or $(is-true ...) vars (safe while is-true is defined and local defaults hold):
+  /tpo/adhoc/adhoc-bin-clone/all-tomohara-aliases-etc.bash:75, /tpo/adhoc/adhoc-bin-clone/tomohara-aliases.bash:2927,
+  /tpo/adhoc/adhoc-bin-clone/adhoc-backup-dir.bash:166, /tpo/adhoc/adhoc-bin-clone/local-workflows.sh:208, and
+  /tpo/adhoc/adhoc-bin-clone/sync-loop.sh:77.
+                                                                                                                                              
+  Let me know if you'd like me to update any of the misc/ or adhoc-bin-clone occurrences, or address the sudo-admin interactive guards in     
+  .bashrc.root.tpo / .bashrc.tpo.                                                                                                             
+
+────────────────────────────────────────────────────────────
+> Thanks: flesh out INTERACTIVE_BASH support. Review my changes and make sure I added TODO notes for cases involving mismatch:
+  /tpo/misc/programs/bash/shell-scripts-devel    /tpo/adhoc/adhoc-personal-dot-files.
+
+○ Thought for 4m 17s (Configuration files `.bashrc.jug` and `.bashrc.reempl` represent legacy host patterns, contrasting with `.bashrc.vivo`...)
+● Ran (echo "=== DOTFILES STATUS & LOG ==="; git -C /tpo/adhoc/adhoc-personal-dot-files status -s; git -C /tpo/adhoc/adhoc-personal-dot-file...)
+● Explored 1 file (adhoc-rainbow-test.sh)
+● Ran 7 commands (+6 · head -n 25 /tpo/adhoc/adhoc-personal-dot-files/tests/golden/vivo/bashrc-startup/*-trace.golden)
+● Explored 7 files (.bashrc.ai-user, .bashrc.testuser, .bashrc.jug, +4) (ctrl+o to expand)
+
+▸ Thought for 9s, 838 tokens
+  I reviewed the working diffs in both repositories and found one 0/1 vs. true/false bug in
+  /tpo/misc/programs/bash/shell-scripts-devel/archive/adhoc-rainbow-test.sh (if $verbose; then where verbose is 0/1) along with several
+  remaining 0/1 → true/false conversions missing ## TODO3? notes. Next, I will fix adhoc-rainbow-test.sh and add the missing ## TODO3? notes  
+  across both repositories.                                                                                                                   
+
+● Edited 8 files (elisp-lint.bash, adhoc-rainbow-test.sh, local-workflows.sh, +5) (ctrl+o to expand)
+
+▸ Thought for 8s, 526 tokens
+  I fixed the 0/1 verbose mismatch in /tpo/misc/programs/bash/shell-scripts-devel/archive/adhoc-rainbow-test.sh and added the remaining ##    
+  TODO3? mismatch notes across both repositories. Next, I will flesh out INTERACTIVE_BASH support across the .bashrc.* startup scripts so     
+  INTERACTIVE_BASH=true (e.g., via sudo-admin) is honored consistently instead of exiting early or being overwritten.                         
+
+● Edited 6 files (.bashrc.tpo, .bashrc.root.tpo, .bashrc.tomohara, +3) (ctrl+o to expand)
+
+▸ Thought for 7s, 317 tokens
+
+  I updated /tpo/adhoc/adhoc-personal-dot-files/.bashrc.tpo, /tpo/adhoc/adhoc-personal-dot-files/.bashrc.root.tpo,
+  /tpo/adhoc/adhoc-personal-dot-files/.bashrc.tomohara, /tpo/adhoc/adhoc-personal-dot-files/.bashrc.ai-user,
+  /tpo/adhoc/adhoc-personal-dot-files/.bashrc.testuser, and /tpo/adhoc/adhoc-personal-dot-files/.bashrc.cygwin to honor INTERACTIVE_BASH=true.
+  Next, I will run shellcheck, the dotfile test suites, and a staging-home sudo-admin-style non-interactive login shell test.
+
+○ Thought for 5.6s (Initial plan to query task status directly conflicts with asynchronous execution guidelines. Direct inspection of the ta...)
+● Ran 3 commands (cd /tpo/adhoc/adhoc-... · cd /tpo/misc/program... · echo "=== DOTFILES G...)
+● Explored 1 file (task-163.log) (ctrl+o to expand)
+
+▸ Thought for 8s, 576 tokens
+  All shellcheck checks on modified lines, test_dot_file_reentrancy.bash (11/11), test_bashrc_startup.bash --local (3/3), and a staging-home  
+  sudo-admin login simulation (INTERACTIVE_BASH=true bash -l -c ... resolving all five commands/aliases) passed. I am ready to summarize the  
+  review, added TODO notes, and INTERACTIVE_BASH updates.                                                                                     
+
+  1. Review of Your Changes                                                                                                                   
+  
+  • /tpo/misc/programs/bash/shell-scripts-devel:
+      • **/tpo/misc/programs/bash/shell-scripts-devel/TODO.txt:84-91**,                                                                       
+      **/tpo/misc/programs/bash/shell-scripts-devel/tomohara-aliases.bash:3229-3237** (sudo-admin cleanup),                                   
+      **/tpo/misc/programs/bash/shell-scripts-devel/archive/my-cleanview.sh:13-14** ([ -z "$CLEARCASE_ROOT" ]), and DEBUG_SCRIPT ## TODO3?    
+      notes in **/tpo/misc/programs/bash/shell-scripts-devel/template.bash:66**,                                                              
+      **/tpo/misc/programs/bash/shell-scripts-devel/adhoc/docker-resource-sizes.bash:74**,                                                    
+      **/tpo/misc/programs/bash/shell-scripts-devel/adhoc/find-git-repos.bash:59**, and                                                       
+      **/tpo/misc/programs/bash/shell-scripts-devel/examples/chatgpt-get-long-options-parsing.bash:70**: all look good.                       
+      • **Bug caught & fixed in /tpo/misc/programs/bash/shell-scripts-devel/archive/adhoc-rainbow-test.sh:134-137**: verbose is initialized to
+      0 (line 53) and set to 1 (line 78), so if $verbose; then would execute 0 or 1 (command not found). Updated to if [ "$verbose" = "1" ];  
+      then (retaining ## BAD: and ## BAD2:).                                                                                                  
+  • /tpo/adhoc/adhoc-personal-dot-files:
+      • **/tpo/adhoc/adhoc-personal-dot-files/misc/sync-dir-pairs.bash:72** (DEBUG_SCRIPT) and                                                
+      **/tpo/adhoc/adhoc-personal-dot-files/misc/elisp-lint.bash:43** (NITPICK) ## TODO3? notes look good.                                    
+  
+  ──────
+  2. Additional ## TODO3? Mismatch Notes Added
+  
+  Added matching ## TODO3? ... $(is-true ...); see tomohara-aliases.bash comments for the remaining 0/1 → true/false conversions found across 
+  both repos:
+  
+  • /tpo/adhoc/adhoc-personal-dot-files:
+      • **/tpo/adhoc/adhoc-personal-dot-files/misc/elisp-lint.bash:32-38**: added ## TODO3? for ERRORS → just_errors and COMPILE → compile    
+      (right above NITPICK → nitpick).
+  • /tpo/misc/programs/bash/shell-scripts-devel:
+      • **/tpo/misc/programs/bash/shell-scripts-devel/local-workflows.sh:205-206**: IGNORE_ERRORS (0/1 overwritten in-place to true/false via 
+      [ "$IGNORE_ERRORS" != 0 ]).
+      • **/tpo/misc/programs/bash/shell-scripts-devel/tests/wip/summary_stats_old.bash:19-20**: DEBUG_SCRIPT (-eq 1 → true/false, matching    
+      template.bash).
+      • **/tpo/misc/programs/bash/shell-scripts-devel/alt-extract-all-git-versions.bash:69-78** and
+      **/tpo/misc/programs/bash/shell-scripts-devel/extract-all-git-versions.bash:46-52**: VERBOSE → verbose and DEBUG → debug.
+      • **/tpo/misc/programs/bash/shell-scripts-devel/all-tomohara-aliases-etc.bash:64-65** and
+      **/tpo/misc/programs/bash/shell-scripts-devel/tests/aliases-for-testing.bash:42-43**: TRACE_SOURCE → show_tracing (noting chicken-and-  
+      egg order).
+  
+
+  (Note: archive/do-adhoc-factotum-experiments.sh and archive/make-tpo-backup.sh also came up in the scan for if ($var || ...), which is valid
+  native #! /bin/csh -f expression syntax.)
+  ──────
+  3. Fleshed-Out INTERACTIVE_BASH Support
+  
+  Updated the non-interactive early-exit guards across the .bashrc.* startup files to honor INTERACTIVE_BASH=true alongside BATCH_MODE=1      
+  (preserving prior lines via ## BAD:):
+  
+  • **/tpo/adhoc/adhoc-personal-dot-files/.bashrc.tpo:69-82**: stopped unconditionally overwriting export INTERACTIVE_BASH=false in the *) arm
+  of case $-, only exiting early when [[ ("$BATCH_MODE" != "1") && ("$INTERACTIVE_BASH" != "true") ]].
+  • **/tpo/adhoc/adhoc-personal-dot-files/.bashrc.root.tpo:45-48**: added && ("$INTERACTIVE_BASH" != "true") to the -z "$PS1" early-exit guard
+  so sudo-admin's sudo --preserve-env=INTERACTIVE_BASH --login script ... wrapper shell loads .bashrc.tpo and all-tomohara-aliases-etc.bash.  
+  • **/tpo/adhoc/adhoc-personal-dot-files/.bashrc.tomohara:33-40**, **/tpo/adhoc/adhoc-personal-dot-files/.bashrc.ai-user:41-49**,            
+  **/tpo/adhoc/adhoc-personal-dot-files/.bashrc.testuser:22-31**, and **/tpo/adhoc/adhoc-personal-dot-files/.bashrc.cygwin:17-25**: updated   
+  case $- guards to honor [[ ("$BATCH_MODE" != "1") && ("$INTERACTIVE_BASH" != "true") ]].
+  
+  Verification (all changes left uncommitted for review):
+  
+  • shellcheck: zero warnings on any modified lines in either repo.
+  • /tpo/adhoc/adhoc-personal-dot-files/tests/test_dot_file_reentrancy.bash: 11/11 passed.
+  • /tpo/adhoc/adhoc-personal-dot-files/tests/test_bashrc_startup.bash (HOST_NICKNAME=vivo ... --local): 3/3 passed (trace 100%, set 99%, set-
+  vars 98%). 
+  • Simulated sudo-admin login wrapper (INTERACTIVE_BASH=true bash -l -c ... with .bashrc → .bashrc.root.tpo and no BATCH_MODE/-i): all five 
+  commands/aliases (ps-mine, sync-loop.sh, T, kill-software-updater, quiet-conditional-source) resolved cleanly without errors.
+
+─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+>
+─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+? for shortcuts                                                                                             accept-edits · Gemini 4 Carbon · high
