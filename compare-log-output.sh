@@ -35,6 +35,8 @@ timestamp_regex1="(\\S+\\s*\\S+\\s*\\d{4} \\d{1,2}:\\d{2}:\\d{2} *[ap]m )"
 timestamp_regex2="(\\d{1,2}\\/\\d{2}\\/\\d{2} \\d{1,2}:\\d{2}:\\d{2})"
 # - ISO (e.g., "2023-11-26T23:23:29.0096998Z")
 timestamp_regex3="(\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{6,}Z)"
+# - logging timestamp (e.g., "Thu Dec 10 06:17:19 PM EST 2026")
+timestamp_regex4="(\\S+\\s+\\S+\\s+\\d{1,2}\\s+\\d{1,2}:\\d{2}:\\d{2}\\s*[ap]m\\s+\\S+\\s+\\d{4})"
 #
 filter_time=0
 filter_hex=1
@@ -116,7 +118,7 @@ if [[ "$show_usage" == "1" ]]; then
     echo "Usage: $script_name [options] file1 file2-or-dir"
     echo ""
     echo "    options: [--ignore perl-regex] [--include-ptrs | --include-time | --[no-]filter-hex] [--plain-diff] [--diff program]"
-    echo "    misc-options: [--relaxed] [--[no]-filter-time] [--include-hex] [--reset-ignore] [--strip-ignore] [--trace] [--verbose]"
+    echo "    misc-options: [--relaxed] [--[no-]filter-time] [--include-hex] [--reset-ignore] [--strip-ignore] [--trace] [--verbose]"
     echo ""
     if [[ "$brief_usage" == "0" ]]; then
         echo "Examples:"
@@ -142,6 +144,7 @@ if [[ "$show_usage" == "1" ]]; then
             echo "  $timestamp_regex1"
             echo "  $timestamp_regex2"
             echo "  $timestamp_regex3"
+            echo "  $timestamp_regex4"
             echo "- Hexadecimal regex (not escaped):"
             echo "  $ignore_hex1"
             echo "- Relaxed hexadecimal regex's (not escaped):"
@@ -172,7 +175,6 @@ cp "$file2" "$TMP/$base2.orig"
 
 # Strip out timestamps (e.g., "Jun 14, 2006 3:18:43 AM" and "[06/19/06 16:16:04]")
 # TODO: 
-# - Support logging-style timestamps.
 # - Try following:
 #      pattern="((\\S+\\s*\\S+\\s*\\d{4} \\d{1,2}:\\d{2}:\\d{2} [ap]m )|(\\d{1,2}\\/\\d{2}\\/\\d{2} \\d{1,2}:\\d{2}:\\d{2}))"
 #      perl -pe "'" "s/$pattern//i;" "'" $file1 > $TMP/$base1 ...
@@ -183,6 +185,7 @@ if [ "$filter_time" = "1" ]; then
     perl -i.bak-ts1 -pe "s/$timestamp_regex1/<time>/ig;" "$TMP/$base1" "$TMP/$base2"
     perl -i.bak-ts2 -pe "s/$timestamp_regex2/<time>/ig;" "$TMP/$base1" "$TMP/$base2"
     perl -i.bak-ts3 -pe "s/$timestamp_regex3/<time>/ig;" "$TMP/$base1" "$TMP/$base2"
+    perl -i.bak-ts4 -pe "s/$timestamp_regex4/<time>/ig;" "$TMP/$base1" "$TMP/$base2"
 fi
 
 # Strip out hexadecimal numbers
