@@ -1585,7 +1585,10 @@ function oct2hex { perl -e "printf '%x', oct(q/$1/);" -e 'print "\n";'; }
 
 # convert-emoticons(...): replace emoticons in input with description
 # EX: convert-emoticons - <<<"💬" => "[speech balloon]"
-alias convert-emoticons='alias-python "$(which convert_emoticons.py)"'
+## OLD: alias convert-emoticons='alias-python "$(which convert_emoticons.py)"'
+function convert-emoticons {
+    alias-python "$(which convert_emoticons.py)" "$@"
+}
 alias convert-emoticons-stdin='convert-emoticons -'
 
 #-------------------------------------------------------------------------------
