@@ -2403,7 +2403,8 @@ alias perl-slurp='perl -0777'
 alias alt-remove-cr='perl-slurp -pe "s/\r//g;"'
 ## TODO: make obsolete
 function remove-cr-and-backup () { dobackup.sh "$1"; remove-cr < backup/"$1" >| "$1"; }
-alias perl-remove-cr='perl -i.bak -pn -e "s/\r//;"'
+## OLD: alias perl-remove-cr='perl -i.bak -pn -e "s/\r//;"'
+alias perl-remove-cr='perl -i.bak -pe "s/\r//;"'
 
 # Text manipulation
 alias 'intersection=intersection.perl'
