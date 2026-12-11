@@ -152,7 +152,8 @@ batspp_result="$?"
 # Generate output log when -o option enabled
 if $output_log; then
     # note: paragraph mode use to get entire context (n.b., tests should encode newlines)
-    perlgrep.perl -para "^not ok" "$(find "$BATSPP_OUTPUT" -name '*outputpp.out')" /dev/null >| summary_stats.log 2>&1
+    ## OLD: perlgrep.perl -para "^not ok" "$(find "$BATSPP_OUTPUT" -name '*outputpp.out')" /dev/null >| summary_stats.log 2>&1
+    perlgrep.perl -para "^not ok" $(find "$BATSPP_OUTPUT" -name '*outputpp.out') /dev/null >| summary_stats.log 2>&1
 fi
 
 # Optionally, create archive of BatsPP output dir and transfer to another host.
