@@ -172,14 +172,9 @@ jobs:
         if: runner.os == 'Windows'
         shell: bash -O igncr --noprofile --norc -e -o pipefail {0}
         run: |
-          cygwin_bash="$(command -v bash.exe)"
-          cygpath="$(command -v cygpath.exe)"
-          # Convert the Windows workspace for Cygwin and remove command-output CRLF.
-          workspace="$("$cygpath" -u "$GITHUB_WORKSPACE" | tr -d '\r')"
-          command="set -o pipefail; cd \"$workspace\"; PYTHONPATH=\"\$PWD:\$PWD/tests:\$PYTHONPATH\" ./tests/run_tests.bash - 2>&1 | tee _run_tests.log"
-          # Disable MSYS path rewriting while passing the Cygwin command string.
-          MSYS_NO_PATHCONV=1 "$cygwin_bash" --login -c "$command"
-          exit $?
+          # The Cygwin installation puts cygpath and bash on PATH for this step.
+          cd "$(cygpath -u "$GITHUB_WORKSPACE")"
+          PYTHONPATH="$PWD:$PWD/tests:$PYTHONPATH" ./tests/run_tests.bash - 2>&1 | tee _run_tests.log
 
       - name: Run BatsPP and Python Tests under Runner
         if: runner.os != 'Windows'
