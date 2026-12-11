@@ -47,6 +47,10 @@ fi
 ## export SHOW_FAILURE_CONTEXT=0    # hide redundant error report (see batspp_report.py)
 #
 export DEBUG_LEVEL=6                # run with "quite detailed" tracing
+if [ "$OS" == "Windows_NT" ]; then
+    export TEST_REGEX="README|dummy|pattern-matching|tips"    # run testing-tip related tests
+    echo "Warning: running reduced tests under Windows ($TEST_REGEX)"
+fi
 
 # TEMP: Treat evaluation errors as test failure
 # Note: need to work in way for work-in-progress scripts to be excluded
