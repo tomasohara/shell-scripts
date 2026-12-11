@@ -165,15 +165,19 @@ jobs:
             git python3 python3-pip
        
       - name: Run BatsPP and Python Tests under Runner via Cygwin
-        # note: Uses Cygwin so that mezcla glue_helpers.run calls use bash (not cmd.exe)
+        # note: Uses Cygwin so that mezcla glue_helpers.run calls use bash (not cmd.exe).
         # see https://stackoverflow.com/questions/75497452/github-actions-and-windows-using-cygwin-bash-instead-of-git-bash
+        # Workaround: GitHub's generated script may use CRLF line endings. Cygwin
+        # Bash's igncr option makes it ignore the CR characters while parsing it.
         if: runner.os == 'Windows'
+        shell: bash -O igncr --noprofile --norc -e -o pipefail {0}
         run: |
-          set -o pipefail
-          cygwin_bash=/c/cygwin/bin/bash.exe
-          cygpath=/c/cygwin/bin/cygpath.exe
+          cygwin_bash="$(command -v bash.exe)"
+          cygpath="$(command -v cygpath.exe)"
+          # Convert the Windows workspace for Cygwin and remove command-output CRLF.
           workspace="$("$cygpath" -u "$GITHUB_WORKSPACE" | tr -d '\r')"
           command="set -o pipefail; cd \"$workspace\"; PYTHONPATH=\"\$PWD:\$PWD/tests:\$PYTHONPATH\" ./tests/run_tests.bash - 2>&1 | tee _run_tests.log"
+          # Disable MSYS path rewriting while passing the Cygwin command string.
           MSYS_NO_PATHCONV=1 "$cygwin_bash" --login -c "$command"
           exit $?
 
