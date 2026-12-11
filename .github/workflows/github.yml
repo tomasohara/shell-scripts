@@ -44,6 +44,7 @@ jobs:
           printenv | sort
 
       - name: Initial Disk Usage
+        if: runner.os != 'Windows'
         run: |
           ## BAD: set +e                        # disables automatic exit on failure
           set +e +o pipefail            # disables automatic exit on failure
@@ -154,8 +155,8 @@ jobs:
 
       - name: Ensure Powershell in path under Windows
         # note: needed for Cygwin installation
-        shell: cmd
-        run: echo C:\Windows\System32\WindowsPowerShell\v1.0>>%GITHUB_PATH% 
+        if: runner.os == 'Windows'
+        run: echo 'C:\Windows\System32\WindowsPowerShell\v1.0' >> "$GITHUB_PATH"
 
       - name: Install Cygwin under Windows
         uses: cygwin/cygwin-install-action@v7
@@ -167,10 +168,14 @@ jobs:
         # note: Uses Cygwin so that mezcla glue_helpers.run calls use bash (not cmd.exe)
         # see https://stackoverflow.com/questions/75497452/github-actions-and-windows-using-cygwin-bash-instead-of-git-bash
         if: runner.os == 'Windows'
-        shell: C:\cygwin\bin\bash.exe --login '{0}'
         run: |
-          cd "$(cygpath -u "$GITHUB_WORKSPACE")"
-          PYTHONPATH="$PWD:$PWD/tests:$PYTHONPATH" ./tests/run_tests.bash - 2>&1 | tee _run_tests.log
+          set -o pipefail
+          cygwin_bash=/c/cygwin/bin/bash.exe
+          cygpath=/c/cygwin/bin/cygpath.exe
+          workspace="$("$cygpath" -u "$GITHUB_WORKSPACE" | tr -d '\r')"
+          command="set -o pipefail; cd \"$workspace\"; PYTHONPATH=\"\$PWD:\$PWD/tests:\$PYTHONPATH\" ./tests/run_tests.bash - 2>&1 | tee _run_tests.log"
+          MSYS_NO_PATHCONV=1 "$cygwin_bash" --login -c "$command"
+          exit $?
 
       - name: Run BatsPP and Python Tests under Runner
         if: runner.os != 'Windows'
@@ -191,6 +196,7 @@ jobs:
           path: _run_tests.log
 
       - name: Final Disk Usage
+        if: runner.os != 'Windows'
         run: |
           ## BAD: set +e                        # disables automatic exit on failure
           set +e +o pipefail            # disables automatic exit on failure
