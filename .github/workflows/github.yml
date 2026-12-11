@@ -169,6 +169,7 @@ jobs:
         if: runner.os == 'Windows'
         shell: C:\cygwin\bin\bash.exe --login '{0}'
         run: |
+          cd "$(cygpath -u "$GITHUB_WORKSPACE")"
           PYTHONPATH="$PWD:$PWD/tests:$PYTHONPATH" ./tests/run_tests.bash - 2>&1 | tee _run_tests.log
 
       - name: Run BatsPP and Python Tests under Runner
