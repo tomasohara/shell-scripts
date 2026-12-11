@@ -171,11 +171,13 @@ jobs:
         # Workaround: GitHub's generated script may use CRLF line endings. Cygwin
         # Bash's igncr option makes it ignore the CR characters while parsing it.
         if: runner.os == 'Windows'
-        shell: C:\cygwin\bin\bash.exe -O igncr {0}
+        shell: C:\cygwin\bin\bash.exe {0}
         run: |
           set -e -o pipefail
+          set -o igncr || true
           # The Cygwin installation puts cygpath and bash on PATH for this step.
           cd "$(cygpath -u "$GITHUB_WORKSPACE")"
+          perl -i.bak -pe 's/\r//;' *.py *.bash
           PYTHONPATH="$PWD:$PWD/tests:$PYTHONPATH" ./tests/run_tests.bash - 2>&1 | tee _run_tests.log
 
       - name: Run BatsPP and Python Tests via Runner under Linux or MacOS
