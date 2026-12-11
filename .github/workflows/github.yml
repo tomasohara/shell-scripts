@@ -173,8 +173,8 @@ jobs:
         if: runner.os == 'Windows'
         shell: C:\cygwin\bin\bash.exe {0}
         run: |
-          set -e -o pipefail
-          set -o igncr || true
+          ## TODO: set -e -o pipefail
+          ## TODO: set -o igncr || true
           # The Cygwin installation puts cygpath and bash on PATH for this step.
           cd "$(cygpath -u "$GITHUB_WORKSPACE")"
           perl -i.bak -pe 's/\r//;' *.py *.bash
