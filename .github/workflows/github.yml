@@ -152,6 +152,10 @@ jobs:
           choco install --yes --no-progress lynx wget zip
           echo "end of other dependencies (status=$?)"
 
+      - name: Ensure Powershell in path under Windows
+        shell: cmd
+        run: echo C:\Windows\System32\WindowsPowerShell\v1.0>>%GITHUB_PATH% 
+
       - name: Install Cygwin under Windows
         uses: cygwin/cygwin-install-action@v7
         with:
@@ -160,6 +164,7 @@ jobs:
        
       - name: Run BatsPP and Python Tests under Runner via Cygwin
         # note: Uses Cygwin so that mezcla glue_helpers.run calls use bash (not cmd.exe)
+        # see https://stackoverflow.com/questions/75497452/github-actions-and-windows-using-cygwin-bash-instead-of-git-bash
         if: runner.os == 'Windows'
         shell: C:\cygwin64\bin\bash.exe --login '{0}' 
         run: |
