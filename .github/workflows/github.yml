@@ -6,6 +6,8 @@
 # - For tips on pruning the runners, see
 #   https://dev.to/mathio/squeezing-disk-space-from-github-actions-runners-an-engineers-guide-3pjg
 # - See ../../docs/github-runner-packages.md for runner vs. repo package correspondence.
+# - The dependency support aims for 80/20-type coverage a la Pareto Principle;
+#   for more details, see docs/github-runner-packages.md.
 #
 ## UPDATE 2026-12-08: reworks platform-specific steps for Linux, MacOS, and Windows
 ## UPDATE 2026-12-07: test of running under MacOS and Windows
@@ -24,10 +26,8 @@ jobs:
 
     strategy:
       matrix:
-        ## OLD: os: [ubuntu-24.04]
         os: [ubuntu-24.04, macos-26, windows-latest]
         ## TODO: os: [ubuntu-20.04, ubuntu-latest]
-        ## OLD: python-version: ["3.9", "3.10", "3.11", "3.12"]
         python-version: ["3.12"]
         ## TODO: 3.x [latest; -or latest, latest-1, latest-2, ...]
       # Let each OS runner finish independently instead of cancelling siblings
@@ -54,7 +54,6 @@ jobs:
           ## BAD: du --block-size=1K / 2>&1 | sort -rn | head -20
           /usr/bin/du -B 1024 / 2>&1 | sort -rn | head -20
 
-      ## OLD: - name: Prune Unused Software Directories
       - name: Prune Unused Software Directories under Linux
         # note: Needed occasionally to ensure enough space for dependencies
         if: runner.os == 'Linux'
@@ -102,8 +101,8 @@ jobs:
             ${{ runner.os }}-pip-${{ matrix.python-version }}-
             ${{ runner.os }}-pip-
 
-      ## OLD: - name: Install Dependencies
       - name: Install Dependencies under Linux
+        # Install core test dependencies (80-20 subset)
         if: runner.os == 'Linux'
         run: |
           set +e                        # disables automatic exit on failure
@@ -122,7 +121,7 @@ jobs:
           echo "end of other dependencies (status=$?)"
 
       - name: Install Dependencies under MacOS
-        # Install core test dependencies (80-20 subset; see docs/github-runner-packages.md)
+        # Install core test dependencies (80-20 subset)
         if: runner.os == 'macOS'
         run: |
           set +e                        # disables automatic exit on failure
@@ -139,20 +138,6 @@ jobs:
             if [ -d "$gnubin" ]; then echo "$gnubin" >> "$GITHUB_PATH"; fi
           done
 
-      - name: Install Dependencies under Windows
-        # Install core test dependencies (80-20 subset; see docs/github-runner-packages.md)
-        if: runner.os == 'Windows'
-        run: |
-          set +e                        # disables automatic exit on failure
-          # Python packages
-          ## TODO3: pip install --verbose --requirement requirements.txt
-          pip install --verbose batspp bashlex click diskcache ipython "mezcla>=1.4.1.1" openai pylint PyMuPDF PyQt6 pytest pyyaml unidecode
-          echo "end of python dependencies (status=$?)"
-          # Software packages (supplements Git for Windows GNU tools)
-          npm install --global bats
-          choco install --yes --no-progress lynx wget zip
-          echo "end of other dependencies (status=$?)"
-
       - name: Ensure Powershell in path under Windows
         # note: needed for Cygwin installation
         if: runner.os == 'Windows'
@@ -165,6 +150,21 @@ jobs:
           packages: |
             git python3 python3-pip
        
+      - name: Install Dependencies under Windows
+        # Install core test dependencies (80-20 subset)
+        if: runner.os == 'Windows'
+        shell: C:\cygwin\bin\bash.exe {0}
+        run: |
+          set +e                        # disables automatic exit on failure
+          # Python packages
+          ## TODO3: pip install --verbose --requirement requirements.txt
+          pip install --verbose batspp bashlex click diskcache ipython "mezcla>=1.4.1.1" openai pylint PyMuPDF PyQt6 pytest pyyaml unidecode
+          echo "end of python dependencies (status=$?)"
+          # Software packages (supplements Git for Windows GNU tools)
+          npm install --global bats
+          choco install --yes --no-progress lynx wget zip
+          echo "end of other dependencies (status=$?)"
+
       - name: Run BatsPP and Python Tests via Runner under Windows
         # note: Uses Cygwin so that mezcla glue_helpers.run calls use bash (not cmd.exe).
         # see https://stackoverflow.com/questions/75497452/github-actions-and-windows-using-cygwin-bash-instead-of-git-bash
@@ -190,7 +190,6 @@ jobs:
       - name: Upload Test Output Artifact
         # Upload combined test log (facilitated by Antigravity)
         # note: skipped under act (local-workflows.sh), as act 0.2.89 gets "Error unauthorized" with upload-artifact@v6
-        ## OLD: if: always()
         ## NOTE: Local-run workaround facilitated by Claude Code (Sonnet 5.5).
         if: always() && !env.ACT
         uses: actions/upload-artifact@v6
@@ -213,7 +212,6 @@ jobs:
     name: Build and Run Tests via Docker
     ## TEMP: disable use of Docker
     ## TODO3: derive via environment or via github.event flags (see act.yml)
-    ## OLD: if: false
     runs-on: [ubuntu-22.04]
 
     ## TEST:
