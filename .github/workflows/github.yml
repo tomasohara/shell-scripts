@@ -153,6 +153,7 @@ jobs:
           echo "end of other dependencies (status=$?)"
 
       - name: Ensure Powershell in path under Windows
+        # note: needed for Cygwin installation
         shell: cmd
         run: echo C:\Windows\System32\WindowsPowerShell\v1.0>>%GITHUB_PATH% 
 
@@ -166,7 +167,7 @@ jobs:
         # note: Uses Cygwin so that mezcla glue_helpers.run calls use bash (not cmd.exe)
         # see https://stackoverflow.com/questions/75497452/github-actions-and-windows-using-cygwin-bash-instead-of-git-bash
         if: runner.os == 'Windows'
-        shell: C:\cygwin64\bin\bash.exe --login '{0}' 
+        shell: C:\cygwin\bin\bash.exe --login '{0}'
         run: |
           PYTHONPATH="$PWD:$PWD/tests:$PYTHONPATH" ./tests/run_tests.bash - 2>&1 | tee _run_tests.log
 
