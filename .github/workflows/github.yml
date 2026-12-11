@@ -159,24 +159,26 @@ jobs:
         run: echo 'C:\Windows\System32\WindowsPowerShell\v1.0' >> "$GITHUB_PATH"
 
       - name: Install Cygwin under Windows
+        if: runner.os == 'Windows'
         uses: cygwin/cygwin-install-action@v7
         with:
           packages: |
             git python3 python3-pip
        
-      - name: Run BatsPP and Python Tests under Runner via Cygwin
+      - name: Run BatsPP and Python Tests via Runner under Windows
         # note: Uses Cygwin so that mezcla glue_helpers.run calls use bash (not cmd.exe).
         # see https://stackoverflow.com/questions/75497452/github-actions-and-windows-using-cygwin-bash-instead-of-git-bash
         # Workaround: GitHub's generated script may use CRLF line endings. Cygwin
         # Bash's igncr option makes it ignore the CR characters while parsing it.
         if: runner.os == 'Windows'
-        shell: bash -O igncr --noprofile --norc -e -o pipefail {0}
+        shell: bash -O igncr {0}
         run: |
+          set -e -o pipefail
           # The Cygwin installation puts cygpath and bash on PATH for this step.
           cd "$(cygpath -u "$GITHUB_WORKSPACE")"
           PYTHONPATH="$PWD:$PWD/tests:$PYTHONPATH" ./tests/run_tests.bash - 2>&1 | tee _run_tests.log
 
-      - name: Run BatsPP and Python Tests under Runner
+      - name: Run BatsPP and Python Tests via Runner under Linux or MacOS
         if: runner.os != 'Windows'
         run: |
           ## TODO: set -o pipefail
@@ -226,7 +228,7 @@ jobs:
         run: |
           docker build --tag shell-scripts-dev -f- . <Dockerfile
 
-      - name: Run tests
+      - name: Run BatsPP and Python Tests via Docker
         run: |
           # Note: command format: docker run [OPTIONS] IMAGE [COMMAND] [ARG...];
           # The environment file normally has no entries (i.e., just comments).
