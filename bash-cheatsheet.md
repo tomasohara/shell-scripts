@@ -192,7 +192,7 @@ let delay+=5
 
 ```bash
 function myfunc {               # -or- myfunc () { ... }); * function definition
-	: "docstring workaround"
+    : "docstring workaround"
     local arg1="$1"             # * local: keep helper vars out of global scope
     local var1 var2="init"
     echo "$arg1"
