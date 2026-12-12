@@ -164,6 +164,7 @@ jobs:
           npm install --global bats
           choco install --yes --no-progress lynx wget zip
           echo "end of other dependencies (status=$?)"
+          ## TODO2: isolate the following into a distinct step
           # Disable Cygwin's POSIX permission emulation (ACLs) for Windows drives, which otherwise leads to
           # test evaluation errors like "cp: preserving permissions for '.../global-test-dir/./tests': Permission denied"
           # (from simple_batspp.py's 'cp -Rp' and 'chmod -R' under TEMP); takes effect in subsequent steps.
