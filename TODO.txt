@@ -78,8 +78,12 @@ P3: Replace direct usages of ~/temp with $TEMP (or $TMP if discardable).
 --------------------------------------------------------------------------------
 Sat 28 Nov 26
 
-
 P4: Fix issues noted under docs (e.g., claude-git-alias-quirks-nov2026.txt).
+
+--------------------------------------------------------------------------------
+Tues 1 Dec 26
+
+P3: Identify "source of truth" for env. vars (e.g., summary_stats.bash for tests and tomohara-settings.bash for miscellaneous alias-related settings).
 
 --------------------------------------------------------------------------------
 Thu 10 Dec 26
@@ -90,3 +94,4 @@ Note: [ $flag ] is same as [ -n "$flag" ].
 Consider using is-true style tests (see tomohara-aliases.bash):
     nitpick=$(is-true NITPICK)
 For more details, see docs/gemini-bash-booleans-flags-10dec26.html.
+
