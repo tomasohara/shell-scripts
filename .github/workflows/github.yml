@@ -164,6 +164,14 @@ jobs:
           npm install --global bats
           choco install --yes --no-progress lynx wget zip
           echo "end of other dependencies (status=$?)"
+          # Disable Cygwin's POSIX permission emulation (ACLs) for Windows drives, which otherwise leads to
+          # test evaluation errors like "cp: preserving permissions for '.../global-test-dir/./tests': Permission denied"
+          # (from simple_batspp.py's 'cp -Rp' and 'chmod -R' under TEMP); takes effect in subsequent steps.
+          # note: with noacl, file modes are approximated (e.g., executable if '#!' at start).
+          ## NOTE: added 2026-12-11; facilitated by Claude Code (Opus 5.5).
+          sed -i '/^none \/cygdrive /d' /etc/fstab
+          echo 'none /cygdrive cygdrive binary,noacl,posix=0,user 0 0' >> /etc/fstab
+          echo "Cygwin mount table: {"; cat /etc/fstab | grep -v '^#'; echo "}"
 
       - name: Run BatsPP and Python Tests via Runner under Windows
         # note: Uses Cygwin so that mezcla glue_helpers.run calls use bash (not cmd.exe).
@@ -178,6 +186,13 @@ jobs:
           # The Cygwin installation puts cygpath and bash on PATH for this step.
           cd "$(cygpath -u "$GITHUB_WORKSPACE")"
           perl -i.bak -pe 's/\r//;' *.py *.bash
+          # Add Cygwin pip's script directory (e.g., for pytest, pylint, and ipython), which is not
+          # on the PATH for non-login shells (n.b., avoids 'pytest: command not found').
+          export PATH="/usr/local/bin:$PATH"
+          # Pre-create ~/temp so tomohara-aliases.bash's "FYI: creating ..." message doesn't
+          # end up as the header line of the first BatsPP test output.
+          mkdir -p "$HOME/temp"
+          ## NOTE: PATH and ~/temp workarounds added 2026-12-11; facilitated by Claude Code (Opus 5.5).
           PYTHONPATH="$PWD:$PWD/tests:$PYTHONPATH" ./tests/run_tests.bash - 2>&1 | tee _run_tests.log
 
       - name: Run BatsPP and Python Tests via Runner under Linux or MacOS
