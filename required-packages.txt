@@ -33,6 +33,9 @@ ncurses-bin                             #  Terminal-related programs and scripts
 openssh-client                          #  Secure Shell (SSH) protocol for remote login
 ## OLD: p7zip-full                      #  7z and 7za file archivers
 perl                                    #  Practical Extraction and Report Language
+## NOTE: procps and unzip made explicit 2026-12-11 (e.g., ps/free in trace-file-manipulation, unzip in git stash restore),
+## as only pre-installed on full runner images; facilitated by Claude Code (Opus 5.5).
+procps                                  #  /proc utilities (ps, free, pgrep, etc.)
 ## OLD: pv                              #  Monitor the progress of data through a pipe
 python3-pip                             #  Python 3 package installer
 python3                                 #  Python 3 interpreter
@@ -41,6 +44,7 @@ python-is-python3                       #  Symlinks /usr/bin/python to python3
 tar                                     #  Tape Archiver for file archiving
 tcsh                                    #  TENEX C Shell, enhanced version of Berkeley C shell
 time                                    #  GNU time command for resource usage
+unzip                                   #  De-archiver for .zip files
 wget                                    #  Retrieves files from the web
 ## OLD: xmllint                         #  XML linting and processing tool
 libxml2-utils                           #  XML linting and processing tool

@@ -9,6 +9,8 @@
 # - The dependency support aims for 80/20-type coverage a la Pareto Principle;
 #   for more details, see docs/github-runner-packages.md.
 #
+## UPDATE 2026-12-11: Windows dependencies now via Cygwin packages and Cygwin's python3 (i.e., same as tests);
+##   facilitated by Claude Code (Opus 5.5).
 ## UPDATE 2026-12-08: reworks platform-specific steps for Linux, MacOS, and Windows
 ## UPDATE 2026-12-07: test of running under MacOS and Windows
 ## UPDATE 2026-11-24: documents dependency quirks and clarifies that act.yml no longer active
@@ -133,6 +135,7 @@ jobs:
           pip install --verbose batspp bashlex click diskcache ipython "mezcla>=1.4.1.1" openai pylint PyMuPDF PyQt6 pytest pyyaml unidecode
           echo "end of python dependencies (status=$?)"
           # Software packages (GNU utilities for Linux-oriented aliases plus test tools)
+          ## NOTE: free (procps) has no macOS equivalent, so related checks are expected to fail (e.g., trace-file-manipulation)
           brew install ansifilter bash bats-core coreutils enchant findutils gnu-sed gnu-tar gnu-time grep lynx tcsh wget
           echo "end of other dependencies (status=$?)"
           # Prepend GNU tool shims ahead of BSD defaults
@@ -147,11 +150,18 @@ jobs:
         run: echo 'C:\Windows\System32\WindowsPowerShell\v1.0' >> "$GITHUB_PATH"
 
       - name: Install Cygwin under Windows
+        # Install Cygwin along with the software packages for the tests (80-20 subset of required-packages.txt)
+        # note: Cygwin names differ from Ubuntu (e.g., libxml2 for xmllint, procps-ng for free, ncurses for tput);
+        # python312-devel and gcc-core are for building source-only Python packages (e.g., PyYAML).
+        ## TODO3: bats-core (only needed for BATS_EVAL=1); ansifilter (not available under Cygwin)
+        ## OLD: packages: git python3 python3-pip
         if: runner.os == 'Windows'
         uses: cygwin/cygwin-install-action@v7
         with:
           packages: |
-            git python3 python3-pip
+            git python3 python3-pip python312-devel gcc-core
+            bc binutils curl diffutils file less libxml2 lynx man-db ncurses openssh perl
+            procps-ng tcsh time unzip util-linux wget which zip
        
       - name: Debugging Workflow Generated Script
         # note: This is for debugging issues due to CR's in scripts generated from yaml run blocks
@@ -162,18 +172,28 @@ jobs:
 
       - name: Install Dependencqies under Windows
         # Install core test dependencies (80-20 subset)
+        # note: igncr ignores CR's in GitHub's generated script (e.g., otherwise last word of each line gets '\r')
         if: runner.os == 'Windows'
-        shell: C:\cygwin\bin\bash.exe {0}
+        ## OLD: shell: C:\cygwin\bin\bash.exe {0}
+        shell: C:\cygwin\bin\bash.exe --noprofile --norc -o igncr '{0}'
         run: |
           set +e                        # disables automatic exit on failure
           # Python packages
+          # note: Uses Cygwin's python3, which is what the tests use (n.b., plain pip resolves to the
+          # Windows Python from setup-python). Packages lacking Cygwin wheels are omitted: PyMuPDF,
+          # PyQt6, and openai (via Rust-based pydantic-core). Also, --break-system-packages is a
+          # no-op unless Cygwin marks its Python as externally managed.
           ## TODO3: pip install --verbose --requirement requirements.txt
+          ## BAD: pip install --verbose batspp bashlex click diskcache ipython "mezcla>=1.4.1.1" openai pylint PyMuPDF PyQt6 pytest pyyaml unidecode
           which pip
-          pip install --verbose batspp bashlex click diskcache ipython "mezcla>=1.4.1.1" openai pylint PyMuPDF PyQt6 pytest pyyaml unidecode
+          which pip3
+          python3 -m pip install --verbose --break-system-packages batspp bashlex click diskcache ipython "mezcla>=1.4.1.1" pylint pytest pyyaml unidecode
           echo "end of python dependencies (status=$?)"
-          # Software packages (supplements Git for Windows GNU tools)
-          npm install --global bats
-          choco install --yes --no-progress lynx wget zip
+          # Software packages
+          # note: now installed via Cygwin packages (see previous step)
+          ## BAD:
+          ## npm install --global bats
+          ## choco install --yes --no-progress lynx wget zip
           echo "end of other dependencies (status=$?)"
           ## TODO2: isolate the following into a distinct step
           # Disable Cygwin's POSIX permission emulation (ACLs) for Windows drives, which otherwise leads to
@@ -191,7 +211,8 @@ jobs:
         # Workaround: GitHub's generated script may use CRLF line endings. Cygwin
         # Bash's igncr option makes it ignore the CR characters while parsing it.
         if: runner.os == 'Windows'
-        shell: C:\cygwin\bin\bash.exe {0}
+        ## OLD: shell: C:\cygwin\bin\bash.exe {0}
+        shell: C:\cygwin\bin\bash.exe --noprofile --norc -o igncr '{0}'
         run: |
           ## TODO:
           set -e -o pipefail
