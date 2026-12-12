@@ -15,18 +15,10 @@
 #       SC2086 (info): Double quote to prevent globbing and word splitting.
 #
 
+# Trace startup (n.b., more later to avoid alias tracing)
 ## DEBUG:
-echo "$0 $*"
-which python3
-
-# Uncomment following line(s) for tracing:
-# - xtrace shows arg expansion (and often is sufficient)
-# - verbose shows source commands as is (but usually is superfluous w/ xtrace)
-#  
-## DEBUG:
-## echo "$@"
-## set -o xtrace
-## DETAILED DEBUG: set -o verbose
+## echo "$0 $*"
+## which python3
 
 # Show usage statement
 # TODO: convert into a function that get invoked when $1 is empty or --help
@@ -89,22 +81,38 @@ done
 # shellcheck disable=SC1090
 {
     shopt -s expand_aliases
+    ##
+    ## BAD:
     ## DEBUG: echo "1. $@"
-    source ~/bin/tomohara-aliases.bash
+    ## source ~/bin/tomohara-aliases.bash
     ## DEBUG: echo "2. $@"
-    source ~/bin/tomohara-proper-aliases.bash
+    ## source ~/bin/tomohara-proper-aliases.bash
     ## DEBUG: echo "3. $@"
-    source ~/bin/tomohara-settings.bash
+    ## source ~/bin/tomohara-settings.bash
+    ##
+    source_dir="$(realpath "$(dirname $0)/..")"
+    # filters shellcheck SC1090 [Can't follow non-constant source]
+    # shellcheck disable=SC1090
+    source "$source_dir/all-tomohara-aliases-etc.bash"
 }
 
 # Enable tracing
-# note: done after alias files sourced to avoid exxtraenous tracing
-# TODO2: make note of TRACE and other env. var usage
-if [[ ("$trace" == "1") || ("${TRACE:-0}" == "1") ]]; then
+# note:
+# - done after alias files sourced to avoid extraneous tracing
+# - xtrace shows arg expansion (and often is sufficient)
+# - verbose shows source commands as is (but usually is superfluous w/ xtrace)
+#
+if [ "${DEBUG_LEVEL:-0}" -ge 4 ]; then
+    echo "$0 $*"
+fi
+if [[ "${TRACE:-0}" == "1" ]]; then
     set -o xtrace
 fi
-if [ "${VERBOSE:-0}" == "1" ]; then
+if [[ "${VERBOSE:-0}" == "1" ]]; then
     set -o verbose
+fi
+if [[ "${STRICT:-0}" == "1" ]]; then
+    set -euo pipefail
 fi
 
 # Get settings from environment
@@ -161,7 +169,6 @@ check-errors-excerpt "$new_base.files.log"
 debug_level="${DEBUG_LEVEL:-4}"
 # shellcheck disable=SC2086
 DEBUG_LEVEL="$debug_level" xargs $PYTHON -m mezcla.merge_notes --ignore-dividers --output-dividers --show-file-info < "$new_base.files.list" > "$new_base.list" 2> "$new_base.list.log";
-## OLD: DEBUG_LEVEL=4 xargs $PYTHON -m mezcla.merge_notes --ignore-dividers --output-dividers --show-file-info < "$new_base.files.list" > "$new_base.list" 2> "$new_base.list.log";
 check-errors-excerpt "$new_base.list.log";
 
 # Set read-only

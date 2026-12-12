@@ -77,6 +77,7 @@ jobs:
         if: runner.os == 'Windows'
         run: |
           git config --global core.autocrlf false
+          git config --global core.eol lf
 
       ## NOTE: Action pins use major-version tags (e.g. @v5). These float within
       ## a major but do NOT cross a major bump (e.g. the Node 20->24 runtime
@@ -109,6 +110,7 @@ jobs:
         run: |
           set +e                        # disables automatic exit on failure
           # Python packages
+          which pip
           pip install --verbose --requirement requirements.txt
           echo "end of python dependencies (status=$?)"
           # Software packages
@@ -129,6 +131,7 @@ jobs:
           set +e                        # disables automatic exit on failure
           # Python packages
           ## TODO3: pip install --verbose --requirement requirements.txt
+          which pip
           pip install --verbose batspp bashlex click diskcache ipython "mezcla>=1.4.1.1" openai pylint PyMuPDF PyQt6 pytest pyyaml unidecode
           echo "end of python dependencies (status=$?)"
           # Software packages (GNU utilities for Linux-oriented aliases plus test tools)
@@ -160,7 +163,14 @@ jobs:
             bc binutils curl diffutils file less libxml2 lynx man-db ncurses openssh perl
             procps-ng tcsh time unzip util-linux wget which zip
        
-      - name: Install Dependencies under Windows
+      - name: Debugging Workflow Generated Script
+        # note: This is for debugging issues due to CR's in scripts generated from yaml run blocks
+        run: |
+          echo "Generated script path: $BASH_SOURCE"
+          cat "$BASH_SOURCE"
+          head -3 "$BASH_SOURCE" | perl -S hexview.perl -newlines -
+
+      - name: Install Dependencqies under Windows
         # Install core test dependencies (80-20 subset)
         # note: igncr ignores CR's in GitHub's generated script (e.g., otherwise last word of each line gets '\r')
         if: runner.os == 'Windows'
@@ -175,6 +185,8 @@ jobs:
           # no-op unless Cygwin marks its Python as externally managed.
           ## TODO3: pip install --verbose --requirement requirements.txt
           ## BAD: pip install --verbose batspp bashlex click diskcache ipython "mezcla>=1.4.1.1" openai pylint PyMuPDF PyQt6 pytest pyyaml unidecode
+          which pip
+          which pip3
           python3 -m pip install --verbose --break-system-packages batspp bashlex click diskcache ipython "mezcla>=1.4.1.1" pylint pytest pyyaml unidecode
           echo "end of python dependencies (status=$?)"
           # Software packages
@@ -183,6 +195,15 @@ jobs:
           ## npm install --global bats
           ## choco install --yes --no-progress lynx wget zip
           echo "end of other dependencies (status=$?)"
+          ## TODO2: isolate the following into a distinct step
+          # Disable Cygwin's POSIX permission emulation (ACLs) for Windows drives, which otherwise leads to
+          # test evaluation errors like "cp: preserving permissions for '.../global-test-dir/./tests': Permission denied"
+          # (from simple_batspp.py's 'cp -Rp' and 'chmod -R' under TEMP); takes effect in subsequent steps.
+          # note: with noacl, file modes are approximated (e.g., executable if '#!' at start).
+          ## NOTE: added 2026-12-11; facilitated by Claude Code (Opus 5.5).
+          sed -i '/^none \/cygdrive /d' /etc/fstab
+          echo 'none /cygdrive cygdrive binary,noacl,posix=0,user 0 0' >> /etc/fstab
+          echo "Cygwin mount table: {"; cat /etc/fstab | grep -v '^#'; echo "}"
 
       - name: Run BatsPP and Python Tests via Runner under Windows
         # note: Uses Cygwin so that mezcla glue_helpers.run calls use bash (not cmd.exe).
@@ -193,11 +214,19 @@ jobs:
         ## OLD: shell: C:\cygwin\bin\bash.exe {0}
         shell: C:\cygwin\bin\bash.exe --noprofile --norc -o igncr '{0}'
         run: |
-          ## TODO: set -e -o pipefail
+          ## TODO:
+          set -e -o pipefail
           ## TODO: set -o igncr || true
           # The Cygwin installation puts cygpath and bash on PATH for this step.
           cd "$(cygpath -u "$GITHUB_WORKSPACE")"
           perl -i.bak -pe 's/\r//;' *.py *.bash
+          # Add Cygwin pip's script directory (e.g., for pytest, pylint, and ipython), which is not
+          # on the PATH for non-login shells (n.b., avoids 'pytest: command not found').
+          export PATH="/usr/local/bin:$PATH"
+          # Pre-create ~/temp so tomohara-aliases.bash's "FYI: creating ..." message doesn't
+          # end up as the header line of the first BatsPP test output.
+          mkdir -p "$HOME/temp"
+          ## NOTE: PATH and ~/temp workarounds added 2026-12-11; facilitated by Claude Code (Opus 5.5).
           PYTHONPATH="$PWD:$PWD/tests:$PYTHONPATH" ./tests/run_tests.bash - 2>&1 | tee _run_tests.log
 
       - name: Run BatsPP and Python Tests via Runner under Linux or MacOS
