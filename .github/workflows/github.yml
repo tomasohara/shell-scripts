@@ -9,8 +9,8 @@
 # - The dependency support aims for 80/20-type coverage a la Pareto Principle;
 #   for more details, see docs/github-runner-packages.md.
 #
-## UPDATE 2026-12-11: Windows dependencies now via Cygwin packages and Cygwin's python3 (i.e., same as tests);
-##   facilitated by Claude Code (Opus 5.5).
+## UPDATE 2026-12-12: Cygwin bash steps use igncr; facilitated by Claude Code (Opus 5.5).
+## UPDATE 2026-12-11: Windows dependencies now via Cygwin packages and Cygwin's python3 (i.e., same as tests); facilitated by Claude Code (Opus 5.5).
 ## UPDATE 2026-12-08: reworks platform-specific steps for Linux, MacOS, and Windows
 ## UPDATE 2026-12-07: test of running under MacOS and Windows
 ## UPDATE 2026-11-24: documents dependency quirks and clarifies that act.yml no longer active
@@ -135,7 +135,6 @@ jobs:
           pip install --verbose batspp bashlex click diskcache ipython "mezcla>=1.4.1.1" openai pylint PyMuPDF PyQt6 pytest pyyaml unidecode
           echo "end of python dependencies (status=$?)"
           # Software packages (GNU utilities for Linux-oriented aliases plus test tools)
-          ## NOTE: free (procps) has no macOS equivalent, so related checks are expected to fail (e.g., trace-file-manipulation)
           brew install ansifilter bash bats-core coreutils enchant findutils gnu-sed gnu-tar gnu-time grep lynx tcsh wget
           echo "end of other dependencies (status=$?)"
           # Prepend GNU tool shims ahead of BSD defaults
@@ -165,10 +164,16 @@ jobs:
        
       - name: Debugging Workflow Generated Script
         # note: This is for debugging issues due to CR's in scripts generated from yaml run blocks
+        # note: Without an explicit shell, Windows uses the first bash on PATH (i.e., Cygwin's after the
+        # above step) sans igncr, so the CR's break commands (e.g., cat "$BASH_SOURCE"$'\r').
+        if: runner.os == 'Windows'
+        shell: C:\cygwin\bin\bash.exe --noprofile --norc -o igncr '{0}'
         run: |
           echo "Generated script path: $BASH_SOURCE"
           cat "$BASH_SOURCE"
-          head -3 "$BASH_SOURCE" | perl -S hexview.perl -newlines -
+          # note: perl -S only checks PATH, which doesn't include the repo root yet
+          ## OLD: head -3 "$BASH_SOURCE" | perl -S hexview.perl -newlines -
+          head -3 "$BASH_SOURCE" | perl ./hexview.perl -newlines -
 
       - name: Install Dependencqies under Windows
         # Install core test dependencies (80-20 subset)
@@ -190,7 +195,7 @@ jobs:
           python3 -m pip install --verbose --break-system-packages batspp bashlex click diskcache ipython "mezcla>=1.4.1.1" pylint pytest pyyaml unidecode
           echo "end of python dependencies (status=$?)"
           # Software packages
-          # note: now installed via Cygwin packages (see previous step)
+          # note: now installed via Cygwin packages (see Install Cygwin step)
           ## BAD:
           ## npm install --global bats
           ## choco install --yes --no-progress lynx wget zip
