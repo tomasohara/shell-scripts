@@ -12,6 +12,7 @@
 # - Docs: https://docs.github.com/en/code-security/code-scanning/creating-an-advanced-setup-for-code-scanning/customizing-your-advanced-setup-for-code-scanning
 #
 ## NOTE: Created with assistance from Claude Code (model Claude Fable 5.2).
+## OLD: # TODO1: flesh out (Claude oversight)
 
 name: "shell-scripts CodeQL config"
 
