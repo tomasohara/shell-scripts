@@ -6,14 +6,17 @@
 # - Includes support for overriding DEBUG_LEVEL and TEST_REGEX for use with Docker,
 #   working around quirks for Nektos/Act (see local-workflows.sh).
 #
+## UPDATE 2026-12-12: adds full command-line parsing and --core/all
 ## UPDATE 2026-10-29: show env. diff after _temp_test_settings.bash
 
-# Display command-line usage.
-function usage() {
+# Helper functions
+
+function usage {
+    : "Display command-line usage."
     local script
     script=$(basename "$0")
     echo ""
-    echo "Usage: $script [--help]"
+    echo "Usage: $script [--core | --all] [--help] [-- | -]"
     echo ""
     echo "Examples:"
     echo ""
@@ -24,21 +27,44 @@ function usage() {
     echo "- The runner automatically prepends the repository root and tests directory to PYTHONPATH."
     echo "- The shorter second form is normally sufficient for Python-only runs; the first remains compatible with template.bash-style invocations."
     echo "- Set RUN_BASH_TESTS=0 when a Python test filter does not select any BatsPP notebooks."
+    echo "- The -- option uses defaults and avoids the usage statement."
     echo ""
 }
 
-show_usage=1
-case "${1:-}" in
-    -h|--help)
-        ## OLD:
-        ## usage
-        ## exit 0
-        show_usage=1
-        ;;
-    -)
-        show_usage=0
+function trace-vars {
+    : "Trace variable values"
+    local v
+    for v in "$@"; do
+        echo "$v=$(eval "echo \$$v");"
+    done
+}
+
+#...............................................................................
+
+# Parse command line
+show_usage=0
+[ $# -eq 0 ] && show_usage=1
+#
+while [ $# -gt 0 ]; do
+    case "${1:-}" in
+        --all)
+            export TEST_REGEX="."
+            ;;
+        --core)
+            export TEST_REGEX="((.**tomohara.*aliases.*)|README|pattern-matching|testing-tips)"
+            ;;
+        -h|--help)
+            ## OLD:
+            ## usage
+            ## exit 0
+            show_usage=1
+            ;;
+        -|--)
+            show_usage=0
+            ;;
+    esac
     shift
-esac
+done
 #
 if [ "$show_usage" == 1 ]; then
     usage
@@ -70,6 +96,11 @@ test_dir="$(realpath "$dir")"
 ## export PYTHONPATH="$PYTHONPATH:$script_dir:$test_dir"
 export PATH="$SCRIPT_DIR:$test_dir:$SCRIPT_DIR/archive:$SCRIPT_DIR/adhoc:$SCRIPT_DIR/linux:$PATH"
 export PYTHONPATH="$SCRIPT_DIR:$test_dir:$PYTHONPATH"
+
+# Show main settings
+## TODO2: flesh out
+echo "Main settings:"
+trace-vars DEBUG_LEVEL PYTHONPATH RUN_BASH_TESTS RUN_BASH_TESTS RUN_PYTHON_TESTS TEST_REGEX
 
 # Optionally source temporary settings script
 # Note: workaround for adhoc environment settings (see local-workflow.sh)
