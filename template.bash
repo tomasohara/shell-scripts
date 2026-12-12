@@ -33,7 +33,7 @@ fi
 
 # Display command-line usage
 ## TODO: src_dir=$(dirname "${BASH_SOURCE[0]}")
-function usage() {
+function usage {
     local script
     script=$(basename "$0")
     echo ""
@@ -58,6 +58,7 @@ function usage() {
 # Initialize options
 # TODO: add/remove variables to match actual options below
 show_usage=0
+[ $# -eq 0 ] && show_usage=1
 trace=0
 verbose=0
 ## TODO: add script-specific option variables (examples):
@@ -65,7 +66,7 @@ verbose=0
 ## level=0
 ## TODO3? DEBUG_SCRIPT=$(is-true DEBUG_SCRIPT); see tomohara-aliases.bash
 DEBUG_SCRIPT=$([ "${DEBUG_SCRIPT:-0}" -eq 1 ] && echo true || echo false)
-orig_argc=$#
+## OLD: orig_argc=$#
 
 # Parse options with getopt
 # Note:
@@ -75,49 +76,48 @@ orig_argc=$#
 # TODO: update -o and --long specs to match your options
 TEMP=$(getopt -o htv --long help,trace,verbose -n "$0" -- "$@")
 status=$?
+$DEBUG_SCRIPT && echo "TEMP=$TEMP \$#=$#"
 if [ $status != 0 ]; then
     echo "Error: getopt failed (status=$status); terminating." >&2
+    usage
     exit 1
 fi
-$DEBUG_SCRIPT && echo "TEMP=$TEMP"
+## OLD: $DEBUG_SCRIPT && echo "TEMP=$TEMP"
 # Reassign $1, $2, etc. to the normalized getopt output.
 # Note: quotes around "$TEMP" are essential.
 eval set -- "$TEMP"
 
 # Process each option
-while true; do
+while [ $# -gt 0 ]; do
     $DEBUG_SCRIPT && echo "\$1=$1"
     case "$1" in
         -h|--help)
             show_usage=1
-            shift
             ;;
         ## TODO: add script-specific options (see commented examples below)
         ## -f|--fubar)
         ##     fubar=1
-        ##     shift
         ##     ;;
         ## -l|--level)
         ##     level="$2"
-        ##     shift 2
+        ##     shift
         ##     ;;
         -t|--trace)
             trace=1
-            shift
             ;;
         -v|--verbose)
             verbose=1
-            shift
             ;;
-        --)
-            shift
-            break
+        -|--)
+            true
             ;;
         *)
             echo "Internal error: unexpected option: $1" >&2
+            usage
             exit 1
             ;;
     esac
+    shift
 done
 
 # Apply trace and verbose now that they've been parsed
@@ -132,7 +132,7 @@ fi
 # Show usage if --help or if no arguments were given at all (orig_argc=0).
 # Note: passing -- explicitly skips the no-arg check (orig_argc > 0).
 # TODO: replace orig_argc check with [ "$#" -eq 0 ] if positional args are required
-if [ "$show_usage" == "1" ] || [ "$orig_argc" -eq 0 ]; then
+if [ "$show_usage" == "1" ]; then
     ## TODO: remove the following line (only relevant when running template.bash directly)
     if [[ "$(basename "$0")" == "template.bash" ]]; then echo "Warning: not intended for standalone usage"; fi
     usage
