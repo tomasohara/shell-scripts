@@ -75,6 +75,7 @@ jobs:
         if: runner.os == 'Windows'
         run: |
           git config --global core.autocrlf false
+          git config --global core.eol lf
 
       ## NOTE: Action pins use major-version tags (e.g. @v5). These float within
       ## a major but do NOT cross a major bump (e.g. the Node 20->24 runtime
@@ -152,7 +153,14 @@ jobs:
           packages: |
             git python3 python3-pip
        
-      - name: Install Dependencies under Windows
+      - name: Debugging Workflow Generated Script
+        # note: This is for debugging issues due to CR's in scripts generated from yaml run blocks
+        run: |
+          echo "Generated script path: $BASH_SOURCE"
+          cat "$BASH_SOURCE"
+          head -3 "$BASH_SOURCE" | perl -S hexview.perl -newlines -
+
+      - name: Install Dependencqies under Windows
         # Install core test dependencies (80-20 subset)
         if: runner.os == 'Windows'
         shell: C:\cygwin\bin\bash.exe {0}
