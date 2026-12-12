@@ -101,7 +101,8 @@ export PYTHONPATH="$SCRIPT_DIR:$test_dir:$PYTHONPATH"
 # Make sure common environment defined
 # note: under Github Runner for Windows, USER is not defined (even with Cygwin)
 if [ "$USER" = "" ]; then
-    USER="${USERNAME:-unknown}"
+    ## BAD: USER="${USERNAME:-unknown}"
+    export USER="${USERNAME:-unknown}"
     echo "FYI: falling back to USERNAME for USER ($USER)"
 fi
 
