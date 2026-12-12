@@ -3,6 +3,7 @@
 # note: Tana's script for running Python tests as part of workflow
 #
 # TODO2: reconcile with version in mezcla
+## UPDATE 12 Dec 26: Runs pytest via current Python (i.e., sys.executable -m pytest) to avoid PATH issues under Cygwin; facilitated by Claude Code (Opus 5.5).
 ## UPDATE 19 Sep 26: Uses test count provided by pytest.
 ## UPDATE 13 Jul 26: Increases threshold default.
 #
@@ -13,6 +14,7 @@
 # Standard modules
 import math
 import subprocess
+import sys
 
 # Installed modules
 import yaml
@@ -76,7 +78,10 @@ def run_tests(thresholds):
 
         # Collect test cases for the test
         ## BAD: cmd = f"pytest -k {test} --collect-only"
-        cmd = f"pytest --collect-only {test_path}"
+        # note: pytest is run via the current Python, because the pytest script might not be
+        # on the PATH (e.g., Cygwin's python312-pytest package lacks a plain 'pytest').
+        ## OLD: cmd = f"pytest --collect-only {test_path}"
+        cmd = f'"{sys.executable}" -m pytest --collect-only {test_path}'
         collect_result = subprocess.run(cmd, shell=True, text=True, capture_output=True, check=False)
         debug.trace_object(6, collect_result)
         ## BAD:
@@ -103,7 +108,8 @@ def run_tests(thresholds):
         debug.trace_expr(5, total_tests)
 
         # Run tests for the test
-        cmd = f"pytest {test_path}"
+        ## OLD: cmd = f"pytest {test_path}"
+        cmd = f'"{sys.executable}" -m pytest {test_path}'
         run_result = subprocess.run(cmd, shell=True, text=True, capture_output=True, check=False)
         debug.trace_object(6, run_result)
         failed_tests = len(my_re.findall(r"FAILED", run_result.stdout))
