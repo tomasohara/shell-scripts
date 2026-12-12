@@ -10,6 +10,7 @@
 # - It is safest to use a separate testing account with minimal permissions.
 #   *** Otherwise, bad things might happen to your good files! ***
 #
+## UPDATE 2026-12-12: merge from tighten-test-credentials branch.
 ## UPDATE 2026-11-11: reworks MY_GIT_TOKEN init
 ## UPDATE 2026-11-11: gets SSH key via TEST_SSH_KEY_FILE not repo (facilitated by Claude Code using Claude Fable 5.2)
 ## UPDATE 2026-11-11: adds TEST_REPO_USER for Github user with test repo (likewise via Claude Code)
@@ -74,8 +75,13 @@ export TEST_REPO_USER="${TEST_REPO_USER:-scrappycito}"
 #   which Github Actions derives from the TEST_SSH_KEY repo secret (see github.yml).
 # - Without the key, SSH authentication is disabled (e.g., pull request from fork).
 TMP="${TMP:-/tmp}"
-ssh_key_file="scrappycito.pem"
-ssh_key_path="$TMP/$ssh_key_file"
+##
+## OLD:
+## ssh_key_file="${SSH_KEY_FILE:-_TODO-shell-scripts.pem}"
+## ssh_key_path="$TMP/$ssh_key_file"
+# note: ssh_key_path is temporary file holding the key (e.g., from repo secret)
+ssh_key_path="$TMP/temp-shell-scripts-user.pem"
+##
 ## BAD:
 ## cp -vf "${script_dir}/$ssh_key_file" "$ssh_key_path"
 ## chmod --changes go-rw "$ssh_key_path"
@@ -84,8 +90,9 @@ if [ -s "$ssh_key_source" ]; then
     cp -vf "$ssh_key_source" "$ssh_key_path"
     chmod --changes go-rw "$ssh_key_path"
 elif [ "${USE_SSH_AUTH:-0}" == "1" ]; then
-    echo "Warning: disabling USE_SSH_AUTH as no SSH key (see TEST_SSH_KEY_FILE): git updates will fail"
+    echo "Warning: disabling USE_SSH_AUTH and SCP_OUTPUT as no SSH key (see TEST_SSH_KEY_FILE): git updates will fail"
     USE_SSH_AUTH=0
+    SCP_OUTPUT=0
 fi
 #
 if [ "${USE_SSH_AUTH:-0}" == "1" ]; then
