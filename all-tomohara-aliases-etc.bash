@@ -28,11 +28,11 @@
 #   # Get aliases (n.b., tracing should be delayed)
 #   shopt -s expand_aliases
 #   {
-#       alias_script="all-tomohara-aliases-etc.bash"
-#       source_dir="$(dirname "$(which "$alias_script")")"
+#       src_dir=$(dirname "${BASH_SOURCE[0]}")
+#       # for adhoc/script.sh, etc.: src_dir="$(realpath "$src_dir/..")"
 #       # filters shellcheck SC1090 [Can't follow non-constant source]
 #       # shellcheck disable=SC1090
-#       source "$source_dir/$alias_script"
+#       source "$src_dir/all-tomohara-aliases-etc.bash"
 #   }
 #   #
 #   # Set tracing (delayed so alias definitions not traced)
@@ -43,6 +43,7 @@
 #       set -o verbose
 #   fi
 #
+## UPDATE 2026-12-11: upgrades usage
 
 # Optional startup trace
 (( DEBUG_LEVEL >= 6 )) && echo "in ${BASH_SOURCE[0]}"
@@ -81,8 +82,9 @@ source_dir="$(realpath "$(dirname "${BASH_SOURCE[0]:-$0}")")"
 ## TOM_BIN="$(realpath "${TOM_BIN:-"$source_dir"}")"
 # note: TOM_BIN is not updated via realpath to allow for PATH substitutions:
 # see all-tomohara-settings-here in tomohara-proper-aliases.bash.
-if [ "$TOM_BIN" = "" ]; then export TOM_BIN="$(realpath "$source_dir")"; fi
-## OLD: if [ "$TOM_BIN" != "$source_dir" ]; then
+## OLD: if [ "$TOM_BIN" = "" ]; then export TOM_BIN="$(realpath "$source_dir")"; fi
+if [ "$TOM_BIN" = "" ]; then TOM_BIN="$(realpath "$source_dir")"; fi
+export TOM_BIN
 if [ "$(realpath "$TOM_BIN")" != "$source_dir" ]; then
     echo "FYI: TOM_BIN different from all-tomohara-aliases-etc.bash source dir:" 1>&2
     echo "    $TOM_BIN" 1>&2
@@ -90,15 +92,14 @@ if [ "$(realpath "$TOM_BIN")" != "$source_dir" ]; then
     source_dir="$TOM_BIN"
 fi
 ## TEMP: make sure source dir in path
-## egrep: silly egrep wrapper needed due to overly neat grep developers
-function egrep {
+## my-egrep: silly egrep wrapper needed due to overly neat grep developers
+function my-egrep {
     command grep --perl-regexp --color=auto "$@"
 }
 ## NOTE: also done in tomohara-settings but needed here for set-title-to-current-dir in tomohara-settings.bash
-if [ "$(echo ":$PATH:" | egrep ":$source_dir/?":)" = "" ]; then
+if [ "$(echo ":$PATH:" | my-egrep ":$source_dir/?":)" = "" ]; then
    export PATH="$PATH:$TOM_BIN"
 fi
-## OLD: (( DEBUG_LEVEL >= 4 )) && echo "FYI: sourcing $source_dir/tomohara-aliases.bash, etc."
 ## TODO3: define temporary alias (or rename to something specialized)
 function source {
     local script="$1"
