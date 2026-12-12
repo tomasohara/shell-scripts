@@ -64,7 +64,7 @@ cd "$script_dir"
 #
 # note: copies to /tmp so that permissions can be changed without affecting repo
 TMP="${TMP:-/tmp}"
-ssh_key_file="scrappycito.pem"
+ssh_key_file="${SSH_KEY_FILE:-_TODO-shell-scripts.pem}"
 ssh_key_path="$TMP/$ssh_key_file"
 cp -vf "${script_dir}/$ssh_key_file" "$ssh_key_path"
 chmod --changes go-rw "$ssh_key_path"
