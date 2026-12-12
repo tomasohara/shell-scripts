@@ -10,6 +10,7 @@
 # - Uses one cell per output (to make this less brittle).
 # - Use 'command cmd args' to invoke cmd's to avoid alias overrides (e.g., 'egrep --color=auto').
 # - For USE_SSH_AUTH usage, see summary_stats.bash.
+# - For TEST_REPO_USER usage (i.e., Github user for the test repo), see git-aliases-tests-1.ipynb.
 #
 # BatsPP quirks (circa Dec 2023):
 # - global setup should not have output, so redirect to /dev/null
@@ -23,6 +24,7 @@
 # note: true at end is to avoid stderr status due to rename command failure, which also seems
 # to throw off the bash kernel (e.g., leading to halt during run-all-cells)
 $ TMP=${TMP:-/tmp}
+$ TEST_REPO_USER=${TEST_REPO_USER:-scrappycito}
 $ TMPA=$TMP/temp-git-test-3
 $ rename-with-file-date "$TMPA" > /dev/null 2>&1
 $ true
@@ -40,14 +42,14 @@ $ alias encode-user='perl -pe "s/$USER/USER/g;"'
 $ function encode-text () { remove-control-chars | encode-hex | encode-nums | encode-newlines | encode-user; }
 
 # Global setup
-$ git clone https://github.com/scrappycito/git-bash-test.git "$TMPA" > /dev/null 2>&1
+$ git clone https://github.com/$TEST_REPO_USER/git-bash-test.git "$TMPA" > /dev/null 2>&1
 
 # Global setup
 # Move to local to push some changes
 $ command cd "$TMPA" > /dev/null 2>&1
 #
 # note: optionally setup SSH authentication (for use with Github runner and docker)
-$ if [ "$USE_SSH_AUTH" == "1" ]; then git remote set-url origin "git@github.com:scrappycito/git-bash-test.git"; fi
+$ if [ "$USE_SSH_AUTH" == "1" ]; then git remote set-url origin "git@github.com:$TEST_REPO_USER/git-bash-test.git"; fi
 #
 $ git pull origin main > /dev/null 2>&1
 $ echo "hello second local" > temp-hello.txt
@@ -144,7 +146,7 @@ issuing: git stash
 issuing: git pull --all --verbose
 issuing: git stash pop
 issuing: unzip over "/home/USER/temp/tmp/_git-stash.<hex>.zip" (to restore timestamps)
-      N  Stored       N   N% <hex>--N N:N <hex>  temp-hello.txt
+      N  Stored       N   N% <hex>-N-N N:N <hex>  temp-hello.txt
 issuing: git add temp-hello.txt
 issuing: git commit -m 'default'
 issuing: git push --verbose
