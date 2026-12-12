@@ -14,13 +14,15 @@ name: CodeQL
 
 on:
   push:
-    branches: [main, development]
+    ## OLD: branches: [main, development]
+    branches: [main]
   pull_request:
     branches: [main, development]
   schedule:
-    # Weekly on Monday (n.b., UTC): catches new queries without code changes
-    # TODO: cron format
-    - cron: "30 12 * * 1"
+    # Weekly on Monday 12:30pm (n.b., UTC): catches new queries without code changes
+    # Note: cron format:
+    #         m  h  dom mon dow   command
+    - cron: "30 12    *   *   1"
 
 jobs:
 
