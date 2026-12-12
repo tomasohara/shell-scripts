@@ -107,6 +107,7 @@ jobs:
         run: |
           set +e                        # disables automatic exit on failure
           # Python packages
+          which pip
           pip install --verbose --requirement requirements.txt
           echo "end of python dependencies (status=$?)"
           # Software packages
@@ -127,6 +128,7 @@ jobs:
           set +e                        # disables automatic exit on failure
           # Python packages
           ## TODO3: pip install --verbose --requirement requirements.txt
+          which pip
           pip install --verbose batspp bashlex click diskcache ipython "mezcla>=1.4.1.1" openai pylint PyMuPDF PyQt6 pytest pyyaml unidecode
           echo "end of python dependencies (status=$?)"
           # Software packages (GNU utilities for Linux-oriented aliases plus test tools)
@@ -158,6 +160,7 @@ jobs:
           set +e                        # disables automatic exit on failure
           # Python packages
           ## TODO3: pip install --verbose --requirement requirements.txt
+          which pip
           pip install --verbose batspp bashlex click diskcache ipython "mezcla>=1.4.1.1" openai pylint PyMuPDF PyQt6 pytest pyyaml unidecode
           echo "end of python dependencies (status=$?)"
           # Software packages (supplements Git for Windows GNU tools)
@@ -182,7 +185,8 @@ jobs:
         if: runner.os == 'Windows'
         shell: C:\cygwin\bin\bash.exe {0}
         run: |
-          ## TODO: set -e -o pipefail
+          ## TODO:
+          set -e -o pipefail
           ## TODO: set -o igncr || true
           # The Cygwin installation puts cygpath and bash on PATH for this step.
           cd "$(cygpath -u "$GITHUB_WORKSPACE")"
