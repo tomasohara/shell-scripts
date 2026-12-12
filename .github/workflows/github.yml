@@ -1,11 +1,20 @@
 # Regular workflow for Github testing (n.b., runs remote on their servers)
 #
 # Note:
-# - See act.yml for the local workflow file.
-# - It also contains a bunch of tips.
+# - See archive/act.yml for the local workflow file.
+#   -- It was removed to avoid confusion, but it contains a bunch of tips (e.g., docker usage).
 # - For tips on pruning the runners, see
 #   https://dev.to/mathio/squeezing-disk-space-from-github-actions-runners-an-engineers-guide-3pjg
+# - See ../../docs/github-runner-packages.md for runner vs. repo package correspondence.
+# - The dependency support aims for 80/20-type coverage a la Pareto Principle;
+#   for more details, see docs/github-runner-packages.md.
 #
+## UPDATE 2026-12-12 2: merge fixup for tighten-test-credentials branch promotion.
+## UPDATE 2026-12-12: Cygwin bash steps use igncr; facilitated by Claude Code (Opus 5.5).
+## UPDATE 2026-12-11: Windows dependencies now via Cygwin packages and Cygwin's python3 (i.e., same as tests); facilitated by Claude Code (Opus 5.5).
+## UPDATE 2026-12-08: reworks platform-specific steps for Linux, MacOS, and Windows
+## UPDATE 2026-12-07: test of running under MacOS and Windows
+## UPDATE 2026-11-24: documents dependency quirks and clarifies that act.yml no longer active
 ## UPDATE 13 Sep 26: updates runner to ubuntu-24.04
 ## UPDATE 11 Nov 26: derives test SSH key from repo secret (facilitated by Claude Code using Claude Fable 5.2)
 
@@ -18,13 +27,22 @@ jobs:
   build-and-test-runner:
     name: Build and Run Tests via Runner
     runs-on: ${{ matrix.os }}
+    env:
+      # note: optional repo variable for Github user with test repo (default in summary_stats.bash)
+      TEST_REPO_USER: ${{ vars.TEST_REPO_USER }}
 
     strategy:
       matrix:
-        os: [ubuntu-24.04]
+        os: [ubuntu-24.04, macos-26, windows-latest]
         ## TODO: os: [ubuntu-20.04, ubuntu-latest]
-        python-version: ["3.9", "3.10", "3.11", "3.12"]
+        python-version: ["3.12"]
         ## TODO: 3.x [latest; -or latest, latest-1, latest-2, ...]
+      # Let each OS runner finish independently instead of cancelling siblings
+      fail-fast: false
+
+    defaults:
+        run:
+            shell: bash
 
     steps:
       - name: Display Environment
@@ -33,16 +51,38 @@ jobs:
           printenv | sort
 
       - name: Initial Disk Usage
+        if: runner.os != 'Windows'
         run: |
+          ## BAD: set +e                        # disables automatic exit on failure
+          set +e +o pipefail            # disables automatic exit on failure
           echo "File system usage:"
           df -h
           echo "Top directories by disk usage:"
-          du --block-size=1K / 2>&1 | sort -rn | head -20
+          ## BAD: du --block-size=1K / 2>&1 | sort -rn | head -20
+          /usr/bin/du -B 1024 / 2>&1 | sort -rn | head -20
 
-      - name: Prune Unused Software Directories
+      - name: Prune Unused Software Directories under Linux
         # note: Needed occasionally to ensure enough space for dependencies
+        if: runner.os == 'Linux'
         run: |
-          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /usr/share/swift
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /usr/share/swift || true
+
+      - name: Prune Unused Software Directories under MacOS
+        if: runner.os == 'macOS'
+        run: |
+          sudo rm -rf /Users/runner/Library/Android /usr/local/share/dotnet /Library/Frameworks/Mono.framework || true
+
+      - name: Prune Unused Software Directories under Windows
+        if: runner.os == 'Windows'
+        run: |
+          rm -rf /c/Android "/c/Program Files/dotnet" /c/ghcup || true
+
+      - name: Configure Git under Windows
+        # Preserve LF line endings on checkout for Git Bash script compatibility
+        if: runner.os == 'Windows'
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.eol lf
 
       ## NOTE: Action pins use major-version tags (e.g. @v5). These float within
       ## a major but do NOT cross a major bump (e.g. the Node 20->24 runtime
@@ -58,6 +98,9 @@ jobs:
           python-version: ${{ matrix.python-version }}
 
       - name: Cache Python Dependencies
+        # Cache pip's downloaded wheels (~/.cache/pip) keyed by OS, Python
+        # version, and requirements.txt hash, with prefix fallbacks on a miss.
+        ## TODO2: Rework restore-keys to avoid cross-version wheel accumulation and cache eviction issues with different Python versions
         uses: actions/cache@v6
         with:
           path: ~/.cache/pip
@@ -66,9 +109,13 @@ jobs:
             ${{ runner.os }}-pip-${{ matrix.python-version }}-
             ${{ runner.os }}-pip-
 
-      - name: Install Dependencies
+      - name: Install Dependencies under Linux
+        # Install core test dependencies (80-20 subset)
+        if: runner.os == 'Linux'
         run: |
+          set +e                        # disables automatic exit on failure
           # Python packages
+          which pip
           pip install --verbose --requirement requirements.txt
           echo "end of python dependencies (status=$?)"
           # Software packages
@@ -77,6 +124,8 @@ jobs:
           ## NOTE: libegl1 added for clipboard_button.py (Embedded-System Graphics Library)
           sudo apt-get install --yes --fix-missing tcsh libegl1
           # Install packages from required-packages.txt (facilitated by Gemini 4 Argon)
+          # note: ignore SC2046 [Quote this to prevent word splitting]
+          # shellcheck disable=SC2046
           sudo apt-get install --yes --fix-missing $(sed 's/ \#.*//' required-packages.txt | grep -v '^#')
           echo "end of other dependencies (status=$?)"
 
@@ -97,25 +146,148 @@ jobs:
               echo "FYI: TEST_SSH_KEY secret not available, so not using SSH for git tests"
           fi
 
-      - name: Run BatsPP and Python Tests under Runner
-        # note: optional repo variable for Github user with test repo (default in summary_stats.bash)
-        env:
-          TEST_REPO_USER: ${{ vars.TEST_REPO_USER }}
+      - name: Install Dependencies under MacOS
+        # Install core test dependencies (80-20 subset)
+        if: runner.os == 'macOS'
         run: |
-          PYTHONPATH="$PWD:$PWD/tests:$PYTHONPATH" ./tests/run_tests.bash
-          
+          set +e                        # disables automatic exit on failure
+          # Python packages
+          ## TODO3: pip install --verbose --requirement requirements.txt
+          which pip
+          pip install --verbose batspp bashlex click diskcache ipython "mezcla>=1.4.1.1" openai pylint PyMuPDF PyQt6 pytest pyyaml unidecode
+          echo "end of python dependencies (status=$?)"
+          # Software packages (GNU utilities for Linux-oriented aliases plus test tools)
+          brew install ansifilter bash bats-core coreutils enchant findutils gnu-sed gnu-tar gnu-time grep lynx tcsh wget
+          echo "end of other dependencies (status=$?)"
+          # Prepend GNU tool shims ahead of BSD defaults
+          for pkg in coreutils findutils gnu-sed gnu-tar gnu-time grep; do
+            gnubin="$(brew --prefix)/opt/$pkg/libexec/gnubin"
+            if [ -d "$gnubin" ]; then echo "$gnubin" >> "$GITHUB_PATH"; fi
+          done
+
+      - name: Ensure Powershell in path under Windows
+        # note: needed for Cygwin installation
+        if: runner.os == 'Windows'
+        run: echo 'C:\Windows\System32\WindowsPowerShell\v1.0' >> "$GITHUB_PATH"
+
+      - name: Install Cygwin under Windows
+        # Install Cygwin along with the software packages for the tests (80-20 subset of required-packages.txt)
+        if: runner.os == 'Windows'
+        # note: Cygwin names differ from Ubuntu (e.g., libxml2 for xmllint, procps-ng for free, ncurses for tput);
+        # python312-devel and gcc-core are for building source-only Python packages (e.g., PyYAML).
+        ## TODO3: bats-core (only needed for BATS_EVAL=1); ansifilter (not available under Cygwin)
+        ## OLD: packages: git python3 python3-pip
+        uses: cygwin/cygwin-install-action@v7
+        with:
+          packages: |
+            git python3 python3-pip python312-devel gcc-core
+            bc binutils curl diffutils file less libxml2 lynx man-db ncurses openssh perl
+            procps-ng tcsh time unzip util-linux wget which zip
+       
+      - name: Debugging Workflow Generated Script
+        # note: This is for debugging issues due to CR's in scripts generated from yaml run blocks
+        if: runner.os == 'Windows'
+        # note: Without an explicit shell, Windows uses the first bash on PATH (i.e., Cygwin's after the
+        # above step) sans igncr, so the CR's break commands (e.g., cat "$BASH_SOURCE"$'\r').
+        shell: C:\cygwin\bin\bash.exe --noprofile --norc -o igncr '{0}'
+        run: |
+          echo "Generated script path: $BASH_SOURCE"
+          cat "$BASH_SOURCE"
+          # note: perl -S only checks PATH, which doesn't include the repo root yet
+          ## OLD: head -3 "$BASH_SOURCE" | perl -S hexview.perl -newlines -
+          head -3 "$BASH_SOURCE" | perl ./hexview.perl -newlines -
+
+      - name: Install Dependencqies under Windows
+        # Install core test dependencies (80-20 subset)
+        if: runner.os == 'Windows'
+        # note: igncr ignores CR's in GitHub's generated script (e.g., otherwise last word of each line gets '\r')
+        ## OLD: shell: C:\cygwin\bin\bash.exe {0}
+        shell: C:\cygwin\bin\bash.exe --noprofile --norc -o igncr '{0}'
+        run: |
+          set +e                        # disables automatic exit on failure
+          # Python packages
+          # note: Uses Cygwin's python3, which is what the tests use (n.b., plain pip resolves to the
+          # Windows Python from setup-python). Packages lacking Cygwin wheels are omitted: PyMuPDF,
+          # PyQt6, and openai (via Rust-based pydantic-core). Also, --break-system-packages is a
+          # no-op unless Cygwin marks its Python as externally managed.
+          ## TODO3: pip install --verbose --requirement requirements.txt
+          ## BAD: pip install --verbose batspp bashlex click diskcache ipython "mezcla>=1.4.1.1" openai pylint PyMuPDF PyQt6 pytest pyyaml unidecode
+          which pip
+          which pip3
+          python3 -m pip install --verbose --break-system-packages batspp bashlex click diskcache ipython "mezcla>=1.4.1.1" pylint pytest pyyaml unidecode
+          echo "end of python dependencies (status=$?)"
+          # Software packages
+          # note: now installed via Cygwin packages (see Install Cygwin step)
+          ## BAD:
+          ## npm install --global bats
+          ## choco install --yes --no-progress lynx wget zip
+          echo "end of other dependencies (status=$?)"
+          ## TODO2: isolate the following into a distinct step
+          # Disable Cygwin's POSIX permission emulation (ACLs) for Windows drives, which otherwise leads to
+          # test evaluation errors like "cp: preserving permissions for '.../global-test-dir/./tests': Permission denied"
+          # (from simple_batspp.py's 'cp -Rp' and 'chmod -R' under TEMP); takes effect in subsequent steps.
+          # note: with noacl, file modes are approximated (e.g., executable if '#!' at start).
+          ## NOTE: added 2026-12-11; facilitated by Claude Code (Opus 5.5).
+          sed -i '/^none \/cygdrive /d' /etc/fstab
+          echo 'none /cygdrive cygdrive binary,noacl,posix=0,user 0 0' >> /etc/fstab
+          echo "Cygwin mount table: {"; cat /etc/fstab | grep -v '^#'; echo "}"
+
+      - name: Run BatsPP and Python Tests via Runner under Windows
+        # note: Uses Cygwin so that mezcla glue_helpers.run calls use bash (not cmd.exe).
+        if: runner.os == 'Windows'
+        # see https://stackoverflow.com/questions/75497452/github-actions-and-windows-using-cygwin-bash-instead-of-git-bash
+        # Workaround: GitHub's generated script may use CRLF line endings. Cygwin
+        # Bash's igncr option makes it ignore the CR characters while parsing it.
+        ## OLD: shell: C:\cygwin\bin\bash.exe {0}
+        shell: C:\cygwin\bin\bash.exe --noprofile --norc -o igncr '{0}'
+        run: |
+          ## TODO:
+          set -e -o pipefail
+          ## TODO: set -o igncr || true
+          # The Cygwin installation puts cygpath and bash on PATH for this step.
+          cd "$(cygpath -u "$GITHUB_WORKSPACE")"
+          perl -i.bak -pe 's/\r//;' *.py *.bash
+          # Add Cygwin pip's script directory (e.g., for pytest, pylint, and ipython), which is not
+          # on the PATH for non-login shells (n.b., avoids 'pytest: command not found').
+          export PATH="/usr/local/bin:$PATH"
+          # Pre-create ~/temp so tomohara-aliases.bash's "FYI: creating ..." message doesn't
+          # end up as the header line of the first BatsPP test output.
+          mkdir -p "$HOME/temp"
+          ## NOTE: PATH and ~/temp workarounds added 2026-12-11; facilitated by Claude Code (Opus 5.5).
+          PYTHONPATH="$PWD:$PWD/tests:$PYTHONPATH" ./tests/run_tests.bash - 2>&1 | tee _run_tests.log
+
+      - name: Run BatsPP and Python Tests via Runner under Linux or MacOS
+        if: runner.os != 'Windows'
+        run: |
+          ## TODO: set -o pipefail
+          ## BAD: PYTHONPATH="$PWD:$PWD/tests:$PYTHONPATH" ./tests/run_tests.bash 2>&1 | tee _run_tests.log
+          PYTHONPATH="$PWD:$PWD/tests:$PYTHONPATH" ./tests/run_tests.bash - 2>&1 | tee _run_tests.log
+
+      - name: Upload Test Output Artifact
+        # Upload combined test log (facilitated by Antigravity)
+        # note: skipped under act (local-workflows.sh), as act 0.2.89 gets "Error unauthorized" with upload-artifact@v6
+        ## NOTE: Local-run workaround facilitated by Claude Code (Sonnet 5.5).
+        if: always() && !env.ACT
+        uses: actions/upload-artifact@v6
+        with:
+          name: run-tests-log-${{ matrix.os }}-py${{ matrix.python-version }}
+          path: _run_tests.log
+
       - name: Final Disk Usage
+        if: runner.os != 'Windows'
         run: |
+          ## BAD: set +e                        # disables automatic exit on failure
+          set +e +o pipefail            # disables automatic exit on failure
           echo "File system usage:"
           df -h
           echo "Top directories by disk usage:"
-          du --block-size=1K / 2>&1 | sort -rn | head -20
+          ## BAD: du --block-size=1K / 2>&1 | sort -rn | head -20
+          /usr/bin/du -B 1024 / 2>&1 | sort -rn | head -20
 
   build-and-test-docker:
     name: Build and Run Tests via Docker
     ## TEMP: disable use of Docker
     ## TODO3: derive via environment or via github.event flags (see act.yml)
-    if: false
     runs-on: [ubuntu-22.04]
 
     ## TEST:
@@ -132,7 +304,7 @@ jobs:
         run: |
           docker build --tag shell-scripts-dev -f- . <Dockerfile
 
-      - name: Run tests
+      - name: Run BatsPP and Python Tests via Docker
         run: |
           # Note: command format: docker run [OPTIONS] IMAGE [COMMAND] [ARG...];
           # The environment file normally has no entries (i.e., just comments).
