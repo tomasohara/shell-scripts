@@ -94,4 +94,3 @@ Note: [ $flag ] is same as [ -n "$flag" ].
 Consider using is-true style tests (see tomohara-aliases.bash):
     nitpick=$(is-true NITPICK)
 For more details, see docs/gemini-bash-booleans-flags-10dec26.html.
-

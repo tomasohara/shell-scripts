@@ -9,12 +9,14 @@
 # - The dependency support aims for 80/20-type coverage a la Pareto Principle;
 #   for more details, see docs/github-runner-packages.md.
 #
+## UPDATE 2026-12-12 2: merge fixup for tighten-test-credentials branch promotion.
 ## UPDATE 2026-12-12: Cygwin bash steps use igncr; facilitated by Claude Code (Opus 5.5).
 ## UPDATE 2026-12-11: Windows dependencies now via Cygwin packages and Cygwin's python3 (i.e., same as tests); facilitated by Claude Code (Opus 5.5).
 ## UPDATE 2026-12-08: reworks platform-specific steps for Linux, MacOS, and Windows
 ## UPDATE 2026-12-07: test of running under MacOS and Windows
 ## UPDATE 2026-11-24: documents dependency quirks and clarifies that act.yml no longer active
 ## UPDATE 13 Sep 26: updates runner to ubuntu-24.04
+## UPDATE 11 Nov 26: derives test SSH key from repo secret (facilitated by Claude Code using Claude Fable 5.2)
 
 name: Github-Tests
 
@@ -25,6 +27,9 @@ jobs:
   build-and-test-runner:
     name: Build and Run Tests via Runner
     runs-on: ${{ matrix.os }}
+    env:
+      # note: optional repo variable for Github user with test repo (default in summary_stats.bash)
+      TEST_REPO_USER: ${{ vars.TEST_REPO_USER }}
 
     strategy:
       matrix:
@@ -124,6 +129,23 @@ jobs:
           sudo apt-get install --yes --fix-missing $(sed 's/ \#.*//' required-packages.txt | grep -v '^#')
           echo "end of other dependencies (status=$?)"
 
+      - name: Setup Test Credentials
+        # Derives SSH key for git alias tests from repo secret TEST_SSH_KEY
+        # note: The key is put in a file outside of the repo, with just the path
+        # exported (TEST_SSH_KEY_FILE): this way, the secret itself is not in the
+        # environment of the tests. The secret is unavailable for pull requests
+        # from forks or Dependabot, in which case tests run without SSH (see summary_stats.bash).
+        env:
+          TEST_SSH_KEY: ${{ secrets.TEST_SSH_KEY }}
+        run: |
+          if [ -n "$TEST_SSH_KEY" ]; then
+              key_file="$RUNNER_TEMP/_test-ssh-key.pem"
+              (umask 077; printf '%s\n' "$TEST_SSH_KEY" > "$key_file")
+              echo "TEST_SSH_KEY_FILE=$key_file" >> "$GITHUB_ENV"
+          else
+              echo "FYI: TEST_SSH_KEY secret not available, so not using SSH for git tests"
+          fi
+
       - name: Install Dependencies under MacOS
         # Install core test dependencies (80-20 subset)
         if: runner.os == 'macOS'
@@ -150,11 +172,11 @@ jobs:
 
       - name: Install Cygwin under Windows
         # Install Cygwin along with the software packages for the tests (80-20 subset of required-packages.txt)
+        if: runner.os == 'Windows'
         # note: Cygwin names differ from Ubuntu (e.g., libxml2 for xmllint, procps-ng for free, ncurses for tput);
         # python312-devel and gcc-core are for building source-only Python packages (e.g., PyYAML).
         ## TODO3: bats-core (only needed for BATS_EVAL=1); ansifilter (not available under Cygwin)
         ## OLD: packages: git python3 python3-pip
-        if: runner.os == 'Windows'
         uses: cygwin/cygwin-install-action@v7
         with:
           packages: |
@@ -164,9 +186,9 @@ jobs:
        
       - name: Debugging Workflow Generated Script
         # note: This is for debugging issues due to CR's in scripts generated from yaml run blocks
+        if: runner.os == 'Windows'
         # note: Without an explicit shell, Windows uses the first bash on PATH (i.e., Cygwin's after the
         # above step) sans igncr, so the CR's break commands (e.g., cat "$BASH_SOURCE"$'\r').
-        if: runner.os == 'Windows'
         shell: C:\cygwin\bin\bash.exe --noprofile --norc -o igncr '{0}'
         run: |
           echo "Generated script path: $BASH_SOURCE"
@@ -177,8 +199,8 @@ jobs:
 
       - name: Install Dependencqies under Windows
         # Install core test dependencies (80-20 subset)
-        # note: igncr ignores CR's in GitHub's generated script (e.g., otherwise last word of each line gets '\r')
         if: runner.os == 'Windows'
+        # note: igncr ignores CR's in GitHub's generated script (e.g., otherwise last word of each line gets '\r')
         ## OLD: shell: C:\cygwin\bin\bash.exe {0}
         shell: C:\cygwin\bin\bash.exe --noprofile --norc -o igncr '{0}'
         run: |
@@ -212,10 +234,10 @@ jobs:
 
       - name: Run BatsPP and Python Tests via Runner under Windows
         # note: Uses Cygwin so that mezcla glue_helpers.run calls use bash (not cmd.exe).
+        if: runner.os == 'Windows'
         # see https://stackoverflow.com/questions/75497452/github-actions-and-windows-using-cygwin-bash-instead-of-git-bash
         # Workaround: GitHub's generated script may use CRLF line endings. Cygwin
         # Bash's igncr option makes it ignore the CR characters while parsing it.
-        if: runner.os == 'Windows'
         ## OLD: shell: C:\cygwin\bin\bash.exe {0}
         shell: C:\cygwin\bin\bash.exe --noprofile --norc -o igncr '{0}'
         run: |
