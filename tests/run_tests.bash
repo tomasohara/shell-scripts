@@ -6,6 +6,7 @@
 # - Includes support for overriding DEBUG_LEVEL and TEST_REGEX for use with Docker,
 #   working around quirks for Nektos/Act (see local-workflows.sh).
 #
+## UPDATE 2026-12-12 2: define env setting fallbacks
 ## UPDATE 2026-12-12: adds full command-line parsing and --core/all
 ## UPDATE 2026-10-29: show env. diff after _temp_test_settings.bash
 
@@ -97,10 +98,17 @@ test_dir="$(realpath "$dir")"
 export PATH="$SCRIPT_DIR:$test_dir:$SCRIPT_DIR/archive:$SCRIPT_DIR/adhoc:$SCRIPT_DIR/linux:$PATH"
 export PYTHONPATH="$SCRIPT_DIR:$test_dir:$PYTHONPATH"
 
+# Make sure common environment defined
+# note: under Github Runner for Windows, USER is not defined (even with Cygwin)
+if [ "$USER" = "" ]; then
+    USER="${USERNAME:-unknown}"
+    echo "FYI: falling back to USERNAME for USER ($USER)"
+fi
+
 # Show main settings
 ## TODO2: flesh out
 echo "Main settings:"
-trace-vars DEBUG_LEVEL PYTHONPATH RUN_BASH_TESTS RUN_BASH_TESTS RUN_PYTHON_TESTS TEST_REGEX
+trace-vars DEBUG_LEVEL PYTHONPATH RUN_BASH_TESTS RUN_BASH_TESTS RUN_PYTHON_TESTS TEST_REGEX USER
 
 # Optionally source temporary settings script
 # Note: workaround for adhoc environment settings (see local-workflow.sh)
