@@ -3,7 +3,8 @@
 #
 # domainname.sh: wrapper around domainname in case under CygWin
 #
-#
+## UPDATE: uses file-extension compatible token (n/a to unknown)
+
 # Uncomment the following line to trace the script
 ## set -o xtrace
 
@@ -25,5 +26,7 @@ else
     name=$(domainname 2> /dev/null)
 fi
 
-if [ "$name" = "" ]; then name="n/a"; fi
+## OLD: if [ "$name" = "" ]; then name="n/a"; fi
+## NOTE: uses file-extension compatible token
+if [ "$name" = "" ]; then name="unknown"; fi
 echo $name
