@@ -9,6 +9,7 @@
 # - The dependency support aims for 80/20-type coverage a la Pareto Principle;
 #   for more details, see docs/github-runner-packages.md.
 #
+## UPDATE 2026-12-12 3: debugging tests under Windows
 ## UPDATE 2026-12-12 2: merge fixup for tighten-test-credentials branch promotion.
 ## UPDATE 2026-12-12: Cygwin bash steps use igncr; facilitated by Claude Code (Opus 5.5).
 ## UPDATE 2026-12-11: Windows dependencies now via Cygwin packages and Cygwin's python3 (i.e., same as tests); facilitated by Claude Code (Opus 5.5).
@@ -51,7 +52,7 @@ jobs:
           printenv | sort
 
       - name: Initial Disk Usage
-        if: runner.os != 'Windows'
+        ## OLD: if: runner.os != 'Windows'
         run: |
           ## BAD: set +e                        # disables automatic exit on failure
           set +e +o pipefail            # disables automatic exit on failure
@@ -59,7 +60,7 @@ jobs:
           df -h
           echo "Top directories by disk usage:"
           ## BAD: du --block-size=1K / 2>&1 | sort -rn | head -20
-          /usr/bin/du -B 1024 / 2>&1 | sort -rn | head -20
+          timeout 300 /usr/bin/du -B 1024 / 2>&1 | sort -rn | head -20
 
       - name: Prune Unused Software Directories under Linux
         # note: Needed occasionally to ensure enough space for dependencies
@@ -131,10 +132,13 @@ jobs:
 
       - name: Setup Test Credentials
         # Derives SSH key for git alias tests from repo secret TEST_SSH_KEY
-        # note: The key is put in a file outside of the repo, with just the path
-        # exported (TEST_SSH_KEY_FILE): this way, the secret itself is not in the
-        # environment of the tests. The secret is unavailable for pull requests
-        # from forks or Dependabot, in which case tests run without SSH (see summary_stats.bash).
+        # note:
+        # - The key is put in a file outside of the repo, with just the path
+        #   exported (TEST_SSH_KEY_FILE): this way, the secret itself is not in the
+        #   environment of the tests.
+        # - The secret is unavailable for pull requests from forks or Dependabot,
+        #   in which case tests run without SSH (see summary_stats.bash).
+        # - Specify key via https://github.com/tomasohara/shell-scripts/settings/secrets/actions
         env:
           TEST_SSH_KEY: ${{ secrets.TEST_SSH_KEY }}
         run: |
@@ -197,7 +201,7 @@ jobs:
           ## OLD: head -3 "$BASH_SOURCE" | perl -S hexview.perl -newlines -
           head -3 "$BASH_SOURCE" | perl ./hexview.perl -newlines -
 
-      - name: Install Dependencqies under Windows
+      - name: Install Dependencies under Windows
         # Install core test dependencies (80-20 subset)
         if: runner.os == 'Windows'
         # note: igncr ignores CR's in GitHub's generated script (e.g., otherwise last word of each line gets '\r')
@@ -274,7 +278,7 @@ jobs:
           path: _run_tests.log
 
       - name: Final Disk Usage
-        if: runner.os != 'Windows'
+        ## OLD: if: runner.os != 'Windows'
         run: |
           ## BAD: set +e                        # disables automatic exit on failure
           set +e +o pipefail            # disables automatic exit on failure
@@ -282,7 +286,7 @@ jobs:
           df -h
           echo "Top directories by disk usage:"
           ## BAD: du --block-size=1K / 2>&1 | sort -rn | head -20
-          /usr/bin/du -B 1024 / 2>&1 | sort -rn | head -20
+          timeout 300 /usr/bin/du -B 1024 / 2>&1 | sort -rn | head -20
 
   build-and-test-docker:
     name: Build and Run Tests via Docker
