@@ -224,6 +224,29 @@ $ rename-with-file-date versionI.txt > /dev/null
 $ [ "$(ls | grep "versionI.txt."* | wc -l)" -eq 1 ]; echo $?
 0
 
+# Test rename-with-file-date with spaces in filename
+$ echo "test" > "Scrappy Web Search.html"
+$ rename-with-file-date "Scrappy Web Search.html" > /dev/null
+$ [[ ! -e "Scrappy Web Search.html" && $(ls "Scrappy Web Search.html."* | wc -l) -eq 1 ]]; echo $?
+0
+
+# Test rename-with-file-date with parentheses and brackets
+$ echo "test" > "report (1) [draft].txt"
+$ rename-with-file-date "report (1) [draft].txt" > /dev/null
+$ [[ ! -e "report (1) [draft].txt" && $(ls "report (1) [draft].txt."* | wc -l) -eq 1 ]]; echo $?
+0
+
+# Test copy-with-file-date with spaces and parentheses
+$ echo "test" > "notes (copy).txt"
+$ copy-with-file-date "notes (copy).txt" > /dev/null
+$ [[ -e "notes (copy).txt" && $(ls "notes (copy).txt."* | wc -l) -eq 1 ]]; echo $?
+0
+
+# Test DRY_RUN=1 with quotes and parentheses
+$ echo "test" > "quote's (1).txt"
+$ DRY_RUN=1 rename-with-file-date "quote's (1).txt" | grep -c "^todo: move quote's (1)\.txt quote's (1)\.txt\."
+1
+
 $ man cat > man_cat.txt
 $ [ -e man_cat.txt ]; echo $?
 0
