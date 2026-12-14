@@ -94,6 +94,7 @@
 #   set_xterm_title.bash startup-tracing.bash
 # - Supplemental scripts:
 #   anaconda-aliases.bash git-aliases.bash kill_em.bash ps_mine.bash
+## UPDATE 2026-12-14: rename-with-file-date over special characters
 ## UPDATE 2026-11-28: reworks quiet-conditional-source to show sourcing errors
 ## UPDATE 2026-11-14: perl-[usual] rename
 ## UPDATE 2026-11-11: grepl-entry tweaks
@@ -440,7 +441,10 @@ function file-date-ddmmmyy {
         function-usage --synopsis "return file timestamp using ddmmmyy" --example "$TMP/fubar.txt"
         return        
     fi
-    date-ddmmmyy "$(stat --format=%y "$1")";
+    ## BAD: date-ddmmmyy "$(stat --format=%y "$1")";
+    ## NOTE: uses '--' in case filename starts with - (e.g., "-home-joe-bin")
+    ## TODO3: weed out other common cases with leading dash
+    date-ddmmmyy "$(stat --format=%y -- "$1")";
 }
 
 ## TOM-IDIOSYNCRATIC
@@ -2674,11 +2678,13 @@ function move-versioned-files-alt {
 # 2. No warning is issued if the file doesn't exist, so can be used as a no-op.
 # 3. with IGNORE_ALL=1 any file with date-like affix is ignored
 # TODO: have option to put suffix before extension
-## TODO2: move into separate script and avoid eval usage
+## TODO2:rework as separate script
 function rename-with-file-date() {
+    # Note: Special-character fix facilitated by Antigravity (Gemini 4 Hydrogen).
     ## DEBUG: set -o xtrace
     local f new_f
     local verbose=0
+    local copy=0
     local move_command="move"
     if [[ ("$1" == "") || ("$1" == "--help") ]]; then
         echo "Usage: [ENV] rename-with-file-date [--help|--verbose] file ..."
@@ -2687,6 +2693,7 @@ function rename-with-file-date() {
     fi
     if [ "$1" = "--copy" ]; then
         ## TODO: move_command="copy"
+        copy=1
         move_command="command cp --interactive --verbose --preserve"
         shift
     fi
@@ -2694,15 +2701,20 @@ function rename-with-file-date() {
         verbose=1
         shift
     fi
-    if [[ "$DRY_RUN" == "1" ]]; then
-        move_command="echo todo: $move_command"
-    fi    
+    if [ "$1" = "--" ]; then
+        shift
+    fi
+    ## OLD:
+    ## if [[ "$DRY_RUN" == "1" ]]; then
+    ##     move_command="echo todo: $move_command"
+    ## fi    
     for f in "$@"; do
         ## DEBUG: echo "f=$f"
         # ex1: usage.list.23Aug23
         # ex2: Mezcla-9jan22.tar.gz
         # note: timestamp "component" uses periods around the potential date (e.g., Mezcla-9jan22.tar.gz)
         # whereas an "affix" is just substring (e.g., my12abc34file)
+        new_f=""
         if [[ ("$f" =~ \.[0-9]{2}[a-z]{3,4}[0-9]{2}.*$) ]]; then
             [ $verbose = 1 ] && echo "Ignoring file with timestamp component: $f"
         elif [[ ("$IGNORE_ALL" = "1") && ("$f" =~ [0-9]{2}[a-z]{3,4}[0-9]{2}) ]]; then
@@ -2711,16 +2723,27 @@ function rename-with-file-date() {
             ## TODO2: use same format as $(T)--lowercase as in $(get-free-filename ... $(date ... | downcase-stdin; ))
             new_f=$(get-free-filename "$f.$(date --reference="$f" '+%d%b%y')" ".")
             ## DEBUG: echo
-            eval "$move_command" "$f" "$new_f";
+            ## BAD: eval "$move_command" "$f" "$new_f";
         elif [ -L "$f" ]; then              # symbolic link exists
             # note: gets mod time via 'stat -c %y'
             local date_spec
             date_spec=$(file-date-ddmmmyy "$f")
             new_f=$(get-free-filename "$f.$date_spec" ".")
-            eval "$move_command" "$f" "$new_f";
+            ## BAD: eval "$move_command" "$f" "$new_f";
         else
             ## TODO2: [ $verbose ] && echo "FYI: no '$f'"
             [ $verbose = 1 ] && echo "FYI: no '$f'"
+        fi
+        # Execute move/copy/dry-run directly without eval to preserve special characters
+        if [ -n "$new_f" ]; then
+            if [[ "$DRY_RUN" == "1" ]]; then
+                echo "todo: $move_command" "$f" "$new_f"
+            elif [ "$copy" = 1 ]; then
+                command cp --interactive --verbose --preserve -- "$f" "$new_f"
+            else
+                # shellcheck disable=SC2086
+                command mv -i $other_file_args -- "$f" "$new_f"
+            fi
         fi
     done;
     ## DEBUG: set +o xtrace
