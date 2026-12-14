@@ -162,7 +162,8 @@ class NotebookPostprocessor:
         self.output_dir.mkdir(parents=True, exist_ok=True)
         notebooks = self.find_notebooks()
         for notebook_path in notebooks:
-            debug.trace(TL.DETAILED, f"Processing notebook: {notebook_path}")
+            ## OLD: debug.trace(TL.DETAILED, f"Processing notebook: {notebook_path}")
+            debug.trace(TL.USUAL, f"Processing notebook: {notebook_path}")
             self.postprocess_notebook(notebook_path)
             self.update_batspp_output(notebook_path)
         return len(notebooks)
@@ -186,7 +187,8 @@ class Script(Main):
             Path(self.output_dir),
             Path(__file__).with_name("jupyter_to_batspp.py"))
         count = processor.process_all()
-        print(f"Postprocessed {count} notebook test files.")
+        ## OLD: print(f"Postprocessed {count} notebook test files.")
+        debug.trace(TL.DETAILED, f"Postprocessed {count} notebook test files.")
 
 
 def main() -> None:
