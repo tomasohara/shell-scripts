@@ -1,12 +1,21 @@
 """Tests for pdf_redact_text."""
 
 # Standard modules
+import importlib.util
 from pathlib import Path
+import sys
 import tempfile
 
 # Installed modules
-import pymupdf
+## OLD:
+## import pymupdf
+## import pytest
 import pytest
+
+if sys.platform == "cygwin" and importlib.util.find_spec("pymupdf") is None:
+    pytest.skip("PyMuPDF unavailable on Cygwin", allow_module_level=True)
+
+import pymupdf
 
 # Local modules
 from mezcla import debug
