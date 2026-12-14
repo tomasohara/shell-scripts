@@ -75,7 +75,9 @@ class NotebookPostprocessor:
     @staticmethod
     def strip_cell_execution_metadata(notebook: dict[str, Any]) -> None:
         """Remove execution metadata from every cell without changing notebook metadata."""
+        ## TODO2: rework to be non-static method (e.g., for tracing notebook name via self)
         cells = notebook.get("cells")
+        num_extra_stdouts = 0
         if not isinstance(cells, list):
             raise ValueError("Notebook is missing a cells array")
         # Check if code cell execution counts are non-sequential (e.g., partial re-run)
@@ -125,11 +127,16 @@ class NotebookPostprocessor:
                 has_multiline_stdout = any(
                     len(output.get("text", [])) > 1 for output in stdout_outputs
                 )
+                if (num_stdout > 1):
+                    debug.trace(5, f"FYI: {num_stdout} stdout specs for cell {cell_num}")
+                    num_extra_stdouts += num_stdout
                 if (num_stdout > 1) and (non_sequential or has_multiline_stdout):
                     cell_id = cell.get("id", f"#{cell_num}")
                     system.print_stderr(
                         f"Warning: cell {cell_num} ({cell_id}) has multiple ({num_stdout}) stdout entries; "
                         "tip: use [Restart Kernel and Run All Cells] to avoid duplicate stream outputs")
+        if num_extra_stdouts:
+            debug.trace(4, f"FYI: {num_extra_stdouts} multiple-stdout specs in notebook")  
 
     def postprocess_notebook(self, notebook_path: Path) -> None:
         """Strip execution metadata from NOTEBOOK_PATH while retaining its contents."""
@@ -139,6 +146,7 @@ class NotebookPostprocessor:
             raise ValueError(f"Invalid JSON notebook: {notebook_path}") from exc
         if not isinstance(notebook, dict):
             raise ValueError(f"Notebook is not an object: {notebook_path}")
+        ## TODO3: add NOTEBOOK_PATH to self for use in method diagnostic output
         self.strip_cell_execution_metadata(notebook)
         # Write normalized notebook with sorted keys to match nbformat serialization order
         # (e.g., keeping restored execution_count right after cell_type)
