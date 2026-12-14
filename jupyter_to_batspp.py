@@ -152,7 +152,8 @@ class JupyterToBatspp(Main):
                                     self.jupyter_file)
         self.output       = self.get_parsed_option(OUTPUT, self.output)
         self.stdout       = self.get_parsed_option(STDOUT, not self.output)        
-        self.verbose      = self.get_parsed_option(VERBOSE, not self.stdout)
+        ## OLD: self.verbose      = self.get_parsed_option(VERBOSE, not self.stdout)
+        self.verbose      = self.get_parsed_option(VERBOSE, self.verbose)
         ## OLD: debug.trace_object(5, self, label=f"{self.__class__.__name__} instance")
         debug.trace_object(6, self, label=f"{self.__class__.__name__} instance")
 
