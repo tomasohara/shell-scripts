@@ -2290,7 +2290,8 @@ function run-app {
     local app
     app=$(basename "$path");
     shift;
-    local log
+    ## OLD: local log
+    declare -g log
     log=$TEMP/"$app-$(TODAY).log"
     if [ -e "$log" ]; then
         echo "FYI: Updating $app's log '$log'"
@@ -2308,7 +2309,7 @@ function run-app {
     "$path" "$@" >> "$log" 2>&1 &
     ## TODO: make sure command invoked OK and then put into background
     local delay=5
-    sleep-for "$delay" "waiting for log"
+    sleep-for "$delay" "waiting for log: $log"
     check-errors-excerpt "$log"
     $verbose && tail "$log" | truncate-width
 }
@@ -2673,6 +2674,7 @@ function move-versioned-files-alt {
 # 2. No warning is issued if the file doesn't exist, so can be used as a no-op.
 # 3. with IGNORE_ALL=1 any file with date-like affix is ignored
 # TODO: have option to put suffix before extension
+## TODO2: move into separate script and avoid eval usage
 function rename-with-file-date() {
     ## DEBUG: set -o xtrace
     local f new_f
