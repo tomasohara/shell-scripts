@@ -26,8 +26,10 @@ if [ "$STARTUP_TRACING" = "" ]; then STARTUP_TRACING=-1; fi
 if [ "$CONSOLE_TRACING" = "" ]; then CONSOLE_TRACING=-1; fi
 if [ "$VERBOSE_TRACING" = "" ]; then VERBOSE_TRACING=-1; fi
 DEBUG_LEVEL=${DEBUG_LEVEL:-0}
-if [ "$TEMP" = "" ]; then TEMP="$TMP"; fi
-if [ "$TEMP" = "" ]; then TEMP=/tmp; fi
+## OLD:
+## if [ "$TEMP" = "" ]; then TEMP="$TMP"; fi
+## if [ "$TEMP" = "" ]; then TEMP=/tmp; fi
+TEMP="${TEMP:-${TMP:-/tmp}}"
 
 # startup-trace(msg): trace MSG at DEBUG_LEVEL 5+
 function startup-trace () {
