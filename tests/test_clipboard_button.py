@@ -6,6 +6,7 @@ Change facilitated by Antigravity using model Gemini 3.1 Pro (Low).
 """
 
 # Standard modules
+import importlib.util
 import sys
 import os
 from unittest import mock
@@ -29,6 +30,11 @@ if "mezcla" in sys.modules:
                 del sys.modules[k]
 
 # Installed modules
+import pytest
+
+if sys.platform == "cygwin" and importlib.util.find_spec("PyQt6") is None:
+    pytest.skip("PyQt6 unavailable on Cygwin", allow_module_level=True)
+
 # pylint: disable=no-name-in-module
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QApplication
