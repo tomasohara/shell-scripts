@@ -49,6 +49,8 @@ jobs:
       fail-fast: false
 
     defaults:
+        # note: Ensures bash used for Windows (n.b., default for others). See
+        #   https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#defaultsrunshell
         run:
             shell: bash
 
@@ -181,6 +183,7 @@ jobs:
 
       - name: Install Cygwin under Windows
         # Install Cygwin along with the software packages for the tests (80-20 subset of required-packages.txt)
+        # Warning: this changes the default shell used by Github Actions
         if: runner.os == 'Windows'
         # note: Cygwin names differ from Ubuntu (e.g., libxml2 for xmllint, procps-ng for free, ncurses for tput);
         # python312-devel and gcc-core are for building source-only Python packages (e.g., PyYAML).
@@ -201,7 +204,10 @@ jobs:
         ## # note: Without an explicit shell, Windows uses the first bash on PATH (i.e., Cygwin's after the
         ## # above step) sans igncr, so the CR's break commands (e.g., cat "$BASH_SOURCE"$'\r').
         ## shell: C:\cygwin\bin\bash.exe --noprofile --norc -o igncr '{0}'
+        ## NOTE: Under Cygwin, there is quirk with runner scripts generated via run, so igncr option set:
+        ##    cat: 'D:\a\_temp\519439a8-f8a3-4501-839a-6c6ae964d9a3.sh'$'\r': No such file or directory
         run: |
+          set -o igncr || true     # have Cygwin ignore CR's (e.g., temp scripts for runner)
           echo "Generated script path: $BASH_SOURCE"
           cat "$BASH_SOURCE"
           head -3 "$BASH_SOURCE" | perl ./hexview.perl -newlines -
