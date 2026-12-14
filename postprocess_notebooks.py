@@ -3,6 +3,8 @@
 # Postprocesses Jupyter notebook tests after they have been run.
 #
 # Note: Added with assistance from GitHub Copilot CLI using GPT-5.6 Terra.
+#
+## UPDATE 2026-12-14: clarifies stdout segment quirks
 ## UPDATE 2026-10-15: fixup to use preferred output-files
 ## Note: Multiple stdout warning facilitated by Antigravity AI Assistant using model Gemini 4 Argon (High)
 ## TODO1: rework so that it can operate over single file (e.g., via TEST_REGEX).
@@ -75,6 +77,8 @@ class NotebookPostprocessor:
     @staticmethod
     def strip_cell_execution_metadata(notebook: dict[str, Any]) -> None:
         """Remove execution metadata from every cell without changing notebook metadata."""
+        # note: Includes check for mutiple stdout entries to account for nbconvert vs browser
+        # differences, especially with respect to partial re-evaluations.
         ## TODO2: rework to be non-static method (e.g., for tracing notebook name via self)
         cells = notebook.get("cells")
         num_extra_stdouts = 0
@@ -91,7 +95,6 @@ class NotebookPostprocessor:
             any(count is not None for count in exec_counts)
             and (exec_counts != list(range(1, len(exec_counts) + 1)))
         )
-        ## OLD: for cell in cells:
         for cell_num, cell in enumerate(cells, start=1):
             if not isinstance(cell, dict):
                 raise ValueError("Notebook contains a non-object cell")
@@ -109,14 +112,6 @@ class NotebookPostprocessor:
             # Warn if cell contains multiple stdout stream entries from partial re-evaluation
             outputs = cell.get("outputs")
             if isinstance(outputs, list):
-                ## OLD:
-                ## num_stdout = sum(
-                ##     1 for output in outputs
-                ##     if isinstance(output, dict)
-                ##     and (output.get("output_type") == "stream")
-                ##     and (output.get("name") == "stdout")
-                ## )
-                ## if num_stdout > 1:
                 stdout_outputs = [
                     output for output in outputs
                     if isinstance(output, dict)
@@ -151,7 +146,6 @@ class NotebookPostprocessor:
         # Write normalized notebook with sorted keys to match nbformat serialization order
         # (e.g., keeping restored execution_count right after cell_type)
         notebook_path.write_text(
-            ## OLD: json.dumps(notebook, indent=1, ensure_ascii=True) + "\n",
             json.dumps(notebook, indent=1, ensure_ascii=True, sort_keys=True) + "\n",
             encoding="utf-8")
 
@@ -170,7 +164,6 @@ class NotebookPostprocessor:
         self.output_dir.mkdir(parents=True, exist_ok=True)
         notebooks = self.find_notebooks()
         for notebook_path in notebooks:
-            ## OLD: debug.trace(TL.DETAILED, f"Processing notebook: {notebook_path}")
             debug.trace(TL.USUAL, f"Processing notebook: {notebook_path}")
             self.postprocess_notebook(notebook_path)
             self.update_batspp_output(notebook_path)
@@ -195,7 +188,6 @@ class Script(Main):
             Path(self.output_dir),
             Path(__file__).with_name("jupyter_to_batspp.py"))
         count = processor.process_all()
-        ## OLD: print(f"Postprocessed {count} notebook test files.")
         debug.trace(TL.DETAILED, f"Postprocessed {count} notebook test files.")
 
 
