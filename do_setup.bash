@@ -81,18 +81,20 @@
 ## #    %T     The time in 24-hour notation (%H:%M:%S). (SU)
 ## export HISTTIMEFORMAT='[%F %T] '
 
-# Directory for scripts
-if [ "$BIN" = "" ]; then export BIN="$TOM_BIN"; fi
-if [ "$BIN" = "" ]; then export BIN=~/bin; fi
+## OLD:
+## # Directory for scripts
+## if [ "$BIN" = "" ]; then export BIN="$TOM_BIN"; fi
+## if [ "$BIN" = "" ]; then export BIN=~/bin; fi
 
-# Helper functions:
-#    conditional-source(filename): source in bash commands from filename if exists
-#    check-arg(function-name, last-argument): issue warning if argument missing
-# NOTE: use $FUNCNAME as first argument to check-arg (eg, 'check-arg $FUNCNAME $1';)
-#
-function conditional-source () { if [ -e "$1" ]; then source $1; else echo "Warning: bash script file not found (so not sourced):"; echo "    $1"; fi; }
-#
-function check-arg () { if [ "$2" == "" ]; then echo "WARNING: missing argument to $1"; fi; }
+## OLD:
+## # Helper functions:
+## #    conditional-source(filename): source in bash commands from filename if exists
+## #    check-arg(function-name, last-argument): issue warning if argument missing
+## # NOTE: use $FUNCNAME as first argument to check-arg (eg, 'check-arg $FUNCNAME $1';)
+## #
+## function conditional-source () { if [ -e "$1" ]; then source $1; else echo "Warning: bash script file not found (so not sourced):"; echo "    $1"; fi; }
+## #
+## function check-arg () { if [ "$2" == "" ]; then echo "WARNING: missing argument to $1"; fi; }
 
 # Alias for startup-script tracing via startup-trace function
 if [ ! -e "$HOME/temp" ]; then
@@ -247,16 +249,16 @@ trace start of main settings
 ## fi
 ## alias run-csh='export USE_CSH=1; csh; export USE_CSH=0'
 
-#-------------------------------------------------------------------------------
-# Tex settings
-trace Tex settings
-## export TEXINPUTS=.:$HOME/latex:/local/teTeX-1.04/share/texmf/tex/latex/base
-## TODO: add something like following; check all do_tex logs to see which dirs are used
-# export TEXINPUTS=.:$HOME/latex:/usr/share/texmf/tex/latex/base:/usr/share/texmf/tex/latex/psnfss
-export LATEX=/usr/share/texmf/tex/latex
-## export TEXINPUTS=.:$HOME/latex:$LATEX/base:$LATEX/psnfss:$LATEX/graphics:$LATEX/cmbright
-## TODO: export TEXINPUTS=.:$HOME/latex:$LATEX
-
+## OLD:
+## #-------------------------------------------------------------------------------
+## # Tex settings
+## trace Tex settings
+## ## export TEXINPUTS=.:$HOME/latex:/local/teTeX-1.04/share/texmf/tex/latex/base
+## ## TODO: add something like following; check all do_tex logs to see which dirs are used
+## # export TEXINPUTS=.:$HOME/latex:/usr/share/texmf/tex/latex/base:/usr/share/texmf/tex/latex/psnfss
+## export LATEX=/usr/share/texmf/tex/latex
+## ## export TEXINPUTS=.:$HOME/latex:$LATEX/base:$LATEX/psnfss:$LATEX/graphics:$LATEX/cmbright
+## ## TODO: export TEXINPUTS=.:$HOME/latex:$LATEX
 
 #-------------------------------------------------------------------------------
 
@@ -1726,8 +1728,9 @@ function wn-gr () { $GREP -i -h "$@" "$WNSEARCHDIR"/index.[nva]*; }
 function wn-data-gr () { $GREP -i -h "$@" "$WNSEARCHDIR"/data.*; }
 alias wn-def-gr='wn-data-gr'
 
-# MSVC stuff
-alias vcvars='source $BIN/vcvars.sh'
+## OLD:
+## # MSVC stuff
+## alias vcvars='source $BIN/vcvars.sh'
 
 ## OLD:
 ## # ClearCase stuff
@@ -1814,9 +1817,10 @@ alias vcvars='source $BIN/vcvars.sh'
 ##     fi
 ## fi
 
-#........................................................................
-# Miscellaneous local environment helpers
-trace misc local helpers
+## OLD:
+## #........................................................................
+## # Miscellaneous local environment helpers
+## trace misc local helpers
 
 ## OLD:
 ## if [ "$DOMAIN_NAME" = "cs.nmsu.edu" ]; then
