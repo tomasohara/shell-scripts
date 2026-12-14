@@ -8,10 +8,15 @@
 
 # Standard modules
 # TODO
+import importlib.util
+import sys
 
 # Installed modules
 import pytest
 from click.testing import CliRunner
+
+if sys.platform == "cygwin" and importlib.util.find_spec("openai") is None:
+    pytest.skip("OpenAI package unavailable on Cygwin", allow_module_level=True)
 
 # Local modules
 from bash2python import OPENAI_API_KEY
