@@ -42,8 +42,10 @@
 #   It outputs 0 if and only if the test succeeds. For example,
 #      [ $count -gt 0]; echo $?
 #   will output 0 if the count is above 0.
-# - You can use command line tools to update the juptyer notebook. For example,
+# - You can use command line tools to update the jupyter notebook. For example,
 #      $ jupyter nbconvert --inplace --execute --allow-errors tests/dummy-test.ipynb
+# - You also can strip metadata to faciliate checking into the repo:
+#      $ postprocess_notebooks.py --notebook-dir tests --output-dir tests/output-files
 # - For more details on this testing paradigm, see <repo>/tests/README.ipynb.
 # - See <repo>/bash-cheatsheet.md for common constructs used in the aliases.
 #

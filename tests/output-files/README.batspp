@@ -101,6 +101,10 @@
 # - To diagnose hangups and other evaluation issues, you can use the command line tool 
 #   with the --debug and --execute. For example,
 #   $ jupyter nbconvert --debug --inplace --execute --allow-errors buggy-test.ipynb
+#
+# - When checking in the notebook, there might be extraneous differences due to metadata
+#   (e.g., execution counts). These can be stripped as follows:
+#   $ postprocess_notebooks.py --notebook-dir tests --output-dir tests/output-files
 #--------------------------------------------------------------------------------------
 # General Tips
 #
