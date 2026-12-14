@@ -35,11 +35,16 @@
 """Tests for bash2python.py"""
 
 # Standard modules
+import importlib.util
 import json
 import subprocess
+import sys
 
 # Installed modules
 import pytest
+
+if sys.platform == "cygwin" and importlib.util.find_spec("openai") is None:
+    pytest.skip("OpenAI package unavailable on Cygwin", allow_module_level=True)
 
 # Local modules
 import bash2python
