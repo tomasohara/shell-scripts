@@ -8,7 +8,14 @@
 # - See ../../docs/github-runner-packages.md for runner vs. repo package correspondence.
 # - The dependency support aims for 80/20-type coverage a la Pareto Principle;
 #   for more details, see docs/github-runner-packages.md.
+# - To support Windows, the default shell is specified via "shell: bash", which currently
+#   uses Git Bash as follows:
+#      shell: C:\Program Files\Git\bin\bash.EXE --noprofile --norc -e -o pipefail {0}
+# - Cygwin needs to be used for the BatsPP alias tests due to POSIX assumptions.
+#   This requires special support for ignoring CR's (TODO2: rework via 'set -o igncr'):
+#      shell: C:\cygwin\bin\bash.exe --noprofile --norc -o igncr '{0}'
 #
+## UPDATE 2026-12-14: cleanup Windows-specific processing
 ## UPDATE 2026-12-12 3: debugging tests under Windows
 ## UPDATE 2026-12-12 2: merge fixup for tighten-test-credentials branch promotion.
 ## UPDATE 2026-12-12: Cygwin bash steps use igncr; facilitated by Claude Code (Opus 5.5).
@@ -52,14 +59,12 @@ jobs:
           printenv | sort
 
       - name: Initial Disk Usage
-        ## OLD: if: runner.os != 'Windows'
         run: |
-          ## BAD: set +e                        # disables automatic exit on failure
           set +e +o pipefail            # disables automatic exit on failure
           echo "File system usage:"
           df -h
           echo "Top directories by disk usage:"
-          ## BAD: du --block-size=1K / 2>&1 | sort -rn | head -20
+          # note: intermittent hangup under Windows
           timeout 300 /usr/bin/du -B 1024 / 2>&1 | sort -rn | head -20
 
       - name: Prune Unused Software Directories under Linux
@@ -189,23 +194,23 @@ jobs:
             procps-ng tcsh time unzip util-linux wget which zip
        
       - name: Debugging Workflow Generated Script
-        # note: This is for debugging issues due to CR's in scripts generated from yaml run blocks
-        if: runner.os == 'Windows'
-        # note: Without an explicit shell, Windows uses the first bash on PATH (i.e., Cygwin's after the
-        # above step) sans igncr, so the CR's break commands (e.g., cat "$BASH_SOURCE"$'\r').
-        shell: C:\cygwin\bin\bash.exe --noprofile --norc -o igncr '{0}'
+        # note: This is for debugging issues due to CR's in scripts generated from yaml run blocks.
+        # It should run under all platforms (n.b., for post-hoc comparison).
+        ## BAD:
+        ## if: runner.os == 'Windows'
+        ## # note: Without an explicit shell, Windows uses the first bash on PATH (i.e., Cygwin's after the
+        ## # above step) sans igncr, so the CR's break commands (e.g., cat "$BASH_SOURCE"$'\r').
+        ## shell: C:\cygwin\bin\bash.exe --noprofile --norc -o igncr '{0}'
         run: |
           echo "Generated script path: $BASH_SOURCE"
           cat "$BASH_SOURCE"
-          # note: perl -S only checks PATH, which doesn't include the repo root yet
-          ## OLD: head -3 "$BASH_SOURCE" | perl -S hexview.perl -newlines -
           head -3 "$BASH_SOURCE" | perl ./hexview.perl -newlines -
 
       - name: Install Dependencies under Windows
         # Install core test dependencies (80-20 subset)
         if: runner.os == 'Windows'
-        # note: igncr ignores CR's in GitHub's generated script (e.g., otherwise last word of each line gets '\r')
-        ## OLD: shell: C:\cygwin\bin\bash.exe {0}
+        # note: igncr ignores CR's in GitHub's generated script. Otherwise, the last word of
+        # of each line gets '\r' appended (e.g., "which pip3\r")
         shell: C:\cygwin\bin\bash.exe --noprofile --norc -o igncr '{0}'
         run: |
           set +e                        # disables automatic exit on failure
@@ -242,7 +247,6 @@ jobs:
         # see https://stackoverflow.com/questions/75497452/github-actions-and-windows-using-cygwin-bash-instead-of-git-bash
         # Workaround: GitHub's generated script may use CRLF line endings. Cygwin
         # Bash's igncr option makes it ignore the CR characters while parsing it.
-        ## OLD: shell: C:\cygwin\bin\bash.exe {0}
         shell: C:\cygwin\bin\bash.exe --noprofile --norc -o igncr '{0}'
         run: |
           ## TODO:
@@ -278,14 +282,13 @@ jobs:
           path: _run_tests.log
 
       - name: Final Disk Usage
-        ## OLD: if: runner.os != 'Windows'
+        if: runner.os != 'Windows'
         run: |
-          ## BAD: set +e                        # disables automatic exit on failure
           set +e +o pipefail            # disables automatic exit on failure
           echo "File system usage:"
           df -h
           echo "Top directories by disk usage:"
-          ## BAD: du --block-size=1K / 2>&1 | sort -rn | head -20
+          # note: intermittent hangup under Windows
           timeout 300 /usr/bin/du -B 1024 / 2>&1 | sort -rn | head -20
 
   build-and-test-docker:
