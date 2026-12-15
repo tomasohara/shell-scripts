@@ -1648,7 +1648,15 @@ alias usage-pp='usage | apply-usage-numeric-suffixes | $PAGER'
 # number-columns(file): number each column in first line of tabular file
 function number-columns () { head -1 "$1" | perl -0777 -pe '$c = 1; s/^/1: /; s/\t/"\t" . ++$c . ": "/eg;'; }
 # TODO: s/\t/\\t/g;
-function number-columns-comma () { head -1 "$1" | perl -pe 's/,/\t/g;' | number-columns -; }
+## OLD: function number-columns-comma () { head -1 "$1" | perl -pe 's/,/\t/g;' | number-columns -; }
+# number-columns-delim(delim, file): number the DELIM-separated columns in FILE
+function number-columns-delim () {
+    local delim="$1"
+    local file="$2"
+    head -1 "$file" | perl -pe "s/$delim/\t/g;" | number-columns -;
+}
+function number-columns-comma { number-columns-delim "," "$@"; }
+function number-columns-colon { number-columns-delim ":" "$@"; }
 # alias type='cat'  # interferes with type command
 alias reverse='tac'
 function backup-file () { local file="$1"; if [ -e "$file" ]; then dobackup.sh "$file"; fi; }
