@@ -1178,6 +1178,10 @@ function remove-path-entries {
         return        
     fi
     local pattern="$1"
+    if [[ $pattern =~ \/ ]]; then
+       echo "Error: pattern can't contain slashes (/); consider '.' instead."
+       return
+    fi
     local var="${2:-PATH}"
     local new_value
     ## TODO3: convert to python help to allow for convenient tracing
@@ -1192,6 +1196,7 @@ function remove-path-entries {
             # Find path entries to retain
             my @parts = grep {
                 $_ ne "" &&
+                debug_print(4, "Testing $_\n") &&
                 $_ !~ /$pattern/i &&
                 (! $seen{$_}++) &&
                 debug_print(4, "Retaining $_\n") &&    ## TODO3: just trace removals
