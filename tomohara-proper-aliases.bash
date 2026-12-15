@@ -1194,12 +1194,14 @@ function remove-path-entries {
             my $pattern = $ENV{REMOVE_PATTERN};
             my %seen;
             # Find path entries to retain
+            ## TODO2: use two passes to allow for tracing removed components
+            ## NOTE: debug_print(L, T) false if no output with level L
             my @parts = grep {
                 $_ ne "" &&
-                debug_print(4, "Testing $_\n") &&
+                (debug_print(4, "Testing $_\n") || 1) &&      ## always true
                 $_ !~ /$pattern/i &&
                 (! $seen{$_}++) &&
-                debug_print(4, "Retaining $_\n") &&    ## TODO3: just trace removals
+                (debug_print(3, "Retaining $_\n") || 1) &&    ## TODO3: just trace removals
                 &TRUE
             } split(/:/, $ENV{TARGET_VAR});
             # Reconstruct path (n.b., ignores duplicates)
