@@ -85,7 +85,7 @@
 #    -- SC2206: Quote to prevent word splitting/globbing
 #    -- SC2116: Useless echo?
 # - Globally ignores the following:
-#    -- SC1001: Can't follow non-constant source
+#    -- SC1090: Can't follow non-constant source
 #    -- SC1091: Not following: ... was not specified as input (see shellcheck -x)
 #    -- SC2004: $/${} is unnecessary on arithmetic variables
 #    -- SC2012: Use find instead of ls to better handle non-alphanumeric filenames
@@ -94,7 +94,7 @@
 #    -- FYI: SC2119 [Use [function] "$@" if function's $1 should mean script's $1]
 #    -- SC2181: Check exit code directly with e.g. 'if mycmd;', not indirectly with $?
 #    ## OLD: shellcheck disable=SC1001,SC1091,SC2004,SC2012,SC2120,SC2181
-#    shellcheck disable=SC1001,SC1091,SC2004,SC2012,SC2181
+#    shellcheck disable=SC1090,SC1091,SC2004,SC2012,SC2181
 # - Directly-related scripts:
 #   all-tomohara-aliases-etc.bash do_setup.bash more-tomohara-aliases.bash tomohara-proper-aliases.bash tomohara-settings.bash
 # - Supporting scripts:
@@ -186,9 +186,11 @@ function conditional-export () {
         var="$1" value="$2";
         ## DEBUG: echo "value for env. var. $var: $(printenv "$var")"
         if [ "$(printenv "$var")" == "" ]; then
-            # Ignores SC1066: Don't use $ on the left side of assignments
-            # shellcheck disable=SC1066,SC2046,SC2086
-            export $var="$value"
+            ## OLD:
+            ## # Ignores SC1066: Don't use $ on the left side of assignments
+            ## # shellcheck disable=SC1066,SC2046,SC2086
+            ## export $var="$value"
+            export "$var=$value"
         fi
         args="$*"
         shift 2
@@ -2249,7 +2251,7 @@ function notes-entry-gr-aux() {
     # note: convert consecutive newlines within dashed lines to <ln><sp><ln> so inside Perl "paragraph"
     ## TODO3: add option to use existing cached preprocessing results (likewise below)
     perl -00 -pe 's/\n\n/\n \n/g; s/^\-{40}/\n$&/g;' $glob 2>&1 | perlgrep -para -i "$@" - 2>&1 | convert-emoticons-stdin | less-pattern "$1";
-}   # end shellcheck block
+}
 # heuristic-notes-entry-gr-aux(glob, regex): filters by terms in regex prior to notes-entry-gr-aux,
 # converting highlighting regex into alternative rather than sequence (e.g., "dog.*cat" => "dog|cat").
 # note: used with multiple operators over large notes files (abc.*pdq.*xyz) and also allows
@@ -2376,7 +2378,7 @@ function run-app {
     # Format header with timestamp
     ## TODO2: add new alias for timestamp with hour
     ## OLD: local date_yyyy_mm_dd_hhmm="$(date '+%Y-%m-%d %H:%M')"
-    local date_yyyy_mm_dd_hhmm=
+    local date_yyyy_mm_dd_hhmm
     date_yyyy_mm_dd_hhmm"$(date '+%Y-%m-%d %H:%M')"
     echo "$date_yyyy_mm_dd_hhmm"$'\n' >> "$log"
     echo "$path" "$@" >> "$log" 2>&1 &
@@ -2591,7 +2593,7 @@ function rename-special-punct {
             ## TODO?: rename-files -global -rename_old "$char" "_" "${unicode_filenames[@]}"
         done;
         rename-files -q -global -rename_old -regex "__+" "_";
-    }
+    }   # end shellcheck block
 }
 # TODO: test
 #     $ touch '_what-the-hell?!'; rename-special-punct; ls _what* => _what-the-hell_
@@ -2843,23 +2845,23 @@ function calc-stdev () { alias-perl sum_file.perl -stdev "$@" -; }
 lynx-dump-stdout () { lynx -width=512 -dump "$@"; }
 lynx-dump () {
     local in_file="$1"
+    local out_file="$2"
     shift 1
     local base
-    base=$(basename "$file" .html)
+    base=$(basename "$in_file" .html)
     #
-    # TODO: address SC2049 [=~ is for regex. Use == for globs]
-    # shellcheck disable=SC2049
-    if [[ ("$out_file" = "" ) && (! "$1" =~ -*) ]]; then
-        local out_file="$1"
+    if [[ ("$out_file" == "") && (! "$1" =~ -.*) ]]; then
+        out_file="$1"
     fi
     #
     if [ "$out_file" = "" ]; then out_file="$base.txt"; fi
     #
-    lynx-dump-stdout "$@" "$file" > "$out_file" 2> "$out_file.log"
+    lynx-dump-stdout "$@" "$in_file" > "$out_file" 2> "$out_file.log"
     if [ -s "$out_file.log" ]; then
         cat "$out_file.log"
         delete-force "$out_file.log"
     fi
+    ## TODO4?: wc "$out_file"
 }
 if [ "$BAREBONES_HOST" = "1" ]; then export lynx_width=0; fi
 alias lynx-html='lynx -force_html'
@@ -4040,6 +4042,7 @@ function url-path () {
 function invoke-browser() {
     local browser_executable="$1"
     local file="$2"
+    shift 2;
     if [ "$file" != "" ]; then
         if [[ ! $file =~ http ]]; then
             file=$(url-path "$file")
@@ -4052,7 +4055,7 @@ function invoke-browser() {
     ## fi
     local browser_base
     browser_base=$(basename "$browser_executable")
-    $browser_executable "$file" >> "$TEMP/$browser_base.$(TODAY).log" 2>&1 &
+    $browser_executable "$@" "$file" >> "$TEMP/$browser_base.$(TODAY).log" 2>&1 &
 }
 ## TODO: try to get following aliases to work for brevity
 ## alias firefox='invoke-browser command "firefox"'
@@ -4062,16 +4065,25 @@ function invoke-browser() {
 ## TODO: drop which's
 ## BAD: function which { builtin which "$1" 2> /dev/null; }
 function which { command which "$1" 2> /dev/null; }
-# maldito shellcheck: SC2139: [This expands when defined, not when used. Consider escaping]
-# shellcheck disable=SC2139
-{
-alias chromium='invoke-browser "'"$(which chromium)"'"'
-## TEST: alias firefox='invoke-browser "'"$(which firefox 2> /dev/null)"'"'
-alias firefox='invoke-browser "'"$(which firefox)"'"'
-## TEST: alias opera='invoke-browser "'"$(which opera 2> /dev/null)"'"'
-alias opera='invoke-browser "'"$(which opera)"'"'
-alias tor-browser='invoke-browser "'"$(which tor-browser-en.sh)"'"'
-}   # end shellcheck block
+## OLD:
+## # maldito shellcheck: SC2139: [This expands when defined, not when used. Consider escaping]
+## # shellcheck disable=SC2139
+## {
+## alias chromium='invoke-browser "'"$(which chromium)"'"'
+## ## TEST: alias firefox='invoke-browser "'"$(which firefox 2> /dev/null)"'"'
+## alias firefox='invoke-browser "'"$(which firefox)"'"'
+## ## TEST: alias opera='invoke-browser "'"$(which opera 2> /dev/null)"'"'
+## alias opera='invoke-browser "'"$(which opera)"'"'
+## alias tor-browser='invoke-browser "'"$(which tor-browser-en.sh)"'"'
+## }   # end shellcheck block
+##
+simple-alias-fn chromium 'invoke-browser "$(which chromium)"'
+## TEST: simple-alias-fn firefox 'invoke-browser "$(which firefox 2> /dev/null)"'
+simple-alias-fn firefox 'invoke-browser "$(which firefox)"'
+## TEST: simple-alias-fn opera 'invoke-browser "$(which opera 2> /dev/null)"'
+simple-alias-fn opera 'invoke-browser "$(which opera)"'
+simple-alias-fn tor-browser 'invoke-browser "$(which tor-browser-en.sh)"'
+##
 alias run-tor-browser=tor-browser
 alias run-epiphany-browser='invoke-browser epiphany-browser'
 
