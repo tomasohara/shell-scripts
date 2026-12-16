@@ -47,6 +47,9 @@ fi
 if [ "${VERBOSE_SOURCE:-0}" = "1" ]; then
     set -o verbose
 fi
+if [[ "${STRICT:-0}" == "1" ]]; then
+    set -euo pipefail
+fi
 
 # Source the files with definitions for aliases, etc.
 # note: normally this is done without tracing
