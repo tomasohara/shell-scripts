@@ -97,6 +97,9 @@ test_dir="$(realpath "$dir")"
 ## export PYTHONPATH="$PYTHONPATH:$script_dir:$test_dir"
 export PATH="$SCRIPT_DIR:$test_dir:$SCRIPT_DIR/archive:$SCRIPT_DIR/adhoc:$SCRIPT_DIR/linux:$PATH"
 export PYTHONPATH="$SCRIPT_DIR:$test_dir:$PYTHONPATH"
+#
+# note: overrides TOM_BIN in case set to another repo
+export TOM_BIN="$SCRIPT_DIR"
 
 # Make sure common environment defined
 # note: under Github Runner for Windows, USER is not defined (even with Cygwin)
