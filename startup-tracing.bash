@@ -15,6 +15,7 @@
 # - Use DEBUG_LEVEL rather than VERBOSE_TRACING.
 # TODO2: Rename as tomohara-startup-tracing.bash as interwined with the eponymous scripts (tomohara-aliases.bash, etc.)???.
 #
+## UPDATE 2026-12-16: makes env var references strict
 ## UPDATE 2026-10-27: reworks STARTUP_TRACING, etc. defaults
 ## UPDATE 2026-10-20: Revise VERBOSE_TRACING interpretation.
 
@@ -22,9 +23,9 @@
 #   SC2153: Possible misspelling: TMP may not be assigned, but TEMP is
 # shellcheck disable=SC2153
 
-if [ "$STARTUP_TRACING" = "" ]; then STARTUP_TRACING=-1; fi
-if [ "$CONSOLE_TRACING" = "" ]; then CONSOLE_TRACING=-1; fi
-if [ "$VERBOSE_TRACING" = "" ]; then VERBOSE_TRACING=-1; fi
+if [ "${STARTUP_TRACING:-}" = "" ]; then STARTUP_TRACING=-1; fi
+if [ "${CONSOLE_TRACING:-}" = "" ]; then CONSOLE_TRACING=-1; fi
+if [ "${VERBOSE_TRACING:-}" = "" ]; then VERBOSE_TRACING=-1; fi
 DEBUG_LEVEL=${DEBUG_LEVEL:-0}
 ## OLD:
 ## if [ "$TEMP" = "" ]; then TEMP="$TMP"; fi
@@ -41,12 +42,12 @@ function startup-trace () {
     # Set tracing (TODO3: put in separate function like startup-trace-init)
     ## TODO2: straighten out VERBOSE_TRACING ambiguity (e.g., shell-scripts verbose debug level vs Bash verbose option)
     ## NOTE: SET_XTRACE and SET_VERBOSE added as workaround
-    if [[ ("$VERBOSE_TRACING" = "1") || ("$SET_XTRACE" = "1") ]]; then 
+    if [[ ("$VERBOSE_TRACING" = "1") || ("${SET_XTRACE:-}" = "1") ]]; then 
         set -o xtrace;
         echo TEMP="$TEMP;"
         # Enable full trace if debugging (TODO4: ... $(calc-int 'TL_DETAILED'))
         ## OLD: if [ "$DEBUG_LEVEL" -ge 4 ]; then
-        if [[ ("$DEBUG_LEVEL" -ge 7) || ("$SET_VERBOSE" = "1") ]]; then
+        if [[ ("$DEBUG_LEVEL" -ge 7) || ("${SET_VERBOSE:-}" = "1") ]]; then
             set -o verbose
         fi
     fi;
