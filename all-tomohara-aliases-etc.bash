@@ -43,6 +43,7 @@
 #       set -o verbose
 #   fi
 #
+## UPDATE 2026-12-16: makes env var references strict
 ## UPDATE 2026-12-11: upgrades usage
 
 # Optional startup trace
@@ -82,14 +83,14 @@ source_dir="$(realpath "$(dirname "${BASH_SOURCE[0]:-$0}")")"
 ## TOM_BIN="$(realpath "${TOM_BIN:-"$source_dir"}")"
 # note: TOM_BIN is not updated via realpath to allow for PATH substitutions:
 # see all-tomohara-settings-here in tomohara-proper-aliases.bash.
-## OLD: if [ "$TOM_BIN" = "" ]; then export TOM_BIN="$(realpath "$source_dir")"; fi
-if [ "$TOM_BIN" = "" ]; then TOM_BIN="$(realpath "$source_dir")"; fi
+## OLD: if [ "${TOM_BIN:-}" = "" ]; then export TOM_BIN="$(realpath "$source_dir")"; fi
+if [ "${TOM_BIN:-}" = "" ]; then TOM_BIN="$(realpath "$source_dir")"; fi
 export TOM_BIN
-if [ "$(realpath "$TOM_BIN")" != "$source_dir" ]; then
+if [ "$(realpath "${TOM_BIN}")" != "$source_dir" ]; then
     echo "FYI: TOM_BIN different from all-tomohara-aliases-etc.bash source dir:" 1>&2
     echo "    $TOM_BIN" 1>&2
     echo "    $source_dir" 1>&2
-    source_dir="$TOM_BIN"
+    source_dir="${TOM_BIN}"
 fi
 ## TEMP: make sure source dir in path
 ## my-egrep: silly egrep wrapper needed due to overly neat grep developers

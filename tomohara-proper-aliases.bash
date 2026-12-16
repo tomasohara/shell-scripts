@@ -15,6 +15,7 @@
 #   SC2181: Check exit code directly with e.g. 'if mycmd;', not indirectly with $?.
 #   SC2206: Quote to prevent word splitting/globbing.
 #
+## UPDATE 2026-12-16: makes env var references strict
 ## UPDATE 2026-11-24: let v++ cleanup
 
 # Change git-xyz-plus to git-xyz- for sake of tab completion
@@ -247,11 +248,11 @@ function run-python-script {
     run_label=$(echo "$run_label" | perl -pe 'chomp; s/\.$//;')
     local out_base
     out_base="$out_dir/_$script_base.$(TODAY).$run_label.$_PSL_"
-    if [ "$PROFILE_SCRIPT" == "1" ]; then
+    if [ "${PROFILE_SCRIPT:-}" == "1" ]; then
        out_base="$out_base.profile"
        module_spec="-m cProfile -o $out_base.data"
     fi
-    if [ "$TRACE_SCRIPT" == "1" ]; then
+    if [ "${TRACE_SCRIPT:-}" == "1" ]; then
        out_base="$out_base.trace"
        module_spec="-m trace --trace"
     fi
@@ -280,7 +281,7 @@ function run-python-script {
         fi
     }
     # Finalize code profiling
-    if [ "$PROFILE_SCRIPT" == "1" ]; then
+    if [ "${PROFILE_SCRIPT:-}" == "1" ]; then
        alias-python -m mezcla.format_profile "$out_base.data" > "$out_base.list"
     fi
     # Show output and sample of errors, along with file size info
@@ -384,7 +385,7 @@ function test-python-script-method-strict {
 # run-main: invoke main.py with debug level 5 or higher
 ## TODO3: lower debug level to 4 (e.g., Android apps stable)
 function run-main {
-    DEBUG_LEVEL="$(max "$DEBUG_LEVEL" 5)" run-python-script ./main.py;
+    DEBUG_LEVEL="$(max "${DEBUG_LEVEL:-}" 5)" run-python-script ./main.py;
 }
 # run-main-app: invoke main.py in background
 ## NOTE: workaround for Bash quirk with subshell-specific _PSL_ due to '... &'
@@ -498,7 +499,7 @@ function export-notebook-temp { TMP=_temp export-notebook "$@"; }
 # to $TMP/basename.py and the output.log is placed in ./basename.out/.log.
 #
 IPYTHON_TMP="$TMP/ipython"
-IPYTHON=(command ipython --no-confirm-exit --simple-prompt --ipython-dir="$IPYTHON_TMP")
+IPYTHON=(command ipython --no-confirm-exit --simple-prompt --ipython-dir="${IPYTHON_TMP:-}")
 #
 function run-notebook {
     local file="$1"
@@ -554,7 +555,7 @@ function compare-notebook-scripts {
  
 # run-jupyter-notebook-pristine(port): invoke jupter notenook w/o startup config
 # note: uses fixed DEBUG_LEVEL for warnings (2)
-alias run-jupyter-notebook-pristine='DEBUG_LEVEL=2 IPYTHONDIR="$IPYTHON_TMP" run-jupyter-notebook'
+alias run-jupyter-notebook-pristine='DEBUG_LEVEL=2 IPYTHONDIR="${IPYTHON_TMP:-}" run-jupyter-notebook'
 
 #...............................................................................
 # Python utiities
@@ -804,7 +805,7 @@ function shell-check-stdin {
 # shell-check-stdin-loose(): likewsie over stdin
 cond-export LOOSE_SHELL_CHECK_EXCLUDE "SC2046,SC2068,SC2086"
 # shellcheck disable=SC2016
-simple-alias-fn shell-check-loose 'shellcheck --exclude="$LOOSE_SHELL_CHECK_EXCLUDE"'
+simple-alias-fn shell-check-loose 'shellcheck --exclude="${LOOSE_SHELL_CHECK_EXCLUDE:-}"'
 function shell-check-stdin-loose {
     SHELL_CHECK_EXCLUDE="$LOOSE_SHELL_CHECK_EXCLUDE,$SHELL_CHECK_EXCLUDE" shell-check-stdin "$@"
 }
@@ -847,7 +848,7 @@ function trace-array-vars {
 function remote-prompt {
     local prompt="$1"
     local suffix="${2:-"@"}"
-    if [ "$prompt" = "" ]; then prompt="_$(echo "$HOST_NICKNAME" | perl -pe 's/^(.).*/$1/;')$suffix"; fi
+    if [ "$prompt" = "" ]; then prompt="_$(echo "${HOST_NICKNAME:-}" | perl -pe 's/^(.).*/$1/;')$suffix"; fi
     reset-prompt "$prompt"
 }
 alias-fn remote-prompt-root 'remote-prompt "" "#"'
@@ -882,7 +883,7 @@ function reset-prompt-label {
 # shellcheck disable=SC2016
 ## BAD: alias-fn reset-prompt-here 'reset-prompt-label "$(basename $PWD)"'
 function reset-prompt-here {
-    reset-prompt-label "$(basename "$PWD")";
+    reset-prompt-label "$(basename "${PWD:-}")";
 }
 # reset-prompt-alt/NOTES/...(): resets prompt label to affix;
 # example: alias reset-prompt-NOTES='reset-prompt-label NOTES'
@@ -1045,7 +1046,7 @@ function yt-transcript {
 
 # host-nickname(): return HOST_NICKNAME or ~/.host-nickname or tpo-host
 function get-host-nickname {
-    local nickname="$HOST_NICKNAME"
+    local nickname="${HOST_NICKNAME:-}"
     if [ "$nickname" = "" ]; then
         nickname="$(grep -v '^#' ~/.host-nickname 2> /dev/null)"
     fi
@@ -1290,7 +1291,7 @@ function all-tomohara-aliases { ALIASES_PROCESSED=0 source "$TOM_BIN/all-tomohar
 # all-tomohara-aliases-here(): reload tomohara aliases from current directory showing invocations
 function all-tomohara-aliases-here {
     # note: fixes DEBUG_LEVEL at detailed (4)
-    DEBUG_LEVEL=4 TOM_BIN="$PWD" all-tomohara-aliases
+    DEBUG_LEVEL=4 TOM_BIN="${PWD:-}" all-tomohara-aliases
 }
 # all-tomohara-settings(): enable tomohara settings as well as aliases
 # note: a function (not an alias) so that env-var prefixes carry over to both
@@ -1302,7 +1303,7 @@ function all-tomohara-settings {
 # update-env-path(env_var, old-path, new-path): change OLD-PATH to NEW-PATH in PATH-like ENV-VAR
 # note: OLD-PATH only matches at the start of a path component (i.e., ^ or :) and must
 # end the component (i.e., : or end-of-string) or continue into a subdir (i.e., /)
-# EX: XYZPATH="/home/me/a:/tmp/a:/home/me/a/1"; update-env-path XYZPATH /home/me/a /home/me/z; echo "$XYZPATH"
+# EX: XYZPATH="/home/me/a:/tmp/a:/home/me/a/1"; update-env-path XYZPATH /home/me/a /home/me/z; echo "${XYZPATH:-}"
 #     => "/home/me/z:/tmp/a:/home/me/z/1"
 function update-env-path {
     (( DEBUG_LEVEL >= 4 )) && echo "${FUNCNAME[0]}" "$@"
@@ -1342,7 +1343,7 @@ function update-env-path {
 # note: TOM_BIN must already be set, as it gives the old path to be replaced
 function all-tomohara-settings-here {
     local old_tom_bin="${TOM_BIN%/}"
-    local new_tom_bin="$PWD"
+    local new_tom_bin="${PWD:-}"
     local env_var
     if [ "$old_tom_bin" == "" ]; then
         echo "Error: ${FUNCNAME[0]} requires TOM_BIN to be set" 1>&2

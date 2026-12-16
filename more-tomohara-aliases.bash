@@ -6,6 +6,7 @@
 # TODO3: Move into tomohara-proper-aliases.bash.
 # TODO2: * See if other macros have errors like the old git-blame-plus one (pre-2025) not outputting stderr to the log. This was compounded by pager (i.e., effectively making "cannot overwrite existing file" hidden, unless cmd-trace used).
 #
+## UPDATE 2026-12-16: makes env var references strict
 
 function derive-ngram-frequency() {
     file="$1"
@@ -24,7 +25,7 @@ function check-grammar () {
     file="$1"
     base=$(basename "$file" .txt)
     ## OLD:
-    ## local language_tool_home="$LANGUAGE_TOOL_HOME"
+    ## local language_tool_home="${LANGUAGE_TOOL_HOME:-}"
     ## if [ "$language_tool_home" = "" ]; then language_tool_home="/c/Program-Misc/OpenOffice/LanguageTool-2.1"; fi
     # TODO: upgrade the version to be much more modern
     local language_tool_home=${LANGUAGE_TOOL_HOME:-"$HOME/programs/misc/OpenOffice/LanguageTool-2.1"}
@@ -35,7 +36,7 @@ function parse-text () {
     file="$1"
     base=$(basename "$file" .txt)
     ## OLD:
-    ## local stanford_parser_home="$STANFORD_PARSER_HOME"
+    ## local stanford_parser_home="${STANFORD_PARSER_HOME:-}"
     ## if [ "$stanford_parser_home" = "" ]; then stanford_parser_home="/c/Program-Misc/stanford-parser-2013-04-05"; fi
     # TODO: upgrade the version to be much more modern
     local stanford_parser_home=${STANFORD_PARSER_HOME:-"$HOME/programs/java/stanford-parser-2013-04-05"}

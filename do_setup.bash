@@ -43,7 +43,7 @@
 # TODO:
 # - *** Merge this script into tomohara-aliases.bash (to minimize number of scripts for setup such as .bashrc, that one, and this one).
 # - ** In meantime. finish conditioning little-used stuff on INCLUDE_MISC_ALIASES, as follows:
-#   if [ "$INCLUDE_MISC_ALIASES" = "1" ]; then ... fi
+#   if [ "${INCLUDE_MISC_ALIASES:-}" = "1" ]; then ... fi
 # - ** Similarly, comment out aliases no longer used.
 # - ** Place old but potentially useful stuff in external script (e.g., Tex support).
 # - Replace /tmp with $TEMP in old and miscelleneous aliases (see INCLUDE_MISC_ALIASES usages below).
@@ -51,7 +51,7 @@
 # - add more structure and decompose into helper scripts (e.g, wordnet aliases)
 # - use dashes instead of underscores in scripts as well as macros
 # - decompose into do-cs-setup.bash do-arahomot-setup.bash, etc.
-# - add more optional sections (as with 'if [ "$HOST" != "arahomot" ]; ...'
+# - add more optional sections (as with 'if [ "${HOST:-}" != "arahomot" ]; ...'
 # - replace '-' macro suffix (eg, 'gr-') with something more uniformative (eg, '-alt')
 # - create function for recreating local directories (e.g., ~/info) assumed by do-setup scripts (e.g., do_setup.bash)
 # - Remove () from function definitions.
@@ -61,6 +61,7 @@
 # - Make sure functions don't refer to undefined macros (e.g., defined later).
 # - Document environment variable assumptions (e.g., HOST, DEFAULT_HOST, etc.)!
 #
+## UPDATE 2026-12-16: makes env var references strict
 
 # Uncomment the following line for tracing:
 ## set -o xtrace
@@ -83,8 +84,8 @@
 
 ## OLD:
 ## # Directory for scripts
-## if [ "$BIN" = "" ]; then export BIN="$TOM_BIN"; fi
-## if [ "$BIN" = "" ]; then export BIN=~/bin; fi
+## if [ "${BIN:-}" = "" ]; then export BIN="${TOM_BIN:-}"; fi
+## if [ "${BIN:-}" = "" ]; then export BIN=~/bin; fi
 
 ## OLD:
 ## # Helper functions:
@@ -102,7 +103,7 @@ if [ ! -e "$HOME/temp" ]; then
    mkdir "$HOME/temp"
 fi
 ## OLD
-## function startup-trace () { if [ "$STARTUP_TRACING" = "1" ]; then echo $* [$HOST `date`] >> $HOME/temp/.startup-$HOST-$$.log; fi; }
+## function startup-trace () { if [ "${STARTUP_TRACING:-}" = "1" ]; then echo $* [$HOST `date`] >> $HOME/temp/.startup-$HOST-$$.log; fi; }
 ## conditional-source $BIN/startup-tracing.bash
 #
 
@@ -118,8 +119,8 @@ trace 'in do_setup.bash'
 
 # Fixup for Linux OSTYPE setting (likewise for solaris)
 # TODO: use ${OSTYPE/[0-9]*/}
-case "$OSTYPE" in linux-*) export OSTYPE=linux; esac
-case "$OSTYPE" in solaris*) 
+case "${OSTYPE:-}" in linux-*) export OSTYPE=linux; esac
+case "${OSTYPE:-}" in solaris*) 
      export OSTYPE=solaris; 
      alias printenv='printenv.sh'
 esac
@@ -140,15 +141,15 @@ esac
 ## #     
 ## export LESS="-cFIX-P--Less-- ?f%f:(stdin). ?e(END):?pb(%pb\%) ?m(%i of %m)..%t"
 ## # Disables full-screen repaints under minimal-installation hosts (e.g., Beowolf nodes)
-## if [ "$BAREBONES_HOST" = "1" ]; then export LESS="-cIX-P--Less-- ?f%f:(stdin). ?e(END):?pb(%pb\%) ?m(%i of %m)..%t"; fi
+## if [ "${BAREBONES_HOST:-}" = "1" ]; then export LESS="-cIX-P--Less-- ?f%f:(stdin). ?e(END):?pb(%pb\%) ?m(%i of %m)..%t"; fi
 ## ## export LESSCHARSET=latin1
 ## export PAGER=less
 ## NOTE: following needed for multilingual aliases
 export PAGER_CHOPPED="less -S"
 export PAGER_NOEXIT="less -+F"
 ## function zless () { zcat "$@" | $PAGER; }
-## alias less-="$PAGER_NOEXIT"
-alias less-pager="$PAGER_NOEXIT"
+## alias less-="${PAGER_NOEXIT:-}"
+alias less-pager="${PAGER_NOEXIT:-}"
 ## alias less-tail="$PAGER_NOEXIT +G"
 ## export ZPAGER=zless
 
@@ -210,19 +211,19 @@ trace start of main settings
 # NOTE: resize used to set lines below
 #
 ## OLD:
-## if [ "$DOMAIN_NAME" = "" ]; then export DOMAIN_NAME=`domainname.sh`; fi
+## if [ "${DOMAIN_NAME:-}" = "" ]; then export DOMAIN_NAME=`domainname.sh`; fi
 
 ## OLD:
 ## # NMSU CS settings
-## if [ "$DOMAIN_NAME" = "cs.nmsu.edu" ]; then
+## if [ "${DOMAIN_NAME:-}" = "cs.nmsu.edu" ]; then
 ##     export TOM=/home/ch1/tomohara
 ##     export GRAPHLING_TOM=/home/ch2/graphling/USERS/TOM
 ##     export OTHER_TOM=/home/ch3/graphling2/USER/TOM
 ##     # PRINTER is set in do_setup.sh
 ##     # TODO: figure out out to use a pattern; also use separate variable
 ##     # based on OSTYPE (to avoid problems with other programs that rely on it)
-##     ## if [ "$OSTYPE" = "solaris2.6" ]; then export OSTYPE=solaris; fi
-##     ## if [ "$OSTYPE" = "solaris2.7" ]; then export OSTYPE=solaris; fi
+##     ## if [ "${OSTYPE:-}" = "solaris2.6" ]; then export OSTYPE=solaris; fi
+##     ## if [ "${OSTYPE:-}" = "solaris2.7" ]; then export OSTYPE=solaris; fi
 ##     alias cs-hosts='echo `cat $HOME/cs/cs-hosts.list`'
 ##     alias cs-load='cs-load.sh --all'
 ##     ## alias p4-load='cs-load.sh --p4'
@@ -241,7 +242,7 @@ trace start of main settings
 ##     alias unmount-cd='umount /dev/cdrom'
 ##     alias ml='/local/ml-110/bin/sml'
 ##     ## alias set-home-display-export='export DISPLAY=128.123.63.127:0.0; echo "DISPLAY set to $DISPLAY"'
-##     ## if [ "$BEOWULF_NODE" = "1" ]; then
+##     ## if [ "${BEOWULF_NODE:-}" = "1" ]; then
 ##        ## alias emacs='xemacs'
 ##     ## fi
 ##     export DEFAULT_HOST=thoth
@@ -265,10 +266,10 @@ trace start of main settings
 ## # GraphLing-related environment variables
 ## #
 ## trace host-specific settings
-## if [ "$DOMAIN_NAME" = "cs.nmsu.edu" ]; then
+## if [ "${DOMAIN_NAME:-}" = "cs.nmsu.edu" ]; then
 ##     trace GraphLing-related environment variables
 ##     # Commonly used directories
-##     if [ "$GRAPHLING_HOME" = "" ]; then export GRAPHLING_HOME=/home/graphling; fi
+##     if [ "${GRAPHLING_HOME:-}" = "" ]; then export GRAPHLING_HOME=/home/graphling; fi
 ##     export GL_HOME=$GRAPHLING_HOME
 ##     export DATA=$GL_HOME/DATA
 ##     export GL_TOOLS=$GL_HOME/TOOLS
@@ -319,7 +320,7 @@ trace start of main settings
 ## OLD:
 ## # ILIT-specific initializations
 ## export ILIT_HOST=0
-## if [ "$HOST" = "arahomot" ]; then
+## if [ "${HOST:-}" = "arahomot" ]; then
 ##     export THOTH=thoth.ilit.umbc.edu
 ##     export YAVIN=yavin.ilit.umbc.edu
 ##     export NABOO=naboo.ilit.umbc.edu
@@ -327,17 +328,17 @@ trace start of main settings
 ##     export ILIT_SERVER=$THOTH
 ## fi
 ## 
-## if [ "$HOST" = "thoth" ]; then
+## if [ "${HOST:-}" = "thoth" ]; then
 ##    echo "WARNING: unexpected host THOTH (should now be YAVIN)"
 ##    export ILIT_HOST=1
-## elif [ "$HOST" = "yavin" ]; then
+## elif [ "${HOST:-}" = "yavin" ]; then
 ##    export ILIT_HOST=1
 ##    append-path /home/shared/bin:/usr/java/j2sdk1.4.2_01/bin:/usr/local/ant/bin
 ##    export SHARED=/home/shared
 ##    export _CATALINA_HOME=/usr/tomcat4
 ##    export CVSROOT=$SHARED/cvsroot
 ##    export POSTGRES_HOME=/home/pgsql
-## elif [ "$HOST" = "naboo" ]; then
+## elif [ "${HOST:-}" = "naboo" ]; then
 ##    export ILIT_HOST=1
 ##    export JAVA_HOME=/usr/java/jdk1.5.0_05
 ##    ## append-path /home/shared/bin:/usr/java/jdk1.5.0_05/bin
@@ -360,7 +361,7 @@ trace start of main settings
 ##    alias acl='$ACL/alisp'
 ## fi
 ## 
-## if [ "$ILIT_HOST" = "1" ]; then
+## if [ "${ILIT_HOST:-}" = "1" ]; then
 ##    ## export DOMAIN_NAME=ilit.umbc.edu
 ##    export DOMAIN_NAME=umbc.edu
 ##    
@@ -421,13 +422,13 @@ trace start of main settings
 ##          $scpcmd $files $dir; echo "downloaded to $dir"; }
 ## #
 ## # TODO: 
-## if [ "$HOST" != "thoth" ]; then
+## if [ "${HOST:-}" != "thoth" ]; then
 ##    alias ilit-upload='host-upload $THOTH'
 ##    alias ilit-download='host-download-dir $THOTH ~/xfer'
 ##    alias ilit-download-here='host-download-dir $THOTH .'
 ## fi
 ## #
-## if [ "$HOST" != "naboo" ]; then
+## if [ "${HOST:-}" != "naboo" ]; then
 ##    alias naboo-upload='host-upload $NABOO'
 ##    alias naboo-download='host-download-dir $NABOO ~/xfer'
 ##    alias naboo-download-here='host-download-dir $NABOO .'
@@ -438,7 +439,7 @@ trace start of main settings
 ## OLD:
 ## # Convera stuff
 ## # TODO: see why domainname is 'converanis' and not 'convera.com'
-## if [ "$DOMAIN_NAME" = "converanis" ]; then
+## if [ "${DOMAIN_NAME:-}" = "converanis" ]; then
 ##    export GRAPHLING_HOME=/mdhome/tohara/graphling;
 ##    export GL_DATA=$GRAPHLING_HOME/DATA
 ##    export GL_TOOLS=$GRAPHLING_HOME/TOOLS
@@ -448,8 +449,8 @@ trace start of main settings
 ##    alias gv=/usr/bin/ggv
 ##    alias xterm-utf8="xterm -u8 -fn '-b&h-lucidatypewriter-medium-r-normal-sans-0-0-75-75-m-0-iso10646-1'"
 ##    #
-##    if [ "$INSTALL_DIR" = "" ]; then export INSTALL_DIR=$HOME/Convera/rware; fi
-##    rware_dir="$INSTALL_DIR"
+##    if [ "${INSTALL_DIR:-}" = "" ]; then export INSTALL_DIR=$HOME/Convera/rware; fi
+##    rware_dir="${INSTALL_DIR:-}"
 ##    #
 ##    alias start-jboss='(pushd $rware_dir/jboss-4.0.3/bin; run.sh >| run-jboss.log 2>&1; popd) &'
 ##    alias stop-jboss='$rware_dir/jboss-4.0.3/bin/shutdown.sh'
@@ -511,7 +512,7 @@ export CDPATH=.
 # NOTE: cd override puts directory name in xterm title
 ## OLD: export PS1="$ "
 ## TODO: define conditional-export (see tomohara-aliases.bash)
-if [ "$PS1" = "" ]; then export PS1="$ "; fi
+if [ "${PS1:-}" = "" ]; then export PS1="$ "; fi
 
 # flag for turning off GNOME, which can be flakey at times
 export USE_GNOME=1
@@ -522,27 +523,27 @@ export USE_GNOME=1
 ## ## export DEBUG_LEVEL=2
 ## ## alias debug-on='export DEBUG_LEVEL=3'
 ## ## OLD: export ORIGINAL_PERLLIB=$PERLLIB
-## if [ "$PERLLIB" = "" ]; then PERLLIB="."; else PERLLIB="$PERLLIB:."; fi
+## if [ "${PERLLIB:-}" = "" ]; then PERLLIB="."; else PERLLIB="$PERLLIB:."; fi
 ## ## export PERLLIB="$BIN:$PERLLIB:$HOME/perl/lib/perl5/site_perl/5.8.0:$HOME/perl/lib/perl5/site_perl/5.8.0/i386-linux-thread-multi/:$HOME/lib/perl5/5.00503/i386-linux:$BIN/MODULES"
 ## # NOTE: perl uses architecture-specific subdirectories under PERLLIB
 ## export PERLLIB="$BIN:$PERLLIB:$HOME/perl/lib/perl5/site_perl/5.8"
 ## # HACK: not all cygwin directories being recognized
 ## export PERLLIB="$PERLLIB:$HOME/perl/lib/perl5/site_perl/5.8/cygwin"
 ## alias perl-='perl -Ssw'
-## ## if [ "$MANPATH" = "" ]; then MANPATH="."; else MANPATH="$MANPATH:."; fi
+## ## if [ "${MANPATH:-}" = "" ]; then MANPATH="."; else MANPATH="$MANPATH:."; fi
 ## export MANPATH="$HOME/perl/share/man/man1:$MANPATH"
 ## append-path $HOME/perl/bin
 
 ## OLD:
 ## # Set the title for the current xterm, unless if not running X
 ## function set-title-to-current-dir () { 
-##     local dir=`basename "$PWD"`; 
+##     local dir=`basename "${PWD:-}"`; 
 ##     local other_info=""; 
-##     if [ "$CLEARCASE_ROOT" != "" ]; then other_info="; $other_info cc=$CLEARCASE_ROOT"; fi
+##     if [ "${CLEARCASE_ROOT:-}" != "" ]; then other_info="; $other_info cc=$CLEARCASE_ROOT"; fi
 ##     set_xterm_title.bash "$dir [$PWD]$other_info";
 ## }
-## ## if [ "$TERM" = "xterm" ]; then set-title-to-current-dir; fi
-## if [[ ("$TERM" = "xterm") || ("$TERM" = "cygwin") ]]; then set-title-to-current-dir; fi
+## ## if [ "${TERM:-}" = "xterm" ]; then set-title-to-current-dir; fi
+## if [[ ("${TERM:-}" = "xterm") || ("${TERM:-}" = "cygwin") ]]; then set-title-to-current-dir; fi
 ## #
 ## alias reset-xterm-title='set_xterm_title.bash "$HOSTNAME $PWD"'
 ## alias alt-xterm-title='set_xterm_title.bash "alt $PWD"'
@@ -566,8 +567,8 @@ alias wn15-env='conditional-source $GL_TOOLS/WORDNET-1.5/wn15_setenv.bash; expor
 alias wn16-env='conditional-source $GL_TOOLS/WORDNET-1.6/wn16_setenv.bash; export wn=$GL_TOOLS/WORDNET-1.6/bin/$OSTYPE/wn'
 alias wn171-env='conditional-source $GL_TOOLS/WORDNET-1.7.1/wn171_setenv.bash; export wn=$GL_TOOLS/WORDNET-1.7.1/bin/$OSTYPE/wn'
 alias wn20-env='conditional-source $GL_TOOLS/WORDNET-2.0/wn20_setenv.bash; export wn=$GL_TOOLS/WORDNET-2.0/bin/$OSTYPE/wn'
-## OLD: if [ "$WNSEARCHDIR" = "" ]; then wn20-env; fi
-## if [ "$WNSEARCHDIR" = "" ]; then wn171-env; fi
+## OLD: if [ "${WNSEARCHDIR:-}" = "" ]; then wn20-env; fi
+## if [ "${WNSEARCHDIR:-}" = "" ]; then wn171-env; fi
 
 #-------------------------------------------------------------------------------
 # Shell aliases for overriding commands, etc
@@ -585,7 +586,7 @@ trace alias overrides
 # This is conditioned upon not running under emacs, so that the escape
 # sequence doesn't end up in the buffer.
 #
-if [ "$UNDER_EMACS" != "1" ]; then
+if [ "${UNDER_EMACS:-}" != "1" ]; then
     function cd () { builtin cd "$@"; set-title-to-current-dir; }
     function pushd () { builtin pushd "$@"; set-title-to-current-dir; }
     function popd () { builtin popd; set-title-to-current-dir; }
@@ -605,7 +606,7 @@ function popd-q () { builtin popd "$@" >| /dev/null; }
 ## #    cp: preserving times for /usr/local/httpd/internal/cgi-bin/phone-list: Operation not permitted
 ## # - other options for cp, mv, and rm: -i interactive; and -v verbose.
 ## other_file_args="-v"
-## if [ "$OSTYPE" = "solaris" ]; then other_file_args=""; fi
+## if [ "${OSTYPE:-}" = "solaris" ]; then other_file_args=""; fi
 ## ## OLD: alias cls='clear'
 ## alias mv='/bin/mv -i $other_file_args'
 ## alias move='mv'
@@ -637,8 +638,8 @@ function popd-q () { builtin popd "$@" >| /dev/null; }
 ## #
 ## core_dir_options="-altkh"
 ## dir_options="${core_dir_options}G"
-## if [ "$OSTYPE" = "solaris" ]; then dir_options="-alt"; fi
-## if [ "$BAREBONES_HOST" = "1" ]; then dir_options="-altk"; fi
+## if [ "${OSTYPE:-}" = "solaris" ]; then dir_options="-alt"; fi
+## if [ "${BAREBONES_HOST:-}" = "1" ]; then dir_options="-altk"; fi
 ## function dir () { ls ${dir_options} "$@" 2>&1 | $PAGER; }
 ## alias ls-full='ls ${core_dir_options}'
 ## function dir-full () { ls-full "$@" 2>&1 | $PAGER; }
@@ -766,7 +767,7 @@ if [ "$modern_grep" = 1 ]; then skip_dirs="-d skip"; fi
 ## lisp_source_files="lisp-source-files.list"
 ## function gr-ontosem () { dir=$1; shift; gr "$@" `cat $dir/$lisp_source_files | perl -pe "s@^@$dir/@;"` | $PAGER; }
 ## alias gr-onto-full='gr-ontosem $ANALYZER'
-## function gr-onto () { gr-ontosem "$ANALYZER" "$@" | perl -pe "s@^$ANALYZER/*@@;" | $PAGER; }
+## function gr-onto () { gr-ontosem "${ANALYZER:-}" "$@" | perl -pe "s@^$ANALYZER/*@@;" | $PAGER; }
 ## function gr-lexicon () { gr-less "$@" $ANALYZER/Inputs/combo-lex.lisp; }
 ## alias gr-lex='gr-lexicon'
 ## function gr-ontology () { gr-less "$@" $ANALYZER/Knowledge/Ontology/mikro-ontology.lisp; }
@@ -851,7 +852,7 @@ alias make-file-listing='listing="ls-aR.list"; dobackup.sh "$listing"; ls -aR >|
 #
 ## OLD:
 ## alias emacs-='emacs'
-## if [ "$DISPLAY" = "" ]; then 
+## if [ "${DISPLAY:-}" = "" ]; then 
 ##    alias emacs-='emacs --no-windows'
 ##    function em () { if [ "$1" = "" ]; then emacs- .; else emacs- "$@"; fi; }
 ## else
@@ -1083,7 +1084,7 @@ function lookup-lynx-bookmark () { lynx-bookmarks- | $GREP $MY_GREP_OPTIONS -A1 
 ## # -x extract; -v verbose; -f file source; -z compressed; -k don't overwrite files
 ## trace tar archive commands
 ## GTAR="tar"
-## alias gtar="$GTAR"
+## alias gtar="${GTAR:-}"
 ## #
 ## # ls-relative(file): show pathname of FILE relative to $HOME (e.g., ~/xfer/do_setup.bash)
 ## function ls-relative () { ls -d "$1" | perl -pe "s@$HOME@~@;"; }
@@ -1118,12 +1119,12 @@ function lookup-lynx-bookmark () { lynx-bookmarks- | $GREP $MY_GREP_OPTIONS -A1 
 ## }
 ## function tar-just-dir () { tar-dir $1 1; }
 ## #
-## function tar-this-dir () { local dir="$PWD"; pushd-q ..; tar-dir "`basename "$dir"`"; popd-q; }
+## function tar-this-dir () { local dir="${PWD:-}"; pushd-q ..; tar-dir "`basename "$dir"`"; popd-q; }
 ## #
 ## # tar-this-dir-normal: creates archive of directory, excluding archive, backup, and temp subdirectories
-## function tar-this-dir-normal () { local dir="$PWD"; pushd-q ..; tar-dir "`basename "$dir"`" "" "/(archive|backup|temp)/"; popd-q; }
+## function tar-this-dir-normal () { local dir="${PWD:-}"; pushd-q ..; tar-dir "`basename "$dir"`" "" "/(archive|backup|temp)/"; popd-q; }
 ## #
-## function tar-just-this-dir () { local dir="$PWD"; pushd-q ..; tar-dir "`basename "$dir"`" 1; popd-q; }
+## function tar-just-this-dir () { local dir="${PWD:-}"; pushd-q ..; tar-dir "`basename "$dir"`" 1; popd-q; }
 ## function make-recent-tar () { (find . -type f -mtime -$2 | $GTAR cvfzT $1 -; ) 2>&1 | $PAGER; ls-relative $1; }
 ## #
 ## # " (for Emacs)
@@ -1142,9 +1143,9 @@ function lookup-lynx-bookmark () { lynx-bookmarks- | $GREP $MY_GREP_OPTIONS -A1 
 ## alias create-tar='make-tar-with-subdirs'
 ## alias make-full-tar='make-tar'
 ## # TODO: handle filenames with embedded spaces
-## ## alias tar-this-dir='make-tar-with-subdirs $TEMP/`basename "$PWD"`'
+## ## alias tar-this-dir='make-tar-with-subdirs $TEMP/`basename "${PWD:-}"`'
 ## ## alias tar-just-this-dir='make-tar-sans-subdirs $TEMP/`basename $PWD`'
-## alias recent-tar-this-dir='make-recent-tar $TEMP/recent-`basename "$PWD"`'
+## alias recent-tar-this-dir='make-recent-tar $TEMP/recent-`basename "${PWD:-}"`'
 ## function sort-tar-archive() { (tar tvfz "$@" | sort --key=3 -rn) 2>&1 | $PAGER; }
 
 ## OLD: alias color-xterm='rxvt&'
@@ -1240,7 +1241,7 @@ function summarize-mail- () { $GREP -h "^((From)|(Subject)|(Date)):" "$@" | $PAG
 #  -w   ignore white space when comparing lines
 #  -b   ignore changes in amount of white space
 #  -B   ignore changes that just insert or delete blank lines
-if [ "$INCLUDE_MISC_ALIASES" = "1" ]; then
+if [ "${INCLUDE_MISC_ALIASES:-}" = "1" ]; then
     ## TODO2: remove cvs aliases already!
     trace CVS stuff
     #
@@ -1274,7 +1275,7 @@ fi
 ## OLD: alias echoize='perl -pe "s/\n/ /;"; echo;'
 
 # RCS stuff
-if [ "$INCLUDE_MISC_ALIASES" = "1" ]; then
+if [ "${INCLUDE_MISC_ALIASES:-}" = "1" ]; then
     ## TODO2: remove rcs aliases already!
     # alias get 'co'
     function get () { co -M "$@"; }
@@ -1352,7 +1353,7 @@ function rtop () { rsh $1 top 50 | $PAGER; }
 #
 
 ## OLD:
-## if [[ ("$DOMAIN_NAME" = "cs.nmsu.edu") && ("$OSTYPE" != "solaris") ]]; then
+## if [[ ("${DOMAIN_NAME:-}" = "cs.nmsu.edu") && ("${OSTYPE:-}" != "solaris") ]]; then
 ##    conditional-source $BIN/rsh-aliases.bash
 ## fi
 
@@ -1414,7 +1415,7 @@ alias ps-view='gv'
 #
 function view-ps-or-pdf () { 
     local basename=`echo "$1" | perl -pe "s/\.[^\.]*\$//;"`; 
-    if [[ (-e "$1") && ("$WINDIR" != "") ]]; then 
+    if [[ (-e "$1") && ("${WINDIR:-}" != "") ]]; then 
          start $1;  
     elif [ -e "$basename.ps" ]; then 
          gv "$basename.ps"; 
@@ -1460,7 +1461,7 @@ alias alt-ps-to-text='pstext.bat'
 ## # Lynx stuff
 ## function old-lynx-dump () { echo "$1"; lynx -width=128 -dump "$1"; }
 ## function lynx-dump () { echo "$1" >| $2; lynx -width=128 -dump -nolist "$1" >> $2; $PAGER $2; }
-## if [ "$BAREBONES_HOST" = "1" ]; then export lynx_width=0; fi
+## if [ "${BAREBONES_HOST:-}" = "1" ]; then export lynx_width=0; fi
 
 # Lisp stuff
 function acl-apropos() { $GREP -i "$@" $HOME/info/online-reference-works/clman.synopsis; }
@@ -1534,7 +1535,7 @@ function add-multilingual-dicts() {
     alias multi='multi-lookup'
     alias multi-='multi-lookup-'
 }    
-if [ "$OSTYPE" != "cygwin" ]; then
+if [ "${OSTYPE:-}" != "cygwin" ]; then
     add-multilingual-dicts
 fi
 alias spanish-='spanish-lookup-'
@@ -1561,7 +1562,7 @@ alias old-qd-trans-sp='perl- qd_trans_spanish.perl -redirect -'
 ## OLD:
 ## #------------------------------------------------------------------------
 ## # Arabic text processing
-## if [ "$DOMAIN_NAME" = "cs.nmsu.edu" ]; then
+## if [ "${DOMAIN_NAME:-}" = "cs.nmsu.edu" ]; then
 ##    alias remove-arabic-diacritic='perl -pe "s/[\xF0-\xFF]//g;"'
 ##    export AMORPH_COMBINED=/home/grad4/tomohara/TOM/english-arabic/combined/morph
 ## fi
@@ -1649,7 +1650,7 @@ alias cs-download-here='cs-download-dir .'
 
 ## OLD:
 ## # GraphLing settings
-## if [ "$DOMAIN_NAME" = "cs.nmsu.edu" ]; then
+## if [ "${DOMAIN_NAME:-}" = "cs.nmsu.edu" ]; then
 ##     trace GraphLing settings
 ##     # note: this sets base for some other utilities (e.g., GRAPHLING_HOME)
 ##     # see do_setup.sh
@@ -1675,7 +1676,7 @@ trace WordNet settings
 
 ## OLD:
 ## alias xw='xwordnet &'
-## if [ "$DOMAIN_NAME" = "cs.nmsu.edu" ]; then
+## if [ "${DOMAIN_NAME:-}" = "cs.nmsu.edu" ]; then
 ##    export WN15=$GL_TOOLS/WORDNET-1.5
 ##    export WN16=$GL_TOOLS/WORDNET-1.6
 ##    export WN17=$GL_TOOLS/WORDNET-1.7
@@ -1724,8 +1725,8 @@ alias wn-adj-gr='wn-index-gr adj'
 alias wn-adv-gr='wn-index-gr adv'
 ## OLD: function wn-gr () { $GREP -i -h "$@" "$WNSEARCHDIR/index.[nva]*"; }
 ## OLD: function wn-data-gr () { $GREP -i -h "$@" "$WNSEARCHDIR/data.*"; }
-function wn-gr () { $GREP -i -h "$@" "$WNSEARCHDIR"/index.[nva]*; }
-function wn-data-gr () { $GREP -i -h "$@" "$WNSEARCHDIR"/data.*; }
+function wn-gr () { $GREP -i -h "$@" "${WNSEARCHDIR:-}"/index.[nva]*; }
+function wn-data-gr () { $GREP -i -h "$@" "${WNSEARCHDIR:-}"/data.*; }
 alias wn-def-gr='wn-data-gr'
 
 ## OLD:
@@ -1744,10 +1745,10 @@ alias wn-def-gr='wn-data-gr'
 ## #
 ## # function sv-rware() { echo "TODO: cd /vobs/rware"; sv $1; }
 ## #
-## if [ "$INCLUDE_MISC_ALIASES" = "1" ]; then
+## if [ "${INCLUDE_MISC_ALIASES:-}" = "1" ]; then
 ##     function cc-errors () { (check-errors -verbose "$@"; check-all-errors -verbose "$@"; echo -n "Log: "; head -10000000 "$@" /dev/null;) 2>&1 | less; }
 ##     #
-##     if [ "$OSTYPE" != "cygwin" ]; then
+##     if [ "${OSTYPE:-}" != "cygwin" ]; then
 ##         function sv-rware() { echo "Issue:"; echo "cd /vobs/rware"; cleartool setview $1; }
 ##         #
 ##         alias rware='sv-rware tohara'
@@ -1797,8 +1798,8 @@ alias wn-def-gr='wn-data-gr'
 
 ## MISC:
 ## # GNU C compiler aliases
-## if [ "$INCLUDE_MISC_ALIASES" = "1" ]; then
-##     if [ "$HOST" != "arahomot" ]; then
+## if [ "${INCLUDE_MISC_ALIASES:-}" = "1" ]; then
+##     if [ "${HOST:-}" != "arahomot" ]; then
 ##         trace compiler aliases
 ##         # gcc options:
 ##         #    -g      produce debugging information
@@ -1823,7 +1824,7 @@ alias wn-def-gr='wn-data-gr'
 ## trace misc local helpers
 
 ## OLD:
-## if [ "$DOMAIN_NAME" = "cs.nmsu.edu" ]; then
+## if [ "${DOMAIN_NAME:-}" = "cs.nmsu.edu" ]; then
 ##     # CS 167/467 stuff
 ##     # TODO: define alias for invoking Netscape composed with course page index
 ##     alias print-course-page='echo $HOME/html/cs167-467/index.html'

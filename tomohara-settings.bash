@@ -18,16 +18,17 @@
 #   etc.
 #   See https://www.gnu.org/software/bash/manual/bash.html#Bash-Variables
 #
+## UPDATE 2026-12-16: makes env var references strict
 
 # Ensure OSTYPE is environment variable for script usage
 if [ "$(printenv OSTYPE)" = "" ]; then
-    export OSTYPE="$OSTYPE";
+    export OSTYPE="${OSTYPE:-}";
 fi
 
 # Fixup for Linux OSTYPE setting (likewise for solaris)
 # TODO: use ${OSTYPE/[0-9]*/}
-OSTYPE_BRIEF="$OSTYPE"
-case "$OSTYPE_BRIEF" in
+OSTYPE_BRIEF="${OSTYPE:-}"
+case "${OSTYPE_BRIEF}" in
     linux*) export OSTYPE_BRIEF=linux; ;;
     cygwin*) export OSTYPE_BRIEF=cygwin; ;;
     solaris*) export OSTYPE_BRIEF=solaris;  alias printenv='printenv.sh' ;;
@@ -37,14 +38,14 @@ esac
 
 # Add directories to path: ./bin, ./bin/<OS>
 # TODO: develop a function for doing this
-if [ "$(printenv PATH | $GREP "$TOM_BIN":)" = "" ]; then
+if [ "$(printenv PATH | $GREP "${TOM_BIN:-}":)" = "" ]; then
    export PATH="$TOM_BIN:$PATH"
 fi
 if [ "$(printenv PATH | $GREP "$TOM_BIN/${OSTYPE_BRIEF}":)" = "" ]; then
    export PATH="$TOM_BIN/${OSTYPE_BRIEF}:$PATH"
 fi
 # TODO: make optional & put append-path later to account for later PERLLIB changes
-append-path "$PERLLIB"
+append-path "${PERLLIB:-}"
 ## OLD (see below): prepend-path "$HOME/python/Mezcla/mezcla"
 append-path "$HOME/python"
 append-path "$TOM_BIN/adhoc"
@@ -65,7 +66,7 @@ export PYTHONPATH="src:$PYTHONPATH:.:.."
 
 # Define HOST_NICKNAME from ~/.host-nickname if unset or the default
 ## TODO3: document home dir settings file: ~/.host-nickname
-if [[ ("$HOST_NICKNAME" = "") || ("$HOST_NICKNAME" = "tpo-host") ]]; then
+if [[ ("${HOST_NICKNAME:-}" = "") || ("${HOST_NICKNAME:-}" = "tpo-host") ]]; then
     ## OLD: export HOST_NICKNAME="$(cat ~/.host-nickname 2> /dev/null | grep -v '^#')";
     # shellcheck disable=SC2155
     export HOST_NICKNAME="$(grep -v '^#' ~/.host-nickname 2> /dev/null)";
@@ -133,12 +134,12 @@ export LESSBINFMT="*u<%02X>"
 # - Also see tomohara-aliases.bash and ~/.bash_profile.
 ## OLD:
 ## ## HACK: don't allow /tmp for TMP or TMPDIR (for persistence)
-## if [ "$TMP" = "/tmp" ]; then export TMP="$TEMP/tmp"; fi
-## if [ "$TMPDIR" = "/tmp" ]; then export TMPDIR="$TEMP/tmp"; fi
+## if [ "${TMP:-}" = "/tmp" ]; then export TMP="$TEMP/tmp"; fi
+## if [ "${TMPDIR:-}" = "/tmp" ]; then export TMPDIR="$TEMP/tmp"; fi
 ## NOTE: just outputs debug trace (in support of transition from forced remapping)
-if [ "$TMP" = "/tmp" ]; then startup-trace FYI: consider export TMP="$TEMP/tmp"; fi
-if [ "$TMPDIR" = "/tmp" ]; then startup-trace FYI: consider export TMPDIR="$TEMP/tmp"; fi
-## OLD: mkdir -p "$TEMP" "$TMP" "$TMPDIR"
+if [ "${TMP:-}" = "/tmp" ]; then startup-trace FYI: consider export TMP="$TEMP/tmp"; fi
+if [ "${TMPDIR:-}" = "/tmp" ]; then startup-trace FYI: consider export TMPDIR="$TEMP/tmp"; fi
+## OLD: mkdir -p "${TEMP:-}" "${TMP:-}" "${TMPDIR:-}"
 
 # Don't enable default .bashrc settings
 cond-export SKIP_DEFAULT_BASHRC 1
@@ -157,7 +158,7 @@ conditional-source "$TOM_BIN/tomohara-proper-aliases.bash"
 cond-export XTERM_SHOW_PID 1
 
 # User-specific mount directory
-cond-export MNT /media/"$USER"
+cond-export MNT /media/"${USER:-}"
 
 # Use native KDE open dialogs (e.g., for recent files feature)
 # TODO2: put in user-specific settings (e.g., ~/.local/sell-scripts-settings.bash)
@@ -181,7 +182,7 @@ if [ "$(under-linux)" = "1" ]; then
 elif [ "$(under-cygwin)" = "1" ]; then
     cond-export WNSEARCHDIR /lib/wnres/dict
 fi
-if [ "$DOMAIN_NAME" = "" ]; then
+if [ "${DOMAIN_NAME:-}" = "" ]; then
     # shellcheck disable=SC2155
     # TODO: cond-export
     export DOMAIN_NAME=$(domainname.sh);
