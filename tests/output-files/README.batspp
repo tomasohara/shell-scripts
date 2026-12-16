@@ -146,7 +146,9 @@
 
 # Warn if user not in operators group
 # note: This is a precaution to avoid inadvertant loss of files due to a buggy test.
-$ is_operator=$(groups | grep -c operator)
+## OLD: is_operator=$(groups | grep -c operator)
+## NOTE: uses (grep ... || true) to avoid error with pipefail
+$ is_operator=$(groups | grep -c operator || true)
 $ if [ $is_operator -eq 0 ]; then
 $     echo "*** Warning: should be run as operator ***" 1>&2
 $ fi
@@ -155,7 +157,9 @@ $ fi
 # Note: The bash kernel restarts, so this just blocks run-all-cells usage.
 # TODO1: * add script for use here and in batspp_report.py!
 $ force_run="${FORCE_RUN:-0}"
-$ is_admin=$(groups $USER | egrep -c "root|admin|adm")
+## OLD: is_admin=$(groups $USER | egrep -c "root|admin|adm")
+## NOTE: uses (egrep -c "root|admin|adm" || true) to avoid error with pipefail 
+$ is_admin=$(groups $USER | egrep -c "root|admin|adm" || true)
 $ jupyter_session=${JPY_SESSION_NAME:-""}
 ## DEBUG: trace-vars force_run is_admin jupyter_session
 $ if [ $is_admin -eq 1 ]; then
@@ -216,7 +220,9 @@ $ indent-text <<<"$text"
     cow
 
 # Make sure indented OK
-$ num_indented=$(indent-text <<<"$text" | grep -i -c "^    [a-z]")
+## OLD: num_indented=$(indent-text <<<"$text" | grep -i -c "^    [a-z]")
+## NOTE: uses (grep ... || true) to avoid error with pipefail 
+$ num_indented=$(indent-text <<<"$text" | grep -i -c "^    [a-z]" || true)
 $ [ $num_indented -eq 4 ]; echo $?
 0
 

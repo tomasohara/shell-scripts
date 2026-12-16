@@ -44,7 +44,7 @@
 #   will output 0 if the count is above 0.
 # - You can use command line tools to update the jupyter notebook. For example,
 #      $ jupyter nbconvert --inplace --execute --allow-errors tests/dummy-test.ipynb
-# - You also can strip metadata to faciliate checking into the repo:
+# - You can strip extranous metadata (e.g., timestamps) to faciliate checking into the repo:
 #      $ postprocess_notebooks.py --notebook-dir tests --output-dir tests/output-files
 # - For more details on this testing paradigm, see <repo>/tests/README.ipynb.
 # - See <repo>/bash-cheatsheet.md for common constructs used in the aliases.
@@ -62,8 +62,9 @@
 # Global setup
 # Note: Put any helper aliases for your tests here
 $ alias current-time-in-seconds='date +%s'
-$ alias num-sleep-processes='ps | grep sleep | wc -l'
-
+## OLD: alias num-sleep-processes='ps | grep sleep | wc -l'
+## NOTE: uses (grep -c sleep || true) to avoid error with pipefail
+$ alias num-sleep-processes='ps | (grep -c sleep || true)'
 #................................................................................
 
 # Test sleep-for function
