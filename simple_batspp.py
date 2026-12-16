@@ -428,6 +428,7 @@ class Batspp(Main):
         self.testfile     = self.get_parsed_argument(TESTFILE, self.testfile)
         ## TODO (n.b., requires skip_input=False): self.testfile = self.filename
         self.output       = self.get_parsed_option(OUTPUT, self.output)
+        ## TODO3: allow for multiple sources (e.g., for adhoc init separate from alias defs)
         self.source       = self.get_parsed_option(SOURCE, self.source)
         self.jupyter      = self.get_parsed_option(JUPYTER, self.jupyter)
         self.force        = self.get_parsed_option(FORCE, self.force)
@@ -581,6 +582,7 @@ class Batspp(Main):
                 self.bats_content += f'source {gh.real_path(self.testfile)} || true\n'
                 num_sourced += 1
 
+            # TODO3: put above test file, so settings like STRICT_EVAL's pipefail applied to definitions
             if self.source:
                 self.bats_content += f'source {gh.real_path(self.source)} || true\n'
                 num_sourced += 1
