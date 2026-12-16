@@ -29,6 +29,10 @@ if [[ "${VERBOSE:-0}" == "1" ]]; then
 fi
 if [[ "${STRICT:-0}" == "1" ]]; then
     set -euo pipefail
+    ## DEBUG:
+    # Show failing source lines (n.b., enables trap inheritance by functions).
+    trap 'echo "ERROR status=$? at ${BASH_SOURCE:-$0}:${LINENO} (${FUNCNAME[0]:-main}): $BASH_COMMAND" >&2' ERR
+    set -o errtrace
 fi
 
 # Display command-line usage
