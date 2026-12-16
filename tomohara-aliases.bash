@@ -87,13 +87,18 @@
 # - Globally ignores the following:
 #    -- SC1001: Can't follow non-constant source
 #    -- SC1091: Not following: ... was not specified as input (see shellcheck -x)
-#    shellcheck disable=SC1001,SC1091
+#    -- SC2004: $/${} is unnecessary on arithmetic variables
+#    -- SC2012: Use find instead of ls to better handle non-alphanumeric filenames
+#    -- SC2120: [function] references arguments, but none are ever passed
+#    -- SC2181: Check exit code directly with e.g. 'if mycmd;', not indirectly with $?
+#    shellcheck disable=SC1001,SC1091,SC2004,SC2012,SC2120,SC2181
 # - Directly-related scripts:
 #   all-tomohara-aliases-etc.bash do_setup.bash more-tomohara-aliases.bash tomohara-proper-aliases.bash tomohara-settings.bash
 # - Supporting scripts:
 #   set_xterm_title.bash startup-tracing.bash
 # - Supplemental scripts:
 #   anaconda-aliases.bash git-aliases.bash kill_em.bash ps_mine.bash
+## UPDATE 2026-12-15: shellcheck refactoring
 ## UPDATE 2026-12-14: rename-with-file-date over special characters
 ## UPDATE 2026-11-28: reworks quiet-conditional-source to show sourcing errors
 ## UPDATE 2026-11-14: perl-[usual] rename
@@ -292,6 +297,8 @@ function startup-trace () { if [ "$STARTUP_TRACING" = "1" ]; then echo "$@" "[$H
 function conditional-source () {
     startup-trace "conditional-source" "$@"
     if [ -e "$1" ]; then
+        # note: ignores SC1090 [ShellCheck can't follow non-constant source]
+        # shellcheck disable=SC1090
         source "$1";
     elif [ "${SKIP_WARNING:-0}" = "1" ]; then
         true;
@@ -547,7 +554,7 @@ function under-os {
     }
 # under-macos([quiet]) => boolean: whether running under maldito macintosh
 # EX: (under-macos; wc -l /vmlinuz 2> /dev/null) =/=> $'0\n1'
-# example; under-macros 1 && echo "good luck"
+# example; under-macos 1 && echo "good luck"
 function under-macos {
     under-os ".*darwin.*" "$@"
     return $?
@@ -642,7 +649,7 @@ function append-python-path () { export PYTHONPATH=${PYTHONPATH}:"$1"; }
 function prepend-python-path () { export PYTHONPATH="$1":${PYTHONPATH}; }
 
 # is-true(env_var, default): returns true iff env_var set to true-like value
-# usage: local verbose=$(is-true "VERBOSE"); ... $verbose && echo "step n"
+# usage: local verbose; verbose=$(is-true "VERBOSE"); ... $verbose && echo "step n"
 ## TODO3: reconcile with to_bool in add-getenv-bool branch
 function is-true {
     # Get the environment variable name
@@ -906,10 +913,18 @@ trace "alias overrides (e.g., file/dir manipulation)"
 # This is conditioned upon not running under emacs, so that the escape
 # sequence doesn't end up in the buffer.
 #
+function unexpected-error {
+    : "Helper for unexpected error condition in function"
+    echo "Unexpected error in ${FUNCNAME[1]}";
+}
 if [ "$UNDER_EMACS" != "1" ]; then
-    function cd () { builtin cd "$@"; set-title-to-current-dir; }
-    function pushd () { builtin pushd "$@"; set-title-to-current-dir; }
-    function popd () { builtin popd; set-title-to-current-dir; }
+    ## OLD:
+    ## function cd () { builtin cd "$@"; set-title-to-current-dir; }
+    ## function pushd () { builtin pushd "$@"; set-title-to-current-dir; }
+    ## function popd () { builtin popd; set-title-to-current-dir; }
+    function cd () { builtin cd "$@" || unexpected-error; set-title-to-current-dir; }
+    function pushd () { builtin pushd "$@" || unexpected-error; set-title-to-current-dir; }
+    function popd () { builtin popd || unexpected-error; set-title-to-current-dir; }
 fi
 alias chdir='cd'
 # cd-realdir(dir): change into the real path for DIR
@@ -918,18 +933,29 @@ function cd-realdir {
     local dir="$1";
     if [ "$dir" = "" ]; then dir=.; fi;
     # note: cd/pwd used so that xterm updated
-    cd "$(realpath "$dir")";
+    ## OLD: cd "$(realpath "$dir")";
+    cd "$(realpath "$dir")" || unexpected-error;
     pwd;
 }
 alias cd-this-realdir='cd-realdir .'
 # shellcheck disable=SC2016
-alias-fn pushd-this-realdir 'pushd "$(realpath ".")"'
-# realpath-here: normalized, full path for current dir
-alias-fn realpath-here 'realpath "${1:-.}"'
+## OLD: alias-fn pushd-this-realdir 'pushd "$(realpath ".")"'
+alias-fn pushd-this-realdir 'pushd "$(realpath ".")" || unexpected-error'
+# realpath-here: normalized, full path for DIR or .
+# note: slight misnomer with respect to optional dir (i.e., here part)
+## OLD: alias-fn realpath-here 'realpath "${1:-.}"'
+function realpath-here {
+    local dir="${1:-.}"
+    shift
+    realpath "$@" "$dir"
+}
 
 # pushd-q, popd-q: quiet versions of pushd and popd
-function pushd-q () { builtin pushd "$@" &> /dev/null; }
-function popd-q () { builtin popd &> /dev/null; }
+## OLD:
+## function pushd-q () { builtin pushd "$@" &> /dev/null; }
+## function popd-q () { builtin popd &> /dev/null; }
+function pushd-q () { builtin pushd "$@" &> /dev/null || unexpected-error; }
+function popd-q () { builtin popd &> /dev/null || unexpected-error; }
 #
 
 # Command overrides for moving and copying files
@@ -1481,9 +1507,11 @@ function em-file() {
     base=$(basename "$file")
     local dir
     dir=$(dirname "$file")
-    command pushd "$dir"
+    ## OLD: command pushd "$dir"
+    command pushd "$dir" || unexpected-error
     em "$base"
-    command popd
+    ## OLD: command popd
+    command popd || unexpected-error
     }
 alias em-dir=em-file
 alias em-this-dir='em .'
@@ -1498,6 +1526,9 @@ function em-quick () { em -- --quick "$@"; }
 # TODO2: fix order of files so first on left
 function em-wide { em -- -geometry 288x50 -eval "(split-window-right)" "$@"; }
 # em-config-here: invoke emacs using .emacs in current directory  ~/.config retained
+# note: ignores SC2097 [assignment is only seen by the forked process]
+# and SC2098 [expansion will not see the mentioned assignment
+# shellcheck disable=SC2097,SC2098
 function em-config-here { XDG_CONFIG_HOME="$HOME/.config" HOME="$PWD" em "$@"; }
 
 #--------------------------------------------------------------------------------
@@ -1602,12 +1633,20 @@ trace "Miscellaneous commands"
 ## alias startx-='startx >| startx.log 2>&1'
 ## alias xt='xterm.sh &'
 ## alias gt='gnome-terminal &'
-alias hist='history $LINES'
+# hist: shows last Bash history (based on num rows in terminal)
+## OLD: alias hist='history $LINES'
+function hist { history $LINES; }
 # Removes timestamp from history (e.g., " 1972  [2014-05-02 14:34:12] dir *py" => " 1972  dir *py")
 # TEST: function hist { h | perl -pe 's/^(\s*\d+\s*)(\[[^\]]+\])(.*)/$1$3/;'; }
-# note: funciton used to simplify specification of quotes
-quiet-unalias h
-function h { hist | perl -pe 's/^(\s*\d+\s*)(\[[^\]]+\])(.*)/$1$3/;'; }
+# note: function used to simplify specification of quotes
+## OLD: quiet-unalias h
+# hist-recent: show recent history without timestamp
+# example: "32832  [2026-12-15 17:55:40] hist | tail -3" => "32832   hist | tail -3"
+function hist-recent { hist | perl -pe 's/^(\s*\d+\s*)(\[[^\]]+\])(.*)/$1$3/;'; }
+# h: same as hist-recent
+alias h='hist-recent'
+# hist-bar: show hist without entry numbers (i.e., just commands)
+function hist-bare { hist-recent | perl -pe 's/^\d+\s+//;'; }
 ## MISC
 ## alias new-lynx='lynx-2.8.4'
 ## alias fix-keyboard='kbd_mode -a'
@@ -1749,7 +1788,7 @@ function check-all-all {
 }
 #
 # check-errors-excerpt(log-file): show errors are start of log-file and at end if different
-# maldito shellcheck: SC2119 [Use ... "$@" if function's $1 should mean script'1 $1]
+# maldito shellcheck: SC2119 [Use ... "$@" if function's $1 should mean script's $1]
 # shellcheck disable=SC2119
 {         # start shellcheck block
 function check-errors-excerpt () {
@@ -2044,7 +2083,8 @@ function tar-this-dir () {
         sleep-for 1.5 "FYI: basename change in tar-this-dir: $orig_basename => $tar_basename"
     fi
     ## BAD: cd ..
-    command cd ..
+    ## OLD: command cd ..
+    command cd .. || unexpected-error
  
     # Create the archive and then restore working dir
     # note: uses basename so that full paths not stored in archive;
@@ -2105,7 +2145,12 @@ reset-tar-opts
 function view-tar () { $GTAR "t${GTAR_OPTS}" "$@" 2>&1 | $PAGER; }
 function extract-tar () { $NICE $GTAR "x${GTAR_OPTS}k" "$@" 2>&1 | $PAGER; }
 function extract-tar-force () { $NICE $GTAR "x${GTAR_OPTS}" "$@" 2>&1 | $PAGER; }
-function extract-tar-here () { pushd ..; $NICE $GTAR "x${GTAR_OPTS}k" "$@" 2>&1 | $PAGER; popd; }
+## OLD: function extract-tar-here () { pushd ..; $NICE $GTAR "x${GTAR_OPTS}k" "$@" 2>&1 | $PAGER; popd; }
+function extract-tar-here () {
+    pushd .. || unexpected-error;
+    $NICE $GTAR "x${GTAR_OPTS}k" "$@" 2>&1 | $PAGER;
+    popd || unexpected-error;
+}
 alias untar='extract-tar'
 alias untar-here='extract-tar-here'
 alias un-tar=untar
@@ -2309,15 +2354,20 @@ function run-app {
         echo "FYI: Updating $app's log '$log'"
         python -c 'print("-" * 80)' >> "$log"
     fi
-    local verbose=$(is-true "VERBOSE");
+    ## OLD: local verbose=$(is-true "VERBOSE");
+    local verbose
+    verbose=$(is-true "VERBOSE");
 
     # Format header with timestamp
     ## TODO2: add new alias for timestamp with hour
-    local date_yyyy_mm_dd_hhmm="$(date '+%Y-%m-%d %H:%M')"
+    ## OLD: local date_yyyy_mm_dd_hhmm="$(date '+%Y-%m-%d %H:%M')"
+    local date_yyyy_mm_dd_hhmm=
+    date_yyyy_mm_dd_hhmm"$(date '+%Y-%m-%d %H:%M')"
     echo "$date_yyyy_mm_dd_hhmm"$'\n' >> "$log"
     echo "$path" "$@" >> "$log" 2>&1 &
     
     # Invoke and trace log excerpt
+    ## BAD: "$path" "$@" >> "$log" 2>&1 &a
     "$path" "$@" >> "$log" 2>&1 &
     ## TODO: make sure command invoked OK and then put into background
     local delay=5
@@ -2635,8 +2685,9 @@ function move-versioned-files {
     ## DEBUG: echo *$D${ext_pattern}[0-9]*  *$D*[0-9]*$D${ext_pattern}  *$D${ext_pattern}$D*[0-9][0-9]*   *[0-9][0-9]*$D${ext_pattern}
     move  $(eval ls -l *$D${ext_pattern}[0-9]*  *$D*[0-9]*$D${ext_pattern}  *$D${ext_pattern}$D*[0-9][0-9]*   *[0-9][0-9]*$D${ext_pattern}  2>&1 | perl-grep -v "(No such file)|(^..$perm)" | perl -pe 's/(\S+\s+){7}\S+//;' | sort -u) "$dir"
     #     EXs:     fu.log2                 fu.2.log                    fu.log.14aug21                    fu-14aug21.log
-    # maldito shellcheck: SC2119 [Use ... "$@" if function's $1 should mean script'1 $1]
-    # shellcheck disable=SC2119
+    ## OLD:
+    ## # maldito shellcheck: SC2119 [Use ... "$@" if function's $1 should mean script's $1]
+    ## # shellcheck disable=SC2119
     if [ $? != 0 ]; then move-versioned-files; fi
 }
 alias move-log-files='move-versioned-files "{log,debug}" "log-files"'
@@ -2956,7 +3007,9 @@ function trace-cmd() {
         # note: The command is normally not evaluated to preserve quoted strings;
         # however, that is useful for certain types of tracing (e.g., alias expansion).
         ## OLD: eval "$*";
-        local EVAL_COMMAND=$(is-true "EVAL_COMMAND")
+        ## OLD: local EVAL_COMMAND=$(is-true "EVAL_COMMAND")
+        local EVAL_COMMAND
+        EVAL_COMMAND=$(is-true "EVAL_COMMAND")
         if [[ ($EVAL_COMMAND != true) && ("" != $(alias "$1" 2> /dev/null)) ]]; then
             echo "FYI: Using eval to handle alias ($1): see trace-cmd-eval"
             EVAL_COMMAND=true
@@ -3461,7 +3514,8 @@ function mkdir-then-chdir {
     local dir="$1"
     [ "$2" == "" ] || echo "Warning: ignoring '$2' ...";
     mkdir "$dir"
-    cd "$dir"
+    ## OLD: cd "$dir"
+    cd "$dir" || unexpected-error
 }
 
 # get-process-parent(pid): return parent process-id for PID
@@ -3566,7 +3620,9 @@ function ansi-filter {
 #    https://unix.stackexchange.com/questions/293940/how-can-i-make-press-any-key-to-continue
 function pause-for-enter () {
     local message="$1"
-    local verbose=$(is-true "VERBOSE")
+    ## OLD: local verbose=$(is-true "VERBOSE")
+    local verbose
+    verbose=$(is-true "VERBOSE")
     local press_enter="Press enter to continue"
     if [[ "$message" == "" ]]; then
         message="Waiting for confirmation";
@@ -4018,7 +4074,12 @@ alias nvidia-loop=nvidia-smi-loop
 # - ed-trans-sp is used for consistency with recent aliases for editing info (ed-past-info for past-info.odt and ed-tomas for tomas.odt.
 # - TODO: rename ed-tomas, as doc generalized to be a Spanish cheatsheet.
 # - TODO: * Add hook(s) into Google and/or Bing translators!
-alias emacs-qd-trans-sp='pushd ${MULTILINGUAL_DIR:-"$TOM_DIR/multilingual"}; ./emacs-qd-trans-sp.sh; popd'
+## OLD: alias emacs-qd-trans-sp='pushd ${MULTILINGUAL_DIR:-"$TOM_DIR/multilingual"}; ./emacs-qd-trans-sp.sh; popd'
+function emacs-qd-trans-sp {
+    pushd "${MULTILINGUAL_DIR:-"$TOM_DIR/multilingual"}" || unexpected-error
+    ./emacs-qd-trans-sp.sh;
+    popd || unexpected-error
+}
 alias em-trans-sp=emacs-qd-trans-sp
 alias ed-trans-sp=em-trans-sp
 
@@ -4067,7 +4128,9 @@ function shell-check {                  ## TOM-IDIOSYNCRATIC
     if [ "$strict" != "0" ]; then
         exclude_args=""
     fi
-    local verbose=$(is-true "VERBOSE");
+    ## OLD: local verbose=$(is-true "VERBOSE")
+    local verbose
+    verbose=$(is-true "VERBOSE")
     $verbose && echo "Exclusions: $exclude"
     # shellcheck disable=SC2086
     shell-check-full $exclude_args "$@" | perl -0777 -pe 's/\n\s+(Did you mean:)/\n$1/g;';
