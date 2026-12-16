@@ -138,8 +138,12 @@ while (<>) {
            || /^\s*sh: /
            || /\[Errno \d+\]/
            || /Operation not permitted/
-           || /Command exited with non-zero status/
-           || /ommand terminated by signal/
+	   ## OLD:
+           ## || /Command exited with non-zero status/
+           ## || /ommand terminated by signal/i
+           || /Command exited with non-zero status/i
+           || /Command terminated by signal/i
+	   || /unbound variable/
 
            # Perl interpretation errors
            # TODO: Add more examples like not-a-number, which might not be apparent.
