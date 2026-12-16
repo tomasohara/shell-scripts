@@ -45,7 +45,8 @@
 #   where the brackets indicate distinct text paragraph blocks or Jupyter cells.
 # - Run the Bash-formatted output through shellcheck (e.g., BASH_EVAL=1 OMIT_TRACE=1).
 # - Bats evaluation (BASH_EVAL=0 / BATS_EVAL=1) vs. Bash evaluation (BASH_EVAL=1):
-#   * bats-core runs with `set -eET` and an ERR trap by default, and re-sources the
+#   * bats-core runs with `set -eET` [errexit, errtrace, and functrace]
+#     and an ERR trap by default, and re-sources the
 #     top-level .bats file in each per-test subshell (`bats-exec-test`) after the
 #     initial file pass (`bats-exec-file`).
 #   * Consequently, top-level GLOBAL_TEST_DIR setup must check whether the working
@@ -105,6 +106,7 @@
 ##      perl -pe 's/^\@test "(.*)"/function $1/;' my-test.bats > my-text.bash
 ## - add examples below to help clarify processing
 ##
+## UPDATE 2026-12-16: strict-eval error handling diagnostics
 ## UPDATE 2026-10-29: Adds optional timeout.
 ## UPDATE 2026-11-15: Fixes global setup and directory copying for bats evaluation (BASH_EVAL=0).
 ## UPDATE 04 Aug 26: Adds support for strict eval (i.e., set -euo pipefail).
@@ -545,6 +547,16 @@ class Batspp(Main):
         if STRICT_EVAL:
             self.bats_content += ("# Enable strict evaluation\n" +
                                   "set -euo pipefail\n\n")
+            if debug.debugging(TL.VERBOSE):
+                self.bats_content += (
+                    my_re.sub("^ +", "",
+                              """
+                              # Show failing source lines
+                              # note: Enables trap inheritance by functions.
+                              trap 'echo "ERROR status=$? at ${BASH_SOURCE:-$0}:${LINENO} (${FUNCNAME[0]:-main}): $BASH_COMMAND" >&2' ERR
+                              set -o errtrace
+
+                              """, flags=re.MULTILINE))
         
         # Make executables ./tests/../ visible to PATH
         #
@@ -671,9 +683,11 @@ class Batspp(Main):
                 'function run-test {\n' +
                 '    local id="$1"\n' +
                 ('    echo Running test "$id"\n' if BASH_TRACE else '') +
-                '    let n++\n' +
+                ## OLD: '    let n++ || true\n' +
+                '    n+=1\n' +
                 '    result="ok"\n' +
-                '    eval "$id"; if [ $? -ne 0 ]; then let bad++; result="not ok"; fi\n' +
+                ## OLD: '    eval "$id"; if [ $? -ne 0 ]; then let bad++ || true; result="not ok"; fi\n' +
+                '    eval "$id"; if [ $? -ne 0 ]; then bad+=1; result="not ok"; fi\n' +
                 '    echo "$result $n $id"\n' +
                 ('    if [ "$test_output_ignored" = "1" ]; then echo test ignored; fi\n' if IGNORE_SETUP_OUTPUT else '') +
                 '    }\n'
@@ -886,7 +900,9 @@ class CustomTestsToBats:
             setup_text += (
                 f'\ttest_folder="{test_folder}"\n' +
                 f'\tmkdir --parents "$test_folder"\n' +
-                (f'\tcommand cp -Rp ./. "$test_folder"\n' if COPY_DIR else "") +
+                ## OLD: (f'\tcommand cp -Rp ./. "$test_folder"\n' if COPY_DIR else "") +
+                ## NOTE: excludes .git and log-files
+                (f'\tcommand rsync  --archive --exclude=".*" --exclude="log-files" ./. "$test_folder"\n' if COPY_DIR else "") +
                 (f'\tcommand chmod -R ugo+w "$test_folder"\n' if COPY_DIR else "") +
                 # note: warning added for sake of shellcheck
                 f'\tbuiltin cd "$test_folder" || echo Warning: Unable to "cd $test_folder"\n')
