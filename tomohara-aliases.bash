@@ -47,7 +47,7 @@
 #        @      Expands to the positional parameters, starting from
 #               one.   When  the  expansion  occurs  within  double
 #               quotes,  each parameter expands as a separate word.
-#               That is, `` $@'' is equivalent to ``$1'' ``$2'' ...
+#               That is, `` $@'' is equivalent to ``${1:-}'' ``${2:-}'' ...
 #               When there are no positional parameters, ``$@'' and
 #               $@ expand to nothing (i.e., they are removed).
 # - $* is like $@ except that it accounts for inter-field separator (IFS)
@@ -91,7 +91,7 @@
 #    -- SC2012: Use find instead of ls to better handle non-alphanumeric filenames
 #    ## OLD: -- SC2120: [function] references arguments, but none are ever passed
 #    ## NOTE: unfortunately, shellcheck implicitly disables more serious SC2119 as well
-#    -- FYI: SC2119 [Use [function] "$@" if function's $1 should mean script's $1]
+#    -- FYI: SC2119 [Use [function] "$@" if function's ${1:-} should mean script's ${1:-}]
 #    -- SC2181: Check exit code directly with e.g. 'if mycmd;', not indirectly with $?
 #    ## OLD: shellcheck disable=SC1001,SC1091,SC2004,SC2012,SC2120,SC2181
 #    shellcheck disable=SC1090,SC1091,SC2004,SC2012,SC2181
@@ -101,6 +101,7 @@
 #   set_xterm_title.bash startup-tracing.bash
 # - Supplemental scripts:
 #   anaconda-aliases.bash git-aliases.bash kill_em.bash ps_mine.bash
+## UPDATE 2026-12-17: makes sure most parameter references have defaults
 ## UPDATE 2026-12-16: makes env var references strict
 ## UPDATE 2026-12-15: shellcheck refactoring
 ## UPDATE 2026-12-14: rename-with-file-date over special characters
@@ -149,7 +150,7 @@
 # - Remove () from function definitions.
 # - Add error checking in functions for unspecified arguments.
 # - Make sure all function variables use local.
-# - Add upcase alias (perl -pe 's/(.*)/\U$1\e/g;')
+# - Add upcase alias (perl -pe 's/(.*)/\U\1\e/g;')
 # - Make sure functions don't refer to undefined macros (e.g., defined later).
 # - Main environment variables (e.g., HOST, DEFAULT_HOST, etc.)!
 #     DEFAULT_HOST: (remote) hostname which gets omitted from xterm title
@@ -272,7 +273,7 @@ cond-export DEBUG_LEVEL 3
 # Note: ${BASH_SOURCE[0]}" is the script being sourced. The array itself gives
 # the source files for all functions on the execution call stack.
 # See https://stackoverflow.com/questions/35006457/choosing-between-0-and-bash-source.
-alias_source_dir="$(dirname "${BASH_SOURCE[0]:-$0}")"
+alias_source_dir="$(dirname "${BASH_SOURCE[0]:-${0:-}}")"
 cond-export TOM_DIR "$alias_source_dir/.."
 if [ ! -d "${TOM_DIR:-}" ]; then
     echo "Warning unable to resolve TOM_DIR; using $HOME" 1>&2
@@ -298,7 +299,7 @@ function startup-trace () { if [ "${STARTUP_TRACING:-}" = "1" ]; then echo "$@" 
 # conditional-source(filename): source in bash commands from filename if exists,
 # issuing warning unless SKIP_WARNING=1.
 ## OLD:
-## function conditional-source () { if [ -e "${1:-}" ]; then source "${1:-}"; else echo "Warning: bash script file not found (so not sourced):"; echo "    $1"; fi; }
+## function conditional-source () { if [ -e "${1:-}" ]; then source "${1:-}"; else echo "Warning: bash script file not found (so not sourced):"; echo "    ${1:-}"; fi; }
 ## function quiet-conditional-source { source "$@" > /dev/null 2>&1; }
 function conditional-source () {
     startup-trace "conditional-source" "$@"
@@ -310,7 +311,7 @@ function conditional-source () {
         true;
     else
         echo "Warning: bash script file not found (so not sourced):";
-        echo "    $1";
+        echo "    ${1:-}";
     fi;
 }
 # quiet-conditional-source(filename): omits warning (but still outputs errors)
@@ -364,7 +365,7 @@ function function-usage {
             --example)  example="${2:-}"; shift;;
             --notes)    notes="${2:-}"; shift;;
             -) true;;
-            -*) echo "Error: Unknown option: $1"; return;;
+            -*) echo "Error: Unknown option: ${1:-}"; return;;
             *) break;;
         esac
         shift
@@ -383,9 +384,9 @@ function function-usage {
 # space-check(arg): ensures ARG has no embedded spaces (and no other arguments)
 function space-check() {
    if [ "${2:-}" != "" ]; then
-      echo "Error: space-check accepts just 1 arg; extraneous arg follows: $2"
+      echo "Error: space-check accepts just 1 arg; extraneous arg follows: ${2:-}"
    fi
-   case "${1:-}" in *\ *) echo "Error: argument should not contain spaces: $1";; esac
+   case "${1:-}" in *\ *) echo "Error: argument should not contain spaces: ${1:-}";; esac
 }
 # downcase-stdin(): convert STDIN to lowercase
 # downcase-text(text, ...): downcase TEXT
@@ -641,18 +642,18 @@ function show-path-dir () { (echo "${1}:"; printenv "${1:-}" | perl -pe "s/:/\n/
 alias show-path='show-path-dir PATH'
 alias show-lib-path='show-path-dir LD_LIBRARY_PATH'
 # append-path(path): appends PATH to environment variable unless already there
-## TODO: function in-path { local path=$(tr ":" "\n" | $GREP "^$1$$"); return ($path != ""); }
+## TODO: function in-path { local path=$(tr ":" "\n" | $GREP "^${1:-}$$"); return ($path != ""); }
 # TODO: add force argument to ensure last (or first)
-function append-path () { if [[ ! (($PATH =~ ^$1:) || ($PATH =~ :$1:) || ($PATH =~ :$1$)) ]]; then export PATH="${PATH}:$1"; fi }
+function append-path () { if [[ ! (($PATH =~ ^${1:-}:) || ($PATH =~ :${1:-}:) || ($PATH =~ :${1:-}$)) ]]; then export PATH="${PATH}:${1:-}"; fi }
 function append-path-warn {
     if [ ! -e "${1:-}" ]; then
-        echo "Warning: append-path non-existent: $1" 1>&2
+        echo "Warning: append-path non-existent: ${1:-}" 1>&2
     fi
     append-path "${1:-}";
 }
 #
-function append-path-force () { export PATH="${PATH}:$1"; }
-function prepend-path-force () { export PATH="$1:${PATH}"; }
+function append-path-force () { export PATH="${PATH}:${1:-}"; }
+function prepend-path-force () { export PATH="${1:-}:${PATH}"; }
 alias prepend-path=prepend-path-force
 
 # TODO: rework append-/prepend-path and python variants via generic helper
@@ -1245,10 +1246,13 @@ if [[ $(grep --version) =~ Copyright.*2[0-9][0-9][0-9] ]]; then skip_dirs="-d sk
 ## TODO: quiet-unalias grep
 ## TODO: add alias for resolving grep binary with fallback to "command grep"
 GREP="command grep"
-simple-alias-fn egrep "${EGREP:-} --color=auto"
-EGREP="$GREP --perl-regexp"
 # egrep(): issues grep with --perl-regexp
-simple-alias-fn egrep "$EGREP --color=auto"
+## OLD: simple-alias-fn egrep "${EGREP:-} --color=auto"
+simple-alias-fn egrep '${EGREP:-} --color=auto'
+EGREP="$GREP --perl-regexp"
+## OLD:
+## # egrep(): issues grep with --perl-regexp
+## simple-alias-fn egrep "$EGREP --color=auto"
 # MY_GREP_OPTIONS: options for use with grep aliases
 cond-export MY_GREP_OPTIONS "-n $skip_dirs -s"
 # shellcheck disable=SC2086
@@ -1285,7 +1289,7 @@ cond-export MY_GREP_OPTIONS "-n $skip_dirs -s"
     # Warning: unintuitive split of grep arguments for sake of less highlighting
     function grep-to-less () {
         # TODO: fix warning about possible discrepency between grep regex and less, such as when ^ used (e.g., with multiple files in grep output)
-        if [[ ($1 =~ ^[^]) && ($# -gt 2) ]]; then
+        if [[ (${1:-} =~ ^[^]) && ($# -gt 2) ]]; then
             echo "Error: ^ will be intrepretted differently by less (e.g., due to multiple files)" 1>&2
         else
             # NOTE: Only uses pager if more than one screen
@@ -1327,7 +1331,7 @@ function gr-c () { gr --no-messages "$@" ./*.c ./*.cpp ./*.cxx ./*.h; }
 
 # show-line-context(file, line-num): show 5 lines before LINE-NUM in FILE
 # TODO: archive
-function show-line-context() { cat -n "${1:-}" | $GREP -B5 "^\W+$2\W"; }
+function show-line-context() { cat -n "${1:-}" | $GREP -B5 "^\W+${2:-}\W"; }
 
 # Helper function for grep-based aliases pipe into less
 function gr-less () { gr "$@" | $PAGER; }
@@ -1345,9 +1349,9 @@ alias gr-nonascii='alias-perl perlgrep.perl -n "[\x80-\xFF]"'
 #
 # shellcheck disable=SC2086
 {
-function findspec () { if [ "${2:-}" = "" ]; then echo "Usage: findspec dir glob-pattern find-option ... "; else command find $1 -iname \*$2\* $3 $4 $5 $6 $7 $8 $9 2>&1 | $GREP -v '^find: '; fi; }
+function findspec () { if [ "${2:-}" = "" ]; then echo "Usage: findspec dir glob-pattern find-option ... "; else command find ${1:-} -iname \*${2:-}\* ${3:-} ${4:-} ${5:-} ${6:-} ${7:-} ${8:-} ${9:-} 2>&1 | $GREP -v '^find: '; fi; }
 # findspec[-all](dir, pattern, option): find files in directory tried, optionally following links (-all)
-function findspec-all () { command find $1 -follow -iname \*$2\* $3 $4 $5 $6 $7 $8 $9 -print 2>&1 | $GREP -v '^find: '; }
+function findspec-all () { command find ${1:-} -follow -iname \*${2:-}\* ${3:-} ${4:-} ${5:-} ${6:-} ${7:-} ${8:-} ${9:-} -print 2>&1 | $GREP -v '^find: '; }
 # findspec-filter: filters miscellaneous files from find-file output (e.g., backup, build, etc.);
 function findspec-filter {
     ## OLD: local regex="/(backup|build)/"
@@ -1369,12 +1373,12 @@ function fs-ls- () { fs- "$@" -exec ls "$core_dir_options" {} \; ; }
 findgrep_opts="-in"
 #
 # NOTE: findgrep macros use $findgrep_opts dynamically (eg, user can change $findgrep_opts)
-function findgrep-verbose () { find "${1:-}" -iname \*"${2:-}"\* -print -exec $GREP $findgrep_opts "${3:-}" $4 $5 $6 $7 $8 $9 \{\} \;; }
+function findgrep-verbose () { find "${1:-}" -iname \*"${2:-}"\* -print -exec $GREP $findgrep_opts "${3:-}" ${4:-} ${5:-} ${6:-} ${7:-} ${8:-} ${9:-} \{\} \;; }
 # findgrep(dir, filename_pattern, line_pattern): $GREP through files in DIR matching FILENAME_PATTERN for LINE_PATTERN
-function findgrep () { find $1 -iname \*"${2:-}"\* -exec $GREP $findgrep_opts "${3:-}" $4 $5 $6 $7 $8 $9 \{\} /dev/null \;; }
+function findgrep () { find ${1:-} -iname \*"${2:-}"\* -exec $GREP $findgrep_opts "${3:-}" ${4:-} ${5:-} ${6:-} ${7:-} ${8:-} ${9:-} \{\} /dev/null \;; }
 # TODO: archive
 ## TODO4: add usage for findgrep, etc.; rename 'findgrep-'
-function findgrep- () { find $1 -iname $2 -print -exec $GREP $findgrep_opts "${3:-}" $4 $5 $6 $7 $8 $9 \{\} \;; }
+function findgrep- () { find ${1:-} -iname ${2:-} -print -exec $GREP $findgrep_opts "${3:-}" ${4:-} ${5:-} ${6:-} ${7:-} ${8:-} ${9:-} \{\} \;; }
 ## Lorenzo review: should change this to findgrep-alt following TODO's
 # findgrep-ext(dir, ext, grep-arg, ...): finds EXT in DIR and grep ARG ...
 # ex: findgrep-ext ~/python py eval
@@ -1468,7 +1472,7 @@ function find-files-here () { find-files-there "${1:-}" "$PWD/ls-alR.list"; }
 alias find-files='find-files-here'
 alias find-files-='find-files-there'
 ## Lorenzo review: should change this to find-files-alt following TODO's
-# TODO: function find-files-dated () { alias-perl perlgrep.perl -para -i "$@" | $EGREP -i '((:$)|('$1'))' | $PAGER_NOEXIT -p "${1:-}"; }
+# TODO: function find-files-dated () { alias-perl perlgrep.perl -para -i "$@" | $EGREP -i '((:$)|('${1:-}'))' | $PAGER_NOEXIT -p "${1:-}"; }
 #
 # TODO: add --quiet option to dobackup.sh (and port to bash)
 # TODO: function conditional-backup() { if [ -e backup/"${1:-}" ]; then dobackup.sh "${1:-}"; fi; }
@@ -1563,13 +1567,13 @@ quiet-unalias view-todo
 {
 function view-todo () {
     local search_arg=""
-    if [ "${1:-}" != "" ]; then search_arg="-p $1"; fi
+    if [ "${1:-}" != "" ]; then search_arg="-p ${1:-}"; fi
     # note: quotes not put around search arg (as per SC2086) to avoid interpretation as file
     # shellcheck disable=SC2086
     alias-perl reverse.perl "$HOME/organizer/todo_list.text" | $PAGER_CHOPPED $search_arg;
 }
 }   # end shellcheck block
-# maldito shellcheck: SC2119 [Use ... "$@" if function's $1 should mean script's $1]
+# maldito shellcheck: SC2119 [Use ... "$@" if function's ${1:-} should mean script's ${1:-}]
 # and SC2181 [Check exit code directly]
 # shellcheck disable=SC2119,SC2181
 {
@@ -1623,11 +1627,11 @@ alias calc-init='perl-calc-init'
 alias calc-int='perl-calc -integer'
 # TODO: use '$@' for '$*' (or note why not appropriate)
 function old-perl-calc () { perl -e "print $*;"; }
-function hex2dec { perl -e "printf '%d', 0x$1;" -e 'print "\n";'; }
-function dec2hex { perl -e "printf '%x', $1;" -e 'print "\n";'; }
-function bin2dec { perl -e "printf '%d', 0b$1;" -e 'print "\n";'; }
-function dec2bin { perl -e "printf '%b', $1;" -e 'print "\n";'; }
-function oct2hex { perl -e "printf '%x', oct(q/$1/);" -e 'print "\n";'; }
+function hex2dec { perl -e "printf '%d', 0x\1;" -e 'print "\n";'; }
+function dec2hex { perl -e "printf '%x', \1;" -e 'print "\n";'; }
+function bin2dec { perl -e "printf '%d', 0b\1;" -e 'print "\n";'; }
+function dec2bin { perl -e "printf '%b', \1;" -e 'print "\n";'; }
+function oct2hex { perl -e "printf '%x', oct(q/\1/);" -e 'print "\n";'; }
 ## MISC: alias hv='hexview.perl'
 
 #................................................................................
@@ -1652,12 +1656,12 @@ trace "Miscellaneous commands"
 ## OLD: alias hist='history $LINES'
 function hist { history $LINES; }
 # Removes timestamp from history (e.g., " 1972  [2014-05-02 14:34:12] dir *py" => " 1972  dir *py")
-# TEST: function hist { h | perl -pe 's/^(\s*\d+\s*)(\[[^\]]+\])(.*)/$1$3/;'; }
+# TEST: function hist { h | perl -pe 's/^(\s*\d+\s*)(\[[^\]]+\])(.*)/\1\3/;'; }
 # note: function used to simplify specification of quotes
 ## OLD: quiet-unalias h
 # hist-recent: show recent history without timestamp
 # example: "32832  [2026-12-15 17:55:40] hist | tail -3" => "32832   hist | tail -3"
-function hist-recent { hist | perl -pe 's/^(\s*\d+\s*)(\[[^\]]+\])(.*)/$1$3/;'; }
+function hist-recent { hist | perl -pe 's/^(\s*\d+\s*)(\[[^\]]+\])(.*)/\1\3/;'; }
 # h: same as hist-recent
 alias h='hist-recent'
 # hist-bar: show hist without entry numbers (i.e., just commands)
@@ -1666,9 +1670,11 @@ function hist-bare { hist-recent | perl -pe 's/^\d+\s+//;'; }
 ## alias new-lynx='lynx-2.8.4'
 ## alias fix-keyboard='kbd_mode -a'
 # EX: $ asctime | perl -pe 's/\d/N/g; s/\w+ \w+/DDD MMM/;' => "DDD MMM NN NN:NN:NN NNNN"
-function asctime() { perl -e "print (scalar localtime($1));"; echo ""; }
+## OLD: function asctime() { perl -e "print (scalar localtime(${1:-}));"; echo ""; }
+function asctime() { perl -e "print (scalar localtime(${1:-}));"; echo ""; }
 # filter-dirnames: strip directory names from ps listing (TODO: rename as strip-dirnames)
-function filter-dirnames () { perl -pe 's/\/[^ \"]+\/([^ \/\"]+)/$1/g;'; }
+## OLD: function filter-dirnames () { perl -pe 's/\/[^ \"]+\/([^ \/\"]+)/\1/g;'; }
+function filter-dirnames () { perl -pe 's/\/[^ \"]+\/([^ \/\"]+)/${1}/g;'; }
 
 # comma-ize-number(): add commas to numbers in stdin
 # EX: echo "1234567890" | comma-ize-number => 1,234,567,890
@@ -1694,7 +1700,7 @@ function apply-numeric-suffixes () {
 # note: (?=\s) is lookahead pattern (see perlre manpage)
 #
 function apply-usage-numeric-suffixes() {
-    perl -pe 's@^(\d+)(?=\s)@$1 * 1024@e;' | apply-numeric-suffixes 1
+    perl -pe 's@^(\d+)(?=\s)@\1 * 1024@e;' | apply-numeric-suffixes 1
 }
 # TODO: rework so that pp version saved in file
 alias usage-pp='usage | apply-usage-numeric-suffixes | $PAGER'
@@ -1715,7 +1721,7 @@ function number-columns-colon { number-columns-delim ":" "$@"; }
 alias reverse='tac'
 function backup-file () { local file="${1:-}"; if [ -e "$file" ]; then dobackup.sh "$file"; fi; }
 # default_assignment(value1, value2): return VALUE1 if defined else VALUE2
-# TODO: echo $([ $1 ] && echo $1 || echo $2)
+# TODO: echo $([ ${1:-} ] && echo ${1:-} || echo ${2:-})
 # See https://unix.stackexchange.com/questions/126706/bashs-conditional-operator-and-assignment.
 function default_assignment {
     local result="${1:-}"
@@ -1803,7 +1809,7 @@ function check-all-all {
 }
 #
 # check-errors-excerpt(log-file): show errors are start of log-file and at end if different
-# maldito shellcheck: SC2119 [Use ... "$@" if function's $1 should mean script's $1]
+# maldito shellcheck: SC2119 [Use ... "$@" if function's ${1:-} should mean script's ${1:-}]
 # shellcheck disable=SC2119
 {
 function check-errors-excerpt () {
@@ -1932,13 +1938,13 @@ function kdiff-backup { diff-backup-helper kdiff "$@"; }
 #     ^^^ TODO: what?
 function signature () {
     if [ "${1:-}" = "" ]; then
-        $LS "$HOME/info/.$1-signature"
+        $LS "$HOME/info/.${1:-}-signature"
         echo "Usage: signature dotfile-prefix"
         echo "ex: signature scrappycito"
         return;
     fi
     ## TODO: echo filename and then cat??
-    local filename="$HOME/info/.$1-signature"
+    local filename="$HOME/info/.${1:-}-signature"
     echo "$filename:"
     cat "$filename"
 }
@@ -2108,7 +2114,7 @@ function tar-this-dir () {
     ## PREVIOUS: tar-dir "$tar_basename";
     ## NOTE: passes along arguments (for testing --force option to make-tar)
     tar-dir "$tar_basename" "$@";
-    # note: ignores silly SC2119 [Use popd-q "$@" if function's $1 should mean script's $1]
+    # note: ignores silly SC2119 [Use popd-q "$@" if function's ${1:-} should mean script's ${1:-}]
     # shellcheck disable=SC2119
     popd-q;
 }
@@ -2119,7 +2125,7 @@ alias new-tar-this-dir=tar-this-dir
 # note: deprecated alias is tar-this-dir-normal
 ##
 ## Lorenzo: tar-this-dir-normal and tar-just-this-dir can be expressend in terms of a helper function like
-## function helper() {local dir="${PWD:-}"; pushd-q ..; tar-dir "$(basename "$dir")" $1 $2; popd-q; }
+## function helper() {local dir="${PWD:-}"; pushd-q ..; tar-dir "$(basename "$dir")" ${1:-} ${2:-}; popd-q; }
 ## alias tar-this-dir-normal=helper "" "/(archive|backup|temp)/"
 ## alias tar-just-this-dir=helper "1" ""
 ## PREVIOUS: function tar-this-dir-normal () { local dir="${PWD:-}"; pushd-q ..; tar-dir "$(basename "$dir")" "" "/(archive|backup|temp)/"; popd-q; }
@@ -2275,7 +2281,7 @@ function heuristic-notes-entry-gr-aux() {
     regex=$(echo "$regex" | perl -pe "s/ |(\.\*)/\|/g;")
     perlgrep -para -i "$regex" $note_files 2>&1 | convert-emoticons-stdin | less-pattern "$regex";
     ## TEST: for sake of less pattern highlighting', converts newlines to returns
-    ## perlgrep -para -i "$regex" $note_files 2>&1 | convert-emoticons-stdin | perl -pe 's/\n(.)/\r$1/g;' | less-pattern "$regex";
+    ## perlgrep -para -i "$regex" $note_files 2>&1 | convert-emoticons-stdin | perl -pe 's/\n(.)/\r\1/g;' | less-pattern "$regex";
 
 }
 }   # end shellcheck block
@@ -2471,8 +2477,8 @@ alias comma-sort="sort -t ','"
 function para-sort() { perl -00 -e '@paras=(); while (<>) {push(@paras, $_);} print(join("\n", sort @paras));' "$@"; }
 #
 # echoize: output stdin (e.g., command output) on single line, as if echo $(command)
-## BAD: alias echoize="perl -pe 's/\n(.)/ $1/;'"
-## TODO: alias echoize="perl -pe 's/\n(.)/ \$1/;'"
+## BAD: alias echoize="perl -pe 's/\n(.)/ \1/;'"
+## TODO: alias echoize="perl -pe 's/\n(.)/ \\1/;'"
 function echoize { perl -0777 -pe 's/\n/ /g;  s/\s/ /g;  s/$/\n/;'; }
 
 #-------------------------------------------------------------------------------
@@ -2703,7 +2709,7 @@ function move-versioned-files {
     move  $(eval ls -l *$D${ext_pattern}[0-9]*  *$D*[0-9]*$D${ext_pattern}  *$D${ext_pattern}$D*[0-9][0-9]*   *[0-9][0-9]*$D${ext_pattern}  2>&1 | perl-grep -v "(No such file)|(^..$perm)" | perl -pe 's/(\S+\s+){7}\S+//;' | sort -u) "$dir"
     #     EXs:     fu.log2                 fu.2.log                    fu.log.14aug21                    fu-14aug21.log
     ## OLD:
-    ## # maldito shellcheck: SC2119 [Use ... "$@" if function's $1 should mean script's $1]
+    ## # maldito shellcheck: SC2119 [Use ... "$@" if function's ${1:-} should mean script's ${1:-}]
     ## # shellcheck disable=SC2119
     if [ $? != 0 ]; then move-versioned-files; fi
 }
@@ -2975,18 +2981,18 @@ function perl-echo-sans-newline () { perl -e 'print "'"${1:-}"'";'; }
 #
 # perl-printf(format, arg): output ARG2 via perl format ARG1
 ## TODO: generalize perl-printf to more than 2 args
-## function perl-printf () { perl -e 'printf "$1\n", @_[1..$#_];';  }
+## function perl-printf () { perl -e 'printf "${1:-}\n", @_[1..$#_];';  }
 ##
-## function perl-printf () { perl -e "printf \"$1\"", qw/$2 "${3:-}" "${4:-}" "${5:-}" "${6:-}" "${7:-}" "${8:-}" "${9:-}"/; }
+## function perl-printf () { perl -e "printf \"${1:-}\"", qw/${2:-} "${3:-}" "${4:-}" "${5:-}" "${6:-}" "${7:-}" "${8:-}" "${9:-}"/; }
 ## MISC
-function perl-printf () { perl -e "printf \"$1\", $2;"; }
+function perl-printf () { perl -e "printf \"${1:-}\", ${2:-};"; }
 ##
 ## TODO: get following to work for 'perl-print "how now\nbrown cow\n"'
-## function perl-print () { perl -e "print $1"; -e 'print "\n";'; }
+## function perl-print () { perl -e "print ${1:-}"; -e 'print "\n";'; }
 ## MISC
-function perl-print () { perl -e "printf \"$1\";" -e 'print "\n";'; }
+function perl-print () { perl -e "printf \"${1:-}\";" -e 'print "\n";'; }
 ## MISC
-function perl-print-n () { perl -e "printf \"$1\";"; }
+function perl-print-n () { perl -e "printf \"${1:-}\";"; }
 #
 # quote-tokens(): puts double quote around each token on commnd line
 # note: used to circumvent google search's annoying search term dropping
@@ -3028,7 +3034,7 @@ function trace-cmd() {
         local EVAL_COMMAND
         EVAL_COMMAND=$(is-true "EVAL_COMMAND")
         if [[ ($EVAL_COMMAND != true) && ("" != $(alias "${1:-}" 2> /dev/null)) ]]; then
-            echo "FYI: Using eval to handle alias ($1): see trace-cmd-eval"
+            echo "FYI: Using eval to handle alias (${1:-}): see trace-cmd-eval"
             EVAL_COMMAND=true
         fi
         if $EVAL_COMMAND; then
@@ -3405,7 +3411,7 @@ function ssh-host-login-aws () {
 ## TODO: function run-remote-command-aws () { ssh-host-aws-aux "$@"; }
 # Note: /tmp used in case host not setup with ~/temp
 ## TOM-IDIOSYNCRATIC
-function scp-host-down() { scp -P $SSH_PORT -i "${TPO_SSH_KEY:-}" "$TPO_SSH_USER@$1:$TMP/$2" .; }
+function scp-host-down() { scp -P $SSH_PORT -i "${TPO_SSH_KEY:-}" "$TPO_SSH_USER@${1:-}:$TMP/${2:-}" .; }
 # TODO: rework in terms of id_rsa-tomohara-keypair (as used on others hosts)
 ## TOM-IDIOSYNCRATIC
 ## TODO2: restore xterm prompt
@@ -3529,7 +3535,7 @@ simple-alias-fn ps-sort-cpu 'ps-sort-once -by=cpu'
 # mkdir-and-chdir(dir): create dir and then change into it
 function mkdir-then-chdir {
     local dir="${1:-}"
-    [ "${2:-}" == "" ] || echo "Warning: ignoring '$2' ...";
+    [ "${2:-}" == "" ] || echo "Warning: ignoring '${2:-}' ...";
     mkdir "$dir"
     ## OLD: cd "$dir"
     cd "$dir" || unexpected-error
@@ -3753,7 +3759,7 @@ function python-lint-full() {
     ## TODO3:
     ## local pylint_out="$TMP/_pylint-$$.out"
     ## PYTHONPATH="$root:$PYTHONPATH" $NICE pylint "$@" >| "$pylint_out"
-    ## perl -00 -ne 'while (/(\n\S+:\s*\d+[^\n]+)\n( +)/) { s/(\n\S+:\s*\d+[^\n]+)\n( +)/$1\r$2/mg; } print("$_");' "$pylint_out" 2>&1 | $PAGER;
+    ## perl -00 -ne 'while (/(\n\S+:\s*\d+[^\n]+)\n( +)/) { s/(\n\S+:\s*\d+[^\n]+)\n( +)/\1\r${2:-}/mg; } print("$_");' "$pylint_out" 2>&1 | $PAGER;
     ## funciton check-python-lint-status { ... if [[ $pylint_result =~ [0-9]:[0-9] ]] ...};
     ## check-python-lint-status "$pylint_out"
     ## TODO1: explain and fix the above while loop (e.g., line-continuation support)!
@@ -3840,7 +3846,7 @@ function python-module-version-full { local module="${1:-}"; alias-python -c "im
 # TODO: check-error if no value returned
 function python-module-version { python-module-version-full "$@" 2> /dev/null; }
 function python-module-version-alt {
-    python -c "from mezcla.system import get_module_version; print(get_module_version('$1'));"
+    python -c "from mezcla.system import get_module_version; print(get_module_version('${1:-}'));"
 }
 function python-package-members() { local package="${1:-}"; alias-python -c "import $package; print(dir($package));"; }
 #
@@ -3963,7 +3969,7 @@ function randomize-datafile() {
     else
         if [ "$num_lines" = "" ]; then num_lines=$(wc -l < "$file"); fi
         head -1 "$file"
-        # note: ignores SC2119 [Use ... "$@" if function's $1 should mean script'1 $1]
+        # note: ignores SC2119 [Use ... "$@" if function's ${1:-} should mean script'1 ${1:-}]
         # shellcheck disable=SC2119
         tail --lines=+2 "$file" | randomize-lines-stdin | head -"$num_lines"
     fi
@@ -4145,7 +4151,7 @@ function shell-check {                  ## TOM-IDIOSYNCRATIC
     # - SC2004: $/${} is unnecessary on arithmetic variables
     # - SC2009: Consider using pgrep instead of grepping ps output.
     # - SC2012: Use find instead of ls to better handle non-alphanumeric filenames
-    # - SC2119 [Use ... "$@" if function's $1 should mean script'1 $1]
+    # - SC2119 [Use ... "$@" if function's ${1:-} should mean script'1 ${1:-}]
     # - SC2120: [function] references arguments, but none are ever passed.
     # - SC2129: Consider using { cmd1; cmd2; } >> file instead of individual redirects
     # - SC2164: Use 'cd ... || exit' or 'cd ... || return' in case cd fails.
@@ -4164,7 +4170,7 @@ function shell-check {                  ## TOM-IDIOSYNCRATIC
     verbose=$(is-true "VERBOSE")
     $verbose && echo "Exclusions: $exclude"
     # shellcheck disable=SC2086
-    shell-check-full $exclude_args "$@" | perl -0777 -pe 's/\n\s+(Did you mean:)/\n$1/g;';
+    shell-check-full $exclude_args "$@" | perl -0777 -pe 's/\n\s+(Did you mean:)/\n\1/g;';
 }
 
 #-------------------------------------------------------------------------------
@@ -4202,16 +4208,16 @@ alias sleepy='sleepyhead'
 #
 # min(x, y): return smaller of X and Y
 function min {
-    local a=$1 b=$2;
+    local a=${1:-} b=${2:-};
     local result;
     result=$(( a <= b ? a : b ));
     echo $result;
 }
-## TODO3 (drop local vars): ex: function min { echo $(( $1 <= $2 ? $1 : $2 )); }
+## TODO3 (drop local vars): ex: function min { echo $(( ${1:-} <= ${2:-} ? ${1:-} : ${2:-} )); }
 #
 # max(x, y): return larger of X and Y
 function max {
-    local a=$1 b=$2;
+    local a=${1:-} b=${2:-};
     local result;
     result=$(( a >= b ? a : b ));
     echo $result;
