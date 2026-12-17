@@ -40,6 +40,7 @@ procps                                  #  /proc utilities (ps, free, pgrep, etc
 python3-pip                             #  Python 3 package installer
 python3                                 #  Python 3 interpreter
 python-is-python3                       #  Symlinks /usr/bin/python to python3
+rsync                                   #  (remote) file synchronization
 ## OLD: rcs                             #  Revision Control System
 tar                                     #  Tape Archiver for file archiving
 tcsh                                    #  TENEX C Shell, enhanced version of Berkeley C shell
