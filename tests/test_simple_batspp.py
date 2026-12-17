@@ -208,7 +208,8 @@ class TestIt(TestWrapper):
         debug.trace(4, f"TestIt.test_bats_eval_dir_setup(); self={self}")
         self.monkeypatch.setattr(THE_MODULE, "BASH_EVAL", False)
         self.monkeypatch.setattr(THE_MODULE, "COPY_DIR", True)
-        self.monkeypatch.setattr(THE_MODULE, "STRICT_EVAL", False)
+        # note: STRICT_BASH_EVAL controls errexit
+        self.monkeypatch.setattr(THE_MODULE, "STRICT_BASH_EVAL", False)
         # 1. GLOBAL_TEST_DIR=True: global copy guarded against re-sourcing in same dir
         self.monkeypatch.setattr(THE_MODULE, "GLOBAL_TEST_DIR", True)
         test_obj = THE_MODULE.CommandTests()
