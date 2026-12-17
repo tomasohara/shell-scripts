@@ -15,6 +15,8 @@
 # BatsPP quirks (circa Dec 2023):
 # - global setup should not have output, so redirect to /dev/null
 # - commands and comments cannot be mixed in a cell (i.e., only comments first and then commands).
+#
+## UPDATE 2026-12-17: makes sure env var refs have defaults
 
 ## TODO2: put common setup in helper script
 ## ex: source git-aliases-tests-common.sh
@@ -25,6 +27,7 @@
 # to throw off the bash kernel (e.g., leading to halt during run-all-cells)
 $ TMP=${TMP:-/tmp}
 $ TEST_REPO_USER=${TEST_REPO_USER:-scrappycito}
+$ USE_SSH_AUTH="${USE_SSH_AUTH:-}"
 $ TMPA=$TMP/temp-git-test-3
 $ rename-with-file-date "$TMPA" > /dev/null 2>&1
 $ true
@@ -137,7 +140,8 @@ $ previous_changes=$( git status -s | wc -l )
 
 # set env variables and run git-next-checkin
 $ export GIT_MESSAGE="checkin"
-$ previous=$GIT_NO_CONFIRM
+## OLD: previous=$GIT_NO_CONFIRM
+$ previous="${GIT_NO_CONFIRM:-}"
 $ export GIT_NO_CONFIRM="1"
 # git-next-checkin temp-hello.txt
 $ git-next-checkin temp-hello.txt 2>&1 | command egrep 'hello|issuing' | encode-text

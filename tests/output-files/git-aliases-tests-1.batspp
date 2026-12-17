@@ -26,6 +26,8 @@
 # BatsPP quirks (circa Dec 2023):
 # - global setup should not have output, so redirect to /dev/null
 # - commands and comments cannot be mixed in a cell (i.e., only comments first and then commands).
+#
+## UPDATE 2026-12-17: makes sure env var refs have defaults
 
 # Note:
 # - All temp files use "temp-" prefix.
@@ -39,6 +41,7 @@
 #
 $ TMP=${TMP:-/tmp}
 $ TEST_REPO_USER=${TEST_REPO_USER:-scrappycito}
+$ USE_SSH_AUTH="${USE_SSH_AUTH:-}"
 $ stderr_log="$TMP/temp-git-stderr-$$.log"
 $ touch "$stderr_log"
 $ TMPA=$TMP/temp-git-test-1-A
@@ -179,7 +182,8 @@ $ git status >> "$stderr_log" 2>&1
 
 # Note: Bypasses confirmation in git-aliases.bash
 $ export GIT_MESSAGE="hello"
-$ previous=$GIT_NO_CONFIRM
+## OLD: previous=$GIT_NO_CONFIRM
+$ previous="${GIT_NO_CONFIRM:-}"
 $ export GIT_NO_CONFIRM="1"
 ## OLD: git-commit-and-push temp-push.txt 2>&1 | encode-text
 ## NOTE: limits the output to make less brittle (e.g., ignorable warnings)

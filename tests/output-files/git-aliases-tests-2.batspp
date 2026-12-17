@@ -15,6 +15,8 @@
 # BatsPP quirks (circa Dec 2023):
 # - global setup should not have output, so redirect to /dev/null
 # - commands and comments cannot be mixed in a cell (i.e., only comments first and then commands).
+#
+## UPDATE 2026-12-17: makes sure env var refs have defaults
 
 # Global Setup
 # Creating temp local repos to test on
@@ -22,6 +24,7 @@
 # to throw off the bash kernel (e.g., leading to halt during run-all-cells)
 $ TMP=${TMP:-/tmp}
 $ TEST_REPO_USER=${TEST_REPO_USER:-scrappycito}
+$ USE_SSH_AUTH="${USE_SSH_AUTH:-}"
 $ TMPA="$TMP/temp-git-test-2"
 $ rename-with-file-date "$TMPA" > /dev/null 2>&1
 $ true
@@ -67,7 +70,8 @@ $ [ ! -f "temp-new-hello.txt" ]; echo $?;
 0
 
 $ export GIT_MESSAGE="renamed hello.txt"
-$ previous=$GIT_NO_CONFIRM
+## OLD: previous=$GIT_NO_CONFIRM
+$ previous="${GIT_NO_CONFIRM:-}"
 $ export GIT_NO_CONFIRM="1"
 $ contents="$(cat temp-hello.txt)"
 $ git-rename-file temp-hello.txt temp-new-hello.txt 2>&1 | egrep 'hello|issuing' | encode-text
