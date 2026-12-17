@@ -136,7 +136,13 @@ STRICT_EVAL = system.getenv_bool(
 BATS_EVAL = system.getenv_bool(
     "BATS_EVAL", False,
     description="Evaluate tests via bats rather than bash")
-BASH_EVAL = (not BATS_EVAL)
+## OLD:
+## BASH_EVAL = (not BATS_EVAL)
+BASH_EVAL = system.getenv_bool(
+    "BASH_EVAL", (not BATS_EVAL),
+    description="Evaluate tests via bash rather than bats")
+debug.assertion(debug.xor(BATS_EVAL, BASH_EVAL))
+##
 OMIT_SHORT_OPTIONS = system.getenv_bool(
     # NOTE: Disabling short options so that usage is more informative.
     # ex: "usage: batspp_report.py [-h] [-o] [-n] [-k] ..."
