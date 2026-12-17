@@ -547,15 +547,18 @@ class Batspp(Main):
         # TODO2: apply this at the function level  (e.g., toggle on and off for each).
         if STRICT_BASH_EVAL:
             self.bats_content += ("# Enable strict evaluation\n" +
-                                  "set -euo pipefail\n\n")
+                                  ## OLD: "set -euo pipefail\n\n"     # errexit, nounset, pipefail
+                                  "set  +e -u -E +o pipefail\n\n"
+                                  )
             if debug.debugging(TL.VERBOSE):
                 self.bats_content += (
                     my_re.sub("^ +", "",
                               """
-                              # Show failing source lines
+                              # Show failing source lines when status code above 1 (n.b., excludes regular tests)
                               # note: Enables trap inheritance by functions.
-                              trap 'echo "ERROR status=$? at ${BASH_SOURCE:-$0}:${LINENO} (${FUNCNAME[0]:-main}): $BASH_COMMAND" >&2' ERR
-                              set -o errtrace
+                              alias trace-error-line='echo "ERROR status=$? at ${BASH_SOURCE:-$0}:${LINENO} (${FUNCNAME[0]:-main}): $BASH_COMMAND"'
+                              trap 'rc=$?; [ "$rc" -ge 2 ] && trace-error-line >&2' ERR
+                              set -o errtrace     # same as -E
 
                               """, flags=re.MULTILINE))
         
