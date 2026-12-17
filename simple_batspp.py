@@ -253,8 +253,9 @@ OLD_ACTUAL_EVAL = system.getenv_bool("OLD_ACTUAL_EVAL", False,
 # Flags
 USE_INDENT_PATTERN = system.getenv_bool("USE_INDENT_PATTERN", False,
                                         "Use old regex for indentation")
-STRICT_EVAL = system.getenv_bool(
-    "STRICT_EVAL", False,
+## NOTE: STRICT_EVAL used in batspp_report.py to control normalization
+STRICT_BASH_EVAL = system.getenv_bool(
+    "STRICT_BASH_EVAL", False,
     "Evaluate scripts with Bash strict mode via `set -euo pipefail`")
 EVAL_TIMEOUT = system.getenv_number(
     "EVAL_TIMEOUT", -1,
@@ -544,7 +545,7 @@ class Batspp(Main):
 
         # Enable optional strict mode
         # TODO2: apply this at the function level  (e.g., toggle on and off for each).
-        if STRICT_EVAL:
+        if STRICT_BASH_EVAL:
             self.bats_content += ("# Enable strict evaluation\n" +
                                   "set -euo pipefail\n\n")
             if debug.debugging(TL.VERBOSE):
@@ -594,7 +595,7 @@ class Batspp(Main):
                 self.bats_content += f'source {gh.real_path(self.testfile)} || true\n'
                 num_sourced += 1
 
-            # TODO3: put above test file, so settings like STRICT_EVAL's pipefail applied to definitions
+            # TODO3: put above test file, so settings like STRICT_BASH_EVAL's pipefail applied to definitions
             if self.source:
                 self.bats_content += f'source {gh.real_path(self.source)} || true\n'
                 num_sourced += 1
@@ -684,10 +685,13 @@ class Batspp(Main):
                 '    local id="$1"\n' +
                 ('    echo Running test "$id"\n' if BASH_TRACE else '') +
                 ## OLD: '    let n++ || true\n' +
-                '    n+=1\n' +
+                ## BAD: '    n+=1\n' +
+                ## NOTE: uses pre-increment so result is non-zero (to avoid early errexit)
+                '    (( ++n ))\n' +
                 '    result="ok"\n' +
                 ## OLD: '    eval "$id"; if [ $? -ne 0 ]; then let bad++ || true; result="not ok"; fi\n' +
-                '    eval "$id"; if [ $? -ne 0 ]; then bad+=1; result="not ok"; fi\n' +
+                ## BAD: '    eval "$id"; if [ $? -ne 0 ]; then bad+=1; result="not ok"; fi\n' +
+                '    eval "$id"; if [ $? -ne 0 ]; then (( ++bad )); result="not ok"; fi\n' +
                 '    echo "$result $n $id"\n' +
                 ('    if [ "$test_output_ignored" = "1" ]; then echo test ignored; fi\n' if IGNORE_SETUP_OUTPUT else '') +
                 '    }\n'
@@ -781,10 +785,12 @@ class CustomTestsToBats:
         """Preprocess output FIELD"""
         in_field = field
         field = self._preprocess_field(field)
-        
-        # Strip whitespaces
-        # TODO: make this optional for expected output field
-        field = field.strip()
+
+        ## OLD:
+        ## NOTE: Handled by normalize-whitespace in Bash test support
+        ## # Strip whitespaces
+        ## # TODO: make this optional for expected output field
+        ## field = field.strip()
 
         # Remove comments (n.b., needs to be done after comment indicators checked
         if STRIP_COMMENTS:
@@ -953,13 +959,13 @@ class CustomTestsToBats:
         ## has_continuation_comment = re.search(r"#\s*Continuation", entire, re.IGNORECASE)
         ## use_setup_function = (has_setup_comment or has_continuation_comment)
         setup_call = ""
-        strict_suffix = ("" if STRICT_EVAL else " || true")
+        strict_suffix = ("" if STRICT_BASH_EVAL else " || true")
         if use_setup_function:
             debug.trace(T6, f"Using separate setup function {self._setup_funct}")
             if not self._setup_funct:
                 system.print_error(f"Error: No setup function defined for test {unspaced_title}")
             else:
-                ## NOTE: Suppress errexit in setup function under bats when STRICT_EVAL is disabled
+                ## NOTE: Suppress errexit in setup function under bats when STRICT_BASH_EVAL is disabled
                 ## BAD: setup_call = ("\t" + self._setup_funct + ";\n")
                 setup_call = f"\t{self._setup_funct}{strict_suffix};\n"
         else:
@@ -1171,7 +1177,8 @@ class CustomTestsToBats:
             helper_code = (rf"""# Helper functions
                 function normalize-whitespace {{ 
                    {tab}local text
-                   {tab}text=$(echo "$*" | perl -pe "s/^\s+//;  s/[ \t]+/ /g;  s/[ \t] *$//;"); 
+                   ## OLD: {tab}text=$(echo "$*" | perl -pe "s/^\s+//;  s/[ \t]+/ /g;  s/[ \t] *$//;"); 
+                   {tab}text=$(echo "$*" | perl -pe "s/^[ \t]+//;  s/[ \t]+/ /g;  s/[ \t]+$//;"); 
                    {tab}echo "$text";
                 }}
                 """)
@@ -1211,7 +1218,8 @@ class CustomTestsToBats:
                 f'test_folder="{test_folder}"\n' +
                 f'mkdir --parents "$test_folder"\n' +
                 f'if [ "$(realpath .)" != "$(realpath "$test_folder")" ]; then\n' +
-                (f'\tcommand cp -Rp ./. "$test_folder"\n' if COPY_DIR else "") +
+                ## OLD: (f'\tcommand cp -Rp ./. "$test_folder"\n' if COPY_DIR else "") +
+                (f'\tcommand rsync  --archive --exclude=".*" --exclude="log-files" ./. "$test_folder"\n' if COPY_DIR else "") +
                 (f'\tcommand chmod -R ugo+w "$test_folder"\n' if COPY_DIR else "") +
                 # note: warning added for sake of shellcheck
                 f'\tcommand cd "$test_folder" || echo Warning: Unable to "cd $test_folder"\n' +
@@ -1263,10 +1271,10 @@ class CustomTestsToBats:
                                 "Global setup should not have expected output")
                 global_setup = my_re.sub(r'^\s*\$\s*', '', entire_code, flags=re.MULTILINE)
                 debug.trace_expr(T6, global_setup)
-                ## NOTE: Disable errexit around global setup under bats (when not STRICT_EVAL)
+                ## NOTE: Disable errexit around global setup under bats (when not STRICT_BASH_EVAL)
                 ## so non-zero setup commands (e.g., rename-with-file-date on missing dir) don't abort setup_file.
                 ## BAD: bats_tests += global_setup + "\n"
-                if (not BASH_EVAL) and (not STRICT_EVAL):
+                if (not BASH_EVAL) and (not STRICT_BASH_EVAL):
                     bats_tests += f"set +o errexit\n{global_setup}\nset -o errexit\n\n"
                 else:
                     bats_tests += global_setup + "\n"
