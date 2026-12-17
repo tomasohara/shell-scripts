@@ -76,10 +76,13 @@
 #   PAGER                        less (or more)
 #
 # - maldito shellcheck:
+#   SC1090 [ShellCheck can't follow non-constant source]
 #   SC2002 [Useless cat. Consider 'cmd < file | ..' or 'cmd file | ..' instead]
 #   SC2016 [Expressions don't expand in single, use double]
 #   SC2028 [Echo may not expand escape sequences. Use printf.]
 #   SC2086 [Double quote to prevent globbing and word splitting]
+# - most are addressed individually, excepting:
+#   shellcheck disable=SC1090
 #
 # - By the way, "maldito" is Spanish for "damn", which is a mild expletive in English.
 #................................................................................
@@ -151,6 +154,7 @@
 # TODO3:
 # - Fix issues noted under docs/claude-git-alias-quirks-nov2026.txt.
 #
+## UPDATE 2026-12-17: makes env var references strict
 ## UPDATE 2026-10-25: adds dynamic env. lookup for GIT_DRY and GIT_NO_CONFIRM.
 ## UPDATE 09 Aug 26: tags long-standing issues: see "quirk/bug"
 
@@ -159,14 +163,15 @@
 #................................................................................
 # Constants
 
-egrep="grep --extended-regexp"
+## OLD: egrep="grep --extended-regexp"
+function egrep-wrapper { grep --extended-regexp "$@"; }
 PERL="perl -Ssw"     # S: find in path; s: enable switches; w: show warnings
 
 # Functions for dynamic GIT-related env lookup
 # note: needed because git-aliases.bash gets sourced
 # TODO2: use different naming convention to avoid confusion
 function GIT_DRY { echo "${GIT_DRY:-0}"; }
-function GIT_NO_CONFIRM { echo "${GIT_NO_CONFIRM:-$GIT_DRY}"; }
+function GIT_NO_CONFIRM { echo "${GIT_NO_CONFIRM:-${GIT_DRY:-}}"; }
 
 #................................................................................
 # Aliases
@@ -260,12 +265,19 @@ function alias-function {
 
 # indent-text([filename]): indent text in input by 4 spaces
 # echo "some text" | indent-text => "    some text"
+# note: ignores SC2120 [[function] references arguments, but none are ever passed]
+# shellcheck disable=SC2120
 function indent-text {
     perl -pe "s/^/    /;" "$@";
 }
 
+function unexpected-error {
+    : "Helper for unexpected error condition in function"
+    echo "Unexpected error in ${FUNCNAME[1]}";
+}
+
 # HACK: wrapper around check_errors.perl w/ new QUIET option
-function get-log-errors () { (QUIET=1 DEBUG_LEVEL=1 $PERL check_errors.perl -context=5 "$@") 2>&1; }
+function get-log-errors () { (QUIET=1 DEBUG_LEVEL=1 ${PERL:-} check_errors.perl -context=5 "$@") 2>&1; }
 
 #................................................................................
 
@@ -279,11 +291,11 @@ function get-temp-log-name {
     ## NOTE: global so that default stored in environment
     declare -g GIT_LOG_DIR
     GIT_LOG_DIR="${GIT_LOG_DIR:-./log-files}"
-    mkdir --parents "$GIT_LOG_DIR"
+    mkdir --parents "${GIT_LOG_DIR:-}"
     now_mmddyyhhmm=$(date '+%d%b%y-%H%M' | downcase-stdin-alias);
     # TODO: use integral suffix (not hex)
     local log_file
-    log_file=$(mktemp "$GIT_LOG_DIR/_git-$label-${now_mmddyyhhmm}-XXX.log")
+    log_file=$(mktemp "${GIT_LOG_DIR:-}/_git-$label-${now_mmddyyhhmm}-XXX.log")
     # note: renames existing temp file (MacOs quirk/bug)
     if [ -s "${log_file}" ]; then
         echo-plus "FYI: applying get-temp-log-name workaround"
@@ -329,16 +341,18 @@ function git-is-repo-accessible {
 # - Requires GIT_FORCE of 1 if there are changed files (to avoid inadvertant conflict).
 # - TODO2: decompose this monster of a function!
 # - Warning (quirk/bug): This can produce conflicts in repos not changed, so backup beforehand (see git-alias-usage).
+# note: ignores SC2120 [[function] references arguments, but none are ever passed]
+# shellcheck disable=SC2120
 function git-update-plus {
-    if [ "$UNSAFE_GIT_CREDENTIALS" = "1" ]; then
+    if [ "${UNSAFE_GIT_CREDENTIALS:-}" = "1" ]; then
        set-global-credentials
-       echo-plus "GIT_USER: $GIT_USER;  GIT_TOKEN: $GIT_TOKEN"
+       echo-plus "GIT_USER: ${GIT_USER:-};  GIT_TOKEN: ${GIT_TOKEN:-}"
     fi
     #
     local log
     log=$(realpath "$(get-temp-log-name 'update')")
-    ## UPDATE 03 Jul 2026: moves stash zip to $TMP
-    local stash_zipfile="$TMP/_git-stash.$$.zip"
+    ## UPDATE 03 Jul 2026: moves stash zip to ${TMP:-}
+    local stash_zipfile="${TMP:-}/_git-stash.$$.zip"
 
     # Optionally preserve timestamps for changed files
     # NOTES:
@@ -362,10 +376,11 @@ function git-update-plus {
             # Make sure root active for relative path names in zip file
             local root_dir
             root_dir="$(git-root-alias)"
-            if [ "$PWD" != "$root_dir" ]; then
+            if [ "${PWD:-}" != "$root_dir" ]; then
                 echo-plus "Temporarily changing working directory to root: $root_dir"
-                restore_dir="$PWD"
-                cd "$(git-root-alias)"
+                restore_dir="${PWD:-}"
+                ## OLD: cd "$(git-root-alias)"
+                cd "$(git-root-alias)" || unexpected-error
             fi
 
             # Create zip (-v for verbose & -y for symlinks)
@@ -405,7 +420,8 @@ function git-update-plus {
             # Restore working directory
             if [ "$restore_dir" != "" ]; then
                 echo-plus "Restoring working directory: $restore_dir"
-                cd "$restore_dir"
+                ## OLD: cd "$restore_dir"
+                cd "$restore_dir" || unexpected-error
             fi
         else
             echo-plus "Not unzipping changes (because PRESERVE_GIT_STASH not 1)"
@@ -472,7 +488,7 @@ function set-global-credentials {
     else
         echo-plus "Warning: use deprecated credentials file sourcing"
         for dir in . ~; do
-            if [[ ($GIT_USER = "") && (-e "$dir/$credentials_file") ]]; then
+            if [[ (${GIT_USER:-} = "") && (-e "$dir/$credentials_file") ]]; then
                 echo-plus "Sourcing credentials ($dir/$credentials_file)"
                 source "$dir/$credentials_file"
                 break
@@ -500,9 +516,9 @@ function git-add-commit-push {
         return 1
     fi
     #
-    if [ "$UNSAFE_GIT_CREDENTIALS" = "1" ]; then
+    if [ "${UNSAFE_GIT_CREDENTIALS:-}" = "1" ]; then
        set-global-credentials
-       echo-plus "GIT_USER: $GIT_USER;  GIT_TOKEN: $GIT_TOKEN"
+       echo-plus "GIT_USER: ${GIT_USER:-};  GIT_TOKEN: ${GIT_TOKEN:-}"
     fi
     #
     local dir
@@ -527,10 +543,10 @@ function git-add-commit-push {
     else    
         git-pause-for-enter 'FYI: About to push, so review commit log above.'
         echo-plus "issuing: git push --verbose"
-        if [ "$UNSAFE_GIT_CREDENTIALS" = "1" ]; then
+        if [ "${UNSAFE_GIT_CREDENTIALS:-}" = "1" ]; then
            git push --verbose <<EOF >> "$log" 2>&1
-$GIT_USER
-$GIT_TOKEN
+${GIT_USER:-}
+${GIT_TOKEN:-}
 EOF
         else
            git push --verbose >> "$log" 2>&1
@@ -606,9 +622,9 @@ function git-add-plus {
     local log;
     log=$(get-temp-log-name "add");
     local options=""
-    if [ "$GIT_FORCE" = "1" ]; then options="--force"; fi
+    if [ "${GIT_FORCE:-}" = "1" ]; then options="--force"; fi
     ## TODO2: fix; TODO3: apply ignore-error option to other operations
-    if [ "$GIT_IGNORE" = "1" ]; then options="--ignore-errors"; fi
+    if [ "${GIT_IGNORE:-}" = "1" ]; then options="--ignore-errors"; fi
     git add $options "$@" >> "$log" 2>&1;
 
     # Sanity check
@@ -769,7 +785,7 @@ function git-diff-plus {
         fi
     done
 
-    local OLDIFS="$IFS"                 # save inter-field separator
+    local OLDIFS="${IFS:-}"                 # save inter-field separator
     IFS=$'\n'
     echo-plus "" >| "$log"
     for f in $(git-diff-list "$@"); do
@@ -778,7 +794,7 @@ function git-diff-plus {
         ## f_escape="$(echo "$f" | perl -pe 's/@/\\@/g;')"
         git diff "${git_args[@]}" -- "$f" | escape-at-sign | perl -pe 'while(s@^(diff|\-\-\-|\+\+\+)(.*) ([ab])/@$1$2 $3: @g) {}' | unescape-at-sign >> "$log" 2>&1
     done
-    IFS="$OLDIFS"                       # restore inter-field separator
+    IFS="${OLDIFS:-}"                       # restore inter-field separator
     #
     less -p '^diff' "$log";
     ## TODO: less --quit-if-one-screen --pattern='^diff' "$log";
@@ -821,7 +837,7 @@ function git-diff-list-template {
     declare -g diff_list_file
     # TODO: use unique tempfile (e.g., mktemp)
     ## TODO2: diff_list_file=$(get-temp-log-name "diff")
-    echo "diff_list_file=\$TMP/_git-diff.\$\$.list"
+    echo "diff_list_file=\${TMP:-}/_git-diff.\$\$.list"
     # ex: "diff --git a/tomohara-aliases.bash b/tomohara-aliases.bash" => "tomohara-aliases.bash:
     # TODO: ex: "diff --cc mezcla/data_utils.py" => "mezcla/data_utils.py"
     ## TODO3: rework to avoid shellcheck warning [SC2028 (info): echo may not expand escape sequences. Use printf.]
@@ -835,7 +851,7 @@ function git-diff-list-template {
 function git-diff-list {
     declare -g diff_list_file
     ## TODO2: local diff_list_script=$(get-temp-log-name "diff")
-    local diff_list_script="$TMP/_git-diff-list.$$.bash"
+    local diff_list_script="${TMP:-}/_git-diff-list.$$.bash"
     git-diff-list-template "$@" >| "$diff_list_script"
     source "$diff_list_script"
 
@@ -887,8 +903,8 @@ function git-checkin-all-template {
 # invoke-next-single-checkin: outputs and runs the next single-checking template
 function invoke-next-single-checkin {
     # TODO: use unique tempfile (e.g., mktemp)
-    git-checkin-single-template >| "$TMP/_git-template.$$e.sh"
-    source "$TMP/_template.$$.sh"
+    git-checkin-single-template >| "${TMP:-}/_git-template.$$e.sh"
+    source "${TMP:-}/_template.$$.sh"
 }
 #
 # alt-invoke-next-single-checkin([filename]) alternative version that uses readline
@@ -919,7 +935,8 @@ function alt-invoke-next-single-checkin {
     # TODO: position cursor at start of ... (instead of pause)
     local is_text
     ## TODO: fix problem identifying scripts with UTF-8 as text (e.g., common.perl reported as data by file command)
-    is_text=$(file "$mod_file" | $egrep -i ':.*(text|JSON|UTF-8)')
+    ## OLD: is_text=$(file "$mod_file" | $egrep -i ':.*(text|JSON|UTF-8)')
+    is_text=$(file "$mod_file" | egrep-wrapper -i ':.*(text|JSON|UTF-8)')
     ## HACK: add special case exceptions
     if [ "$is_text" = "" ]; then
         case "$mod_file" in *.css | *.csv | *.html | *.ipynb | *.java | *.js | *.perl | *.py | *.[a-z]*sh | *.text| *.txt) is_text="1"; echo "Special case hack for brain-dead file command (known program extension in $mod_file)" ;; esac
@@ -930,7 +947,8 @@ function alt-invoke-next-single-checkin {
         else
             # Show brief excerpt of diff excluding meta-data
             echo "$mod_file diff excerpt:"
-            git diff -- "$mod_file" | egrep -v '\-\-\-|\+\+\+' | grep -1 '^[-+]' | indent-text | head
+            ## OLD: git diff -- "$mod_file" | egrep -v '\-\-\-|\+\+\+' | grep -1 '^[-+]' | indent-text | head
+            git diff -- "$mod_file" | egrep-wrapper -v '\-\-\-|\+\+\+' | grep -1 '^[-+]' | indent-text | head
 
             # note: pauses a little so that user can update cursor before focus shifts
             # TODO: see how to keep focus on terminal window for git update
@@ -944,11 +962,11 @@ function alt-invoke-next-single-checkin {
         git diff --numstat -- "$mod_file" | head
         true
     fi
-    # note: Uses single quote to avoid interpolating variable references (e.g., $- or $TRACE)'.
+    # note: Uses single quote to avoid interpolating variable references (e.g., $- or ${TRACE:-})'.
     local prompt="GIT_MESSAGE='...' git-update-commit-push \"$mod_file\""
     local command
     echo-plus "TODO: modify the GIT_MESSAGE (escaping $'s, etc.) and verify read OK in commit confirmation."
-    local OLD_GIT_MESSAGE=$GIT_MESSAGE
+    local OLD_GIT_MESSAGE=${GIT_MESSAGE:-}
     # note: options: -e use readline; -i initialize readline buffer; -r backslash is not an escape
     if [ "$(GIT_NO_CONFIRM)" = "1" ]; then 
         echo-plus "GIT_NO_CONFIRM set to 1, so skipping git-update-commit-push confirmation"
@@ -965,7 +983,7 @@ function alt-invoke-next-single-checkin {
     eval "$command"
 
     # Restore message
-    export GIT_MESSAGE="$OLD_GIT_MESSAGE"
+    export GIT_MESSAGE="${OLD_GIT_MESSAGE:-}"
 
     # Start next checkin or show if no more updates to do
     if [ "${GIT_AUTO_NEXT:-1}" == "1" ]; then
@@ -983,13 +1001,14 @@ function git-root-alias {
     local root
     root=$(git rev-parse --show-toplevel)
     # Under Windows, convert c:/xyz => /c/xyz, etc.
-    if [[ $OS =~ Windows.* ]]; then
+    if [[ ${OS:-} =~ Windows.* ]]; then
         ## OLD" root=$(echo "$root" | perl -pe 's@([a-z]):@/\1@i;')
         root=$(echo -n "$root" | escape-at-sign | perl -pe 's@([a-z]):@/$1@i;' | unescape-at-sign)
     fi
     echo-plus "$root"
 }
-alias git-cd-root-alias='cd $(git-root-alias)'
+## OLD: alias git-cd-root-alias='cd $(git-root-alias)'
+function git-cd-root-alias { cd "$(git-root-alias)" || unexpected-error; }
 alias git-invoke-next-single-checkin=invoke-next-single-checkin
 ## BAD:
 ## # NOTE: squashes maldito shellcheck warning (i.e., SC2139: This expands when defined)
@@ -1031,7 +1050,7 @@ function git-checkout-branch {
         echo-plus "note: available branches:"
         # TODO: get maldito git to cooperate better (e.g., plain text option)!
         # shellcheck disable=SC2016
-        PAGER="" git branch --all | $PERL extract_matches.perl -replacement='    $1' 'remotes/origin/(\S+)$'
+        PAGER="" git branch --all | ${PERL:-} extract_matches.perl -replacement='    $1' 'remotes/origin/(\S+)$'
         return
     fi
     local branch_ref
@@ -1059,7 +1078,7 @@ alias-function git-branch-checkout  git-checkout-branch
 # git-branch-alias(): return current branch for repo
 function git-current-branch {
     local git_branch
-    git_branch="$(git status | $PERL extract_matches.perl "On branch (\S+)")"
+    git_branch="$(git status | ${PERL:-} extract_matches.perl "On branch (\S+)")"
     echo-plus "$git_branch"
 }
 alias git-branch-alias='git-current-branch'
@@ -1067,10 +1086,11 @@ alias git-branch-alias='git-current-branch'
 # git-conflicts-alias(): show conflicts in the local git repo
 function git-conflicts-alias {
     ## TODO3: get ls-tree to show output relative to current subdirectory
-    local restore_dir="$PWD"
+    local restore_dir="${PWD:-}"
     git-cd-root-alias
     git ls-tree -r --full-tree --name-only HEAD | xargs -I '{}' grep --with-filename --directories=skip '^<<<<<<<' {};
-    cd "$restore_dir"
+    ## OLD: cd "$restore_dir"
+    cd "$restore_dir" || unexpected-error
 }
 
 # git-toggle-push(): toggle automatic push in git-add-commit-push
@@ -1081,17 +1101,20 @@ function git-toggle-push {
     else
         GIT_SKIP_PUSH=1
     fi
-    echo-plus "GIT_SKIP_PUSH=$GIT_SKIP_PUSH"
+    echo-plus "GIT_SKIP_PUSH=${GIT_SKIP_PUSH:-}"
 }
 
 # git-ls-tree-relative([tree_ish=HEAD]): shows repo files relative to current dir
 # note: relative-listing support via POE Assistant
 function git-ls-tree-relative {
     local tree_ish="${1:-HEAD}"
-    local depth=$(git rev-parse --show-prefix | tr -cd '/' | wc -c);
+    ## OLD: local depth=$(git rev-parse --show-prefix | tr -cd '/' | wc -c);
+    local depth
+    depth=$(git rev-parse --show-prefix | tr -cd '/' | wc -c);
     local up=""
     if [[ $depth -gt 0 ]]; then
-        local up=$(printf '../%.0s' $(seq 1 "$depth"));
+        ## OLD: local up=$(printf '../%.0s' $(seq 1 "$depth"));
+        up=$(printf '../%.0s' $(seq 1 "$depth"));
     fi
     ## DEBUG: trace-vars tree_ish depth up
     git ls-tree -r --full-tree --name-only "$tree_ish" | sed "s#^#$up#";
@@ -1108,7 +1131,9 @@ function git-checkout-from {
         echo-plus "note: Use git-checkout-branch to go from detached-head state back to normal."
         return
     fi
-    local branch=$(git-current-branch)
+    ## OLD: local branch=$(git-current-branch)
+    local branch
+    branch=$(git-current-branch)
     ## TODO2: make sure before-timespec usage OK
     # ex: git checkout $(git rev-list -n 1 --first-parent --before="$timestamp" "$branch")
     ## TODO3:
