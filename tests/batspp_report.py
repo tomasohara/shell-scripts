@@ -45,7 +45,8 @@ from mezcla.main import Main
 from mezcla.my_regex import my_re
 parent_dir = system.real_path("..")
 try:
-    from simple_batspp import FORCE_RUN
+    ## OLD: from simple_batspp import FORCE_RUN
+    from simple_batspp import FORCE_RUN, BASH_EVAL
 except:
     system.print_exception_info("simple_batspp.FORCE_RUN")
     system.exit(f"Error: make sure PYTHONPATH includes parent dir:\n\t{parent_dir}")
@@ -133,15 +134,13 @@ TEST_DIR = system.getenv_value(
 STRICT_EVAL = system.getenv_bool(
     "STRICT_EVAL", False,
     description="Use strict evaluation model, such as without whitespace normalization")
-BATS_EVAL = system.getenv_bool(
-    "BATS_EVAL", False,
-    description="Evaluate tests via bats rather than bash")
+## OLD:
+## BATS_EVAL = system.getenv_bool(
+##     "BATS_EVAL", False,
+##     description="Evaluate tests via bats rather than bash")
 ## OLD:
 ## BASH_EVAL = (not BATS_EVAL)
-BASH_EVAL = system.getenv_bool(
-    "BASH_EVAL", (not BATS_EVAL),
-    description="Evaluate tests via bash rather than bats")
-debug.assertion(debug.xor(BATS_EVAL, BASH_EVAL))
+## TEST: debug.assertion(debug.xor(BATS_EVAL, BASH_EVAL))
 ##
 OMIT_SHORT_OPTIONS = system.getenv_bool(
     # NOTE: Disabling short options so that usage is more informative.
