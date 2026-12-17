@@ -194,7 +194,8 @@ jobs:
           packages: |
             git python3 python3-pip python312-devel gcc-core
             bc binutils curl diffutils file less libxml2 lynx man-db ncurses openssh perl
-            procps-ng tcsh time unzip util-linux wget which zip
+            ## OLD: procps-ng tcsh time unzip util-linux wget which zip
+            procps-ng rsync tcsh time unzip util-linux wget which zip
        
       - name: Debugging Workflow Generated Script
         # note: This is for debugging issues due to CR's in scripts generated from yaml run blocks.
