@@ -101,6 +101,7 @@
 #   set_xterm_title.bash startup-tracing.bash
 # - Supplemental scripts:
 #   anaconda-aliases.bash git-aliases.bash kill_em.bash ps_mine.bash
+## UPDATE 2026-12-18#2: reworks parameter access with substitutions to be strict
 ## UPDATE 2026-12-18: fixes run-app and tweaks egrep aliases
 ## UPDATE 2026-12-17#2: fix for  parameter-reference cleanup
 ## UPDATE 2026-12-17: makes sure most parameter references have defaults
@@ -1168,7 +1169,7 @@ function subdirs () { $LS ${dir_options} "$@" 2>&1 | $GREP ^d | $PAGER; }
 # subdirs-proper(): shows subdirs in column format omitting ones w/ leading dots
 # note: omits cases like ./ and ./.cpan from find and then removes ./ prefix
 # TODO3: have option to include dot-file subdirs like .config
-quiet-unalias subdirs-proper
+## OLD: quiet-unalias subdirs-proper
 function subdirs-proper () { find . -maxdepth 1 -type d | $EGREP -v '^((\.)|(\.\/\..*))$' | sort | perl -pe "s@^\./@@;" | column; }
 # note: -f option overrides -t: Unix sorts alphabetically by default
 # via man ls:
@@ -1401,7 +1402,9 @@ function findgrep-ext () { local dir="${1:-}"; local ext="${2:-}"; shift; shift;
 # also, use of '+' for -exec terminator instead of ';' uses xargs-like expansion.
 function alt-findgrep-ext {
     local dir="${1:-}"
-    local exts=${2//,/|}
+    ## OLD: local exts=${2//,/|}
+    local exts="${2:-}"
+    exts="${exts//,/|}"
     shift 2;
     find . -regextype posix-extended -iregex ".*\.($exts)" -exec $GREP $findgrep_opts -H "$@" {} +
 }
@@ -1571,7 +1574,7 @@ function em-config-here { XDG_CONFIG_HOME="$HOME/.config" HOME="${PWD:-}" em "$@
 # NOTE: tac is GNU reverse program ('reverse' of cat)
 # TODO: document all bash aliases (and functions) for benefit of others (and yourself!)
 # TODO: revert to using tac; why was reverse.perl used instead???
-quiet-unalias view-todo
+## OLD: quiet-unalias view-todo
 # TODO: track down source of following warning
 # maldito shellcheck: [SC2120: ... references arguments, but none are ever passed]
 # shellcheck disable=SC2120
@@ -2933,7 +2936,7 @@ function kdiff-merge() {
     kdiff3 --merge --output "${4:-}" "${1:-}" "${2:-}" "${3:-}"
 }
 #
-quiet-unalias which
+## OLD: quiet-unalias which
 # Disables shellchecks SC2317 [Command appears to be unreachable]
 # TODO3: see why it is complaining
 function which {
