@@ -15,6 +15,7 @@
 #   This requires special support for ignoring CR's (TODO2: rework via 'set -o igncr'):
 #      shell: C:\cygwin\bin\bash.exe --noprofile --norc -o igncr '{0}'
 #
+## UPDATE 2026-12-18: add job-level and run-step timeouts (via Antigravity using Gemini 4 Hydrogen)
 ## UPDATE 2026-12-14: cleanup Windows-specific processing
 ## UPDATE 2026-12-12 3: debugging tests under Windows
 ## UPDATE 2026-12-12 2: merge fixup for tighten-test-credentials branch promotion.
@@ -35,6 +36,8 @@ jobs:
   build-and-test-runner:
     name: Build and Run Tests via Runner
     runs-on: ${{ matrix.os }}
+    # note: Cap overall runner job (including setup/dependency install) at 60 minutes instead of the 6-hour default
+    timeout-minutes: 60
     env:
       # note: optional repo variable for Github user with test repo (default in summary_stats.bash)
       TEST_REPO_USER: ${{ vars.TEST_REPO_USER }}
@@ -251,6 +254,8 @@ jobs:
       - name: Run BatsPP and Python Tests via Runner under Windows
         # note: Uses Cygwin so that mezcla glue_helpers.run calls use bash (not cmd.exe).
         if: runner.os == 'Windows'
+        # note: Stop hung test runs after 15 minutes (excludes Cygwin setup and preserves log upload)
+        timeout-minutes: 15
         # see https://stackoverflow.com/questions/75497452/github-actions-and-windows-using-cygwin-bash-instead-of-git-bash
         # Workaround: GitHub's generated script may use CRLF line endings. Cygwin
         # Bash's igncr option makes it ignore the CR characters while parsing it.
@@ -273,6 +278,8 @@ jobs:
 
       - name: Run BatsPP and Python Tests via Runner under Linux or MacOS
         if: runner.os != 'Windows'
+        # note: Stop hung test runs after 15 minutes (e.g., macOS hangup) while still allowing log upload
+        timeout-minutes: 15
         run: |
           ## TODO: set -o pipefail
           ## BAD: PYTHONPATH="$PWD:$PWD/tests:$PYTHONPATH" ./tests/run_tests.bash 2>&1 | tee _run_tests.log
@@ -303,6 +310,8 @@ jobs:
     ## TEMP: disable use of Docker
     ## TODO3: derive via environment or via github.event flags (see act.yml)
     runs-on: [ubuntu-22.04]
+    # note: Cap overall Docker job (build + tests) at 15 minutes
+    timeout-minutes: 15
 
     ## TEST:
     ## NOTE: following is for docker images on the hub
@@ -319,6 +328,8 @@ jobs:
           docker build --tag shell-scripts-dev -f- . <Dockerfile
 
       - name: Run BatsPP and Python Tests via Docker
+        # note: Stop hung test runs after 15 minutes
+        timeout-minutes: 15
         run: |
           # Note: command format: docker run [OPTIONS] IMAGE [COMMAND] [ARG...];
           # The environment file normally has no entries (i.e., just comments).
