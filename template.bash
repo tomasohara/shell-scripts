@@ -28,11 +28,14 @@ if [[ "${VERBOSE:-0}" == "1" ]]; then
     set -o verbose
 fi
 if [[ "${STRICT:-0}" == "1" ]]; then
-    set -euo pipefail
-    ## DEBUG:
-    # Show failing source lines (n.b., enables trap inheritance by functions).
-    trap 'echo "ERROR status=$? at ${BASH_SOURCE:-$0}:${LINENO} (${FUNCNAME[0]:-main}): $BASH_COMMAND" >&2' ERR
-    set -o errtrace
+    # Note: Aborts if there are undefined variables (-u). This disables errexit (+e) but
+    # traces the error via a trap. This uses -E/errtrace to flag errors in all contexts
+    # (e.g., functions and subshells), except for checked conditionals. In addition,
+    # all pipeline errors get flagged via '-o pipefail', not just those for last command.
+    set +e -u -E -o pipefail
+    #
+    # Shows failing source lines (n.b., requires -E/errtrace for trap inheritance by functions).
+    trap 'echo "ERROR status=$? pipestatus=(${PIPESTATUS[*]:-}) at ${BASH_SOURCE:-$0}:${LINENO} (${FUNCNAME[0]:-main}): $BASH_COMMAND" >&2' ERR
 fi
 
 # Display command-line usage
