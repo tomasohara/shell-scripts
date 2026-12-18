@@ -106,6 +106,7 @@
 ##      perl -pe 's/^\@test "(.*)"/function $1/;' my-test.bats > my-text.bash
 ## - add examples below to help clarify processing
 ##
+## UPDATE 2026-12-18: refines strict-mode error trapping and reworks usage
 ## UPDATE 2026-12-16: strict-eval error handling diagnostics
 ## UPDATE 2026-10-29: Adds optional timeout.
 ## UPDATE 2026-11-15: Fixes global setup and directory copying for bats evaluation (BASH_EVAL=0).
@@ -136,11 +137,11 @@ Simple usage:
 APPLY_WORKAROUNDS=1 {prog} - <<<$'$ : && echo "T"\\nT'
 
 Typical usage:
-echo /tmp/root-id.batspp; <<END
-  $ id root
-  uid=0(root) gid=0(root) groups=0(root)
+cat > /tmp/root-id.batspp <<END
+$ id root
+uid=0(root) gid=0(root) groups=0(root)
 END
-BASH_EVAL=1 GLOBAL_TEST_DIR=1 {prog} /tmp/id.batspp
+BASH_EVAL=1 GLOBAL_TEST_DIR=1 {prog} /tmp/root-id.batspp
 """
 
 
@@ -183,7 +184,7 @@ COPY_DIR = system.getenv_bool("COPY_DIR", False,
 FORCE_RUN = system.getenv_bool("FORCE_RUN", False,
                                "Force execution of the run even if admin-like user, etc.")
 # Options to work around quirks with Batspp
-COMMON_WORKAROUNDS = "BASH_EVAL=1 GLOBAL_TEST_DIR=1 IGNORE_SETUP_OUTPUT=1 MATCH_SENTINELS=1 PARA_BLOCKS=1 TEST_FILE=1"
+COMMON_WORKAROUNDS = "BASH_EVAL=1 GLOBAL_TEST_DIR=1 IGNORE_SETUP_OUTPUT=1 MATCH_SENTINELS=1 NORMALIZE_WHITESPACE=1 PARA_BLOCKS=1 TEST_FILE=1"
 APPLY_WORKAROUNDS = system.getenv_bool(
     "APPLY_WORKAROUNDS", False,
     f"Apply common workarounds: {COMMON_WORKAROUNDS}")
@@ -256,7 +257,7 @@ USE_INDENT_PATTERN = system.getenv_bool("USE_INDENT_PATTERN", False,
 ## NOTE: STRICT_EVAL used in batspp_report.py to control normalization
 STRICT_BASH_EVAL = system.getenv_bool(
     "STRICT_BASH_EVAL", False,
-    "Evaluate scripts with Bash strict mode via `set -euo pipefail`")
+    "Evaluate scripts with Bash strict mode `set +e -uo pipefail`")
 EVAL_TIMEOUT = system.getenv_number(
     "EVAL_TIMEOUT", -1,
     "Timeout in seconds for BatsPP evaluation (n.b., ignored if 0 or less)")
@@ -547,8 +548,8 @@ class Batspp(Main):
         # TODO2: apply this at the function level  (e.g., toggle on and off for each).
         if STRICT_BASH_EVAL:
             self.bats_content += ("# Enable strict evaluation\n" +
-                                  ## OLD: "set -euo pipefail\n\n"     # errexit, nounset, pipefail
-                                  "set  +e -u -E +o pipefail\n\n"
+                                  "#     -errexit, +nounset, +errtrace, +pipefail\n" +
+                                  "set  +e        -u        -E         -o pipefail\n\n"
                                   )
             # Note: Emit diagnostics at TL.USUAL (3) so batspp_report subprocesses (SUB_DEBUG_LEVEL=3) include them.
             # Change facilitated by Antigravity (Gemini 4 Hydrogen).
@@ -559,10 +560,9 @@ class Batspp(Main):
                               """
                               # Show failing source lines when status code above 1 (n.b., excludes regular tests)
                               # note: Enables trap inheritance by functions.
-                              ## BAD: alias trace-error-line='echo "ERROR status=$? at ${BASH_SOURCE:-$0}:${LINENO} (${FUNCNAME[0]:-main}): $BASH_COMMAND"'
-                              alias trace-error-line='echo "ERROR status=$rc at ${BASH_SOURCE:-$0}:${LINENO} (${FUNCNAME[0]:-main}): $BASH_COMMAND"'
+                              alias trace-error-line='echo -e "ERROR status=$rc pipestatus=(${PIPESTATUS[*]:-}) \
+                                  at ${BASH_SOURCE:-$0}:${LINENO} (${FUNCNAME[0]:-main}): $BASH_COMMAND"'
                               trap 'rc=$?; [ "$rc" -ge 2 ] && trace-error-line >&2' ERR
-                              set -o errtrace     # same as -E
 
                               """, flags=re.MULTILINE))
         
