@@ -15,6 +15,7 @@
 #   SC2181: Check exit code directly with e.g. 'if mycmd;', not indirectly with $?.
 #   SC2206: Quote to prevent word splitting/globbing.
 #
+## UPDATE 2026-12-18: makes sure parameter references have defaults
 ## UPDATE 2026-12-16: makes env var references strict
 ## UPDATE 2026-11-24: let v++ cleanup
 
@@ -108,7 +109,7 @@ simple-alias-fn plint 'PAGER=cat python-lint'
 alias-fn plint-torch 'plint "$@" | egrep -v "torch.*(no-member|no-name-in-module)"'
 # plint-tester-testee(filename): run pylint over test file and tested file
 function plint-tester-testee {
-    local script="$1"
+    local script="${1:-}"
     local test_script="tests/test_$script"
     if [[ (! -e "$script") || (! -e "$test_script") ]]; then
         ## TODO: local func="${BASH_SOURCE[0]:-func}"
@@ -157,7 +158,7 @@ function plint-tester-testee-strict {
 }
 # plint-tester-testee-method-strict: likewise for just a method
 function plint-tester-testee-method-strict {
-    local method="$1";
+    local method="${1:-}";
     shift;
     TEST=1 PYTEST_OPTS="--runxfail -k $method ${default_pytest_opts[*]}" plint-tester-testee "$@";
 }
@@ -170,7 +171,7 @@ simple-alias-fn plint-tester-testee-regular 'TEST=1 plint-tester-testee';
 # TODO2: move to git-related section (better yet into git-aliases.bash)
 function clone-repo () {
     local url repo log
-    url="$1"
+    url="${1:-}"
     shift
     ## TODO4: rework args to use last one as repo
     local args
@@ -202,7 +203,7 @@ alias batspp-prep=jupyter_to_batspp.py
 # note: Checks for errors afterwards. Uses non-locals _PSL_, out_base and log.
 function run-python-script {
     ## DEBUG: trace-vars _PSL_ out base log
-    if [ "$1" = "" ]; then
+    if [ "${1:-}" = "" ]; then
         echo "Usage: [ENV-OPTIONS] run-python-script script arg ..."
         echo "   ENV-OPTIONS: [USE_STDIN=B] [USE_STDOUT=B] [PROFILE_SCRIPT=B] [TRACE_SCRIPT=B] [PYTHON_DEBUG_LEVEL=n] [PYTHON_OUT_DIR=p] [KEEP_EMPTY_OUT=b] [PYTHON=path] [PYTHON_RUN_LABEL=str]"
         echo "note:"
@@ -212,7 +213,7 @@ function run-python-script {
     fi
     # Check args
     # note: "tests" might be specified for script (e.g., test-python-script tests)
-    local script_path="$1"
+    local script_path="${1:-}"
     if [ ! -e "$script_path" ]; then
         ## BAD: script_path="$(which "$script_path")"
         # Uses script path based on Bash path if exists
@@ -241,7 +242,6 @@ function run-python-script {
     # TODO3: rework to avoid problem with _PSL_ not being updated (or at least detect the error)!
     declare -g _PSL_ base log out PYTHON      # global declaration
     local module_spec=""
-    ## OLD: let _PSL_++
     (( _PSL_++ ))
     # TODO3: add OUT_BASE to override default
     local run_label="${PYTHON_RUN_LABEL:-"run"}"
@@ -307,7 +307,6 @@ function run-python-script-reset {
 # run-python-app: invoke run-python-script-reset in background
 ## NOTE: workaround for Bash quirk with subshell-specific _PSL_ due to '... &'
 function run-python-app {
-    ## OLD: let _PSL_++; _PSL_=$_PSL_ run-python-script "$@" &
     (( _PSL_++ ))
     _PSL_=$_PSL_ run-python-script "$@" &
 }
@@ -320,7 +319,7 @@ default_pytest_opts=(${PYTEST_OPTS:-"-s"})
 #
 # test-python-script(test-script): run TEST-SCRIPT via pytest
 function test-python-script {
-    if [ "$1" = "" ]; then
+    if [ "${1:-}" = "" ]; then
         echo "Usage: [PYTEST_OPTS=[\"${default_pytest_opts[*]}\"]] [PYTEST_DEBUG_LEVEL=N] [PYTEST=path] test-python-script script"
         echo "Note: When debugging you might need to use --runxfail and -s to see full error info."
         echo "The debugging level defaults to 5 (unlike run-python-script)."
@@ -328,7 +327,7 @@ function test-python-script {
     fi
 
     # Derive test script filename
-    local test_script="$1"
+    local test_script="${1:-}"
     shift
     # note: specifying "tests" for script handled indirectly;
     # this also handles cases like "tests/misc_tests.py" without associated module.
@@ -365,7 +364,7 @@ function test-python-script {
 #
 # test-python-script-method(test-name, ...): like test-python-script but for specific test
 function test-python-script-method {
-    local method="$1";
+    local method="${1:-}";
     shift;
     PYTEST_OPTS="-k $method ${default_pytest_opts[*]}" test-python-script "$@";
 }
@@ -377,7 +376,7 @@ function test-python-script-strict {
 #
 # test-python-script-method-strict: likewise for just a method
 function test-python-script-method-strict {
-    local method="$1";
+    local method="${1:-}";
     shift;
     PYTEST_OPTS="--runxfail -k $method ${default_pytest_opts[*]}" test-python-script "$@";
 }
@@ -391,7 +390,6 @@ function run-main {
 ## NOTE: workaround for Bash quirk with subshell-specific _PSL_ due to '... &'
 ## TODO3: add run-python-app
 function run-main-app {
-    ## OLD: let _PSL_++; _PSL_=$_PSL_ run-main &
     (( _PSL_++ ));
     _PSL_=$_PSL_ run-main &
 }
@@ -456,9 +454,10 @@ simple-alias-fn ansifilter-typescript 'alias-python-which adaptive_log_filter.py
  
 # export-notebook(file, out): export file[.ipynb] to OUT (or $TMP/_file[.py])
 # With env. PRETTY=1, the result is pretty printed for readability
+## TODO2: add option for Bash (n.b., better yet infer via metadata)
 function export-notebook {
-    local notebook="$1"
-    local out_path="$2"
+    local notebook="${1:-}"
+    local out_path="${2:-}"
     local pretty="${PRETTY:-0}"
     local relative="${RELATIVE:-0}"
     local tmp="${TMP:-/tmp}"
@@ -479,13 +478,13 @@ function export-notebook {
     fi
  
     # Account for indentation
-    perl -i.bak -0777 -pe 's/\n\n( +)/\n$1#\n$1/g;' "$out_path"
+    perl -i.bak -0777 -pe 's/\n\n( +)/\n${1}#\n${1}/g;' "$out_path"
    
     # Pretty print
     if [ "$pretty" != "0" ]; then
         # Make sure run_cell_magic are split across lines for sake of diff
         # ex: "get_ipython().run_cell_magic('time', 'x += 1\ny += 2\n'...)" => "... 'x += 1\n" \\<newline>\ny += 2\n \\<newline>'...)"
-        perl -i.bak -pe 'while (/^get_ipython.*\\n/) { s/^(get_ipython.*)\\n/\1 \\\\\n/g; }' "$out_path"
+        perl -i.bak -pe 'while (/^get_ipython.*\\n/) { s/^(get_ipython.*)\\n/${1} \\\\\n/g; }' "$out_path"
     fi
 
     # Make read-only and show line count, etc.
@@ -502,7 +501,7 @@ IPYTHON_TMP="$TMP/ipython"
 IPYTHON=(command ipython --no-confirm-exit --simple-prompt --ipython-dir="${IPYTHON_TMP:-}")
 #
 function run-notebook {
-    local file="$1"
+    local file="${1:-}"
     local base
     base="$(basename "$file" .ipynb)"
     rename-with-file-date "$TMP/$base.py" "$base".{out,log}
@@ -525,7 +524,7 @@ function export-all-notebooks {
  
 # compare-exported-notebooks(notebook): compares Python export of current notebook vs. last one saved
 function compare-exported-notebooks {
-    local file="$1"
+    local file="${1:-}"
     local base
     if [[ ! ("$file" =~ .ipynb) ]]; then
         echo "usage: compare-exported-notebooks notebook.ipynb"
@@ -539,7 +538,7 @@ function compare-exported-notebooks {
     temp_dir="$(dirname "$base.py")/_temp"
     mkdir -p "$temp_dir"
     local python_path="$temp_dir/$base.py"
-    PRETTY=1 export-notebook "$1" "$python_path"
+    PRETTY=1 export-notebook "${1:-}" "$python_path"
     local last
     # note: old version gets timstamp added (e.g., my_notebook.py.08Apr24
     # shellcheck disable=SC2010
@@ -578,7 +577,7 @@ function color-test-results {
 # shellcheck disable=SC2016
 {
     alias-fn ocr-image-stdout 'tesseract "$@" -'
-    alias-fn ocr-image 'tesseract "$1" "$1"; $PAGER "$1".txt'
+    alias-fn ocr-image 'tesseract "${1:-}" "${1:-}"; $PAGER "${1:-}".txt'
 }
 
 #...............................................................................
@@ -587,13 +586,13 @@ function color-test-results {
 
 # json-validate(file): make sure file is valid JSON
 function json-validate () {
-    local file="$1"
+    local file="${1:-}"
     alias-python -c "import json; from mezcla import system; print(json.loads(system.read_file('$file')))" | head -5 | truncate-width
 }
 
 # yaml-validate(file): make suire file is valid YAML
 function yaml-validate () {
-    local file="$1"
+    local file="${1:-}"
     alias-python -c "from mezcla import file_utils; print(file_utils.read_yaml('$file'))" | head -5 | truncate-width
 }
 
@@ -609,7 +608,7 @@ simple-alias-fn act-plain 'convert-emoticons-aux act'
 
 # para-len-alt(file, ...): show length of each paragraph with embedded newlines replaced with CR's to allow chaining
 # note: strips the 0-len paragraph indicator
-function para-len-alt { perl -00 -pe 's/\n(.)/\r$1/g;' "$@" | line-len | perl -pe 's/^0\t//;'; }
+function para-len-alt { perl -00 -pe 's/\n(.)/\r${1}/g;' "$@" | line-len | perl -pe 's/^0\t//;'; }
 
 # extract-text(document-file): extracts text from structured document file (e.g., Word or PDF)
 # note: to avoid hardcoded 'python -m mezcla.extract_document_text' invovation uses awkward which-based approach
@@ -624,7 +623,7 @@ simple-alias-fn extract-text-html 'alias-python -m mezcla.html_utils --regular'
 alias extract-html-text='extract-text-html'
 
 # expand-timestamp(text): convert timestamps in TEXT to floating point
-# EX: expand-timestamp("in: 2026-06-25T03:52:31.9868345Z") => "in: 2026-06-25T03:52:31.9868345Z 1782373951.986834"
+# EX: expand-timestamp <<<"in: 2026-06-25T03:52:31.9868345Z" => "in: 2026-06-25T03:52:31.9868345Z 1782373951.986834"
 #
 ## TODO3
 ## function convert-timestamp {
@@ -634,7 +633,7 @@ function expand-timestamp {
     # note: time require that cpan DateTime be installed.
     perl -pe 'BEGIN { require "extra.perl"; }
               s/(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d+Z)/
-                $1 . " " . parse_iso_timestamp($1)/ex;'
+                $1 . " " . parse_iso_timestamp(${1})/ex;'
 }
 
 #-------------------------------------------------------------------------------
@@ -642,7 +641,7 @@ function expand-timestamp {
 
 # MS Office conversions
 function excel-to-csv {
-    local file="$1"
+    local file="${1:-}"
     local base;
     base="$(remove-extension "$file")";
     python -c "import pandas as pd; df = pd.read_excel('$file', dtype=str); df.to_csv('$base.csv', index=False, encoding='utf-8-sig');";
@@ -656,7 +655,8 @@ function libreoffice-text {
         function-usage --synopsis "create new LibreOffice text document (or open existing)" --example "memo-para-jefe"
         return        
     fi
-    local file="${1%.odt}.odt"
+    local file="${1:-}"
+    file="${file%.odt}.odt"
 
     # Only create if missing
     if [[ ! -e "$file" ]]; then
@@ -673,7 +673,8 @@ function libreoffice-text {
 # libreoffice-text-from-html-clipboard(filename): creates LibreOffice document from clipboard HTML data
 # via POE Assistant
 function libreoffice-text-from-html-clipboard() {
-    local base="${1%.odt}"
+    local base="${1:-}"
+    base="${base%.odt}"
     local doc_file="$base.odt"
     local doc_exists=false
     if [[ -e "$doc_file" ]]; then doc_exists=true; fi
@@ -729,8 +730,8 @@ alias consolidate-notes="consolidate-notes.bash --skip-xterm-title --"
  
 # copy-relative(path, dir): copy file at PATH to DIR/PATH
 function copy-relative {
-    local path="$1";
-    local dir="$2";
+    local path="${1:-}";
+    local dir="${2:-}";
     copy "$path" "$dir/$path";
 }
 
@@ -745,7 +746,7 @@ alias bashrc='source ~/.bashrc'
 # The snippet should be bracketted by lines with "$: {" and "}"
 function shell-check-last-snippet {
     # shellcheck disable=SC2002
-    cat "$1" | perl -0777 -pe 's/^.*\$:\s*\{(.*)\n\s*\}\s*[^\{]*$/$1\n/s;' | shell-check --shell=bash -;
+    cat "${1:-}" | perl -0777 -pe 's/^.*\$:\s*\{(.*)\n\s*\}\s*[^\{]*$/${1}\n/s;' | shell-check --shell=bash -;
 }
 
 # Viewing images, etc.
@@ -758,7 +759,6 @@ function get-last-snapshot {
     local dir="${1:-.}"
     local image;
     shopt -s nullglob
-    ## OLD: image=$(ls -t "$dir/"*.png "$dir/"*.jpg /dev/null | head -1);
     image="$(realpath "$(ls -t "$dir/"*.png "$dir/"*.jpg /dev/null | head -1)")";
     shopt -u nullglob
     echo "$image";
@@ -780,8 +780,6 @@ function view-last-snapshot {
     fi
 }
 function view-last-snapshot-thumbnail { AS_THUMBNAIL=1 view-last-snapshot "$@"; }
-## TEMP:
-quiet-unalias get-last-snapshot view-last-snapshot
 #
 function show-thumbnail {
     : "show-thumbnail(image-path): shows a thumbnail for IMAGE [for env:PREVIEW_TIME secs]"
@@ -846,9 +844,9 @@ function trace-array-vars {
 # remote-prompt([prompt="_nickname[0]", suffix-"@']): set prompt to _N@ where N is first letter of host nickname
 # note: uses SUFFIX for @ id specified
 function remote-prompt {
-    local prompt="$1"
+    local prompt="${1:-}"
     local suffix="${2:-"@"}"
-    if [ "$prompt" = "" ]; then prompt="_$(echo "${HOST_NICKNAME:-}" | perl -pe 's/^(.).*/$1/;')$suffix"; fi
+    if [ "$prompt" = "" ]; then prompt="_$(echo "${HOST_NICKNAME:-}" | perl -pe 's/^(.).*/${1}/;')$suffix"; fi
     reset-prompt "$prompt"
 }
 alias-fn remote-prompt-root 'remote-prompt "" "#"'
@@ -860,7 +858,7 @@ alias root-prompt-remote=remote-prompt-root
 # set PS_symbol to 'alt-clone $'
 # note: Issues warning if $PS_symbol not set to avoid messing with PS1, etc.
 function reset-prompt-label {
-    local label="$1"
+    local label="${1:-}"
     local old_symbol="$"
     declare -g PS_symbol                # global declaration
     if [ "$PS_symbol" == "" ]; then
@@ -870,9 +868,8 @@ function reset-prompt-label {
     if [[ $PS_symbol =~ [^A-Za-z0-9\ _-]$ ]]; then
         # TODO3: avoid duplication of regex
         # NOTE: ideally should be like @vals = $(get_matches(regex))
-        ## BAD: old_symbol=$(echo "$PS_symbol" | perl -pe 's/^([\w\s]+)(.*\W)$/$2/;')
         # Change facilitated by Antigravity AI Assistant using Gemini 3.1 Pro (Low)
-        old_symbol=$(echo "$PS_symbol" | perl -pe 's/^([\w\s\-]+)(.*\W)$/$2/;')
+        old_symbol=$(echo "$PS_symbol" | perl -pe 's/^([\w\s\-]+)(.*\W)$/${2}/;')
         ## DEBUG: trace-vars old_symbol
     else
         echo "FYI: PS_symbol w/o trailing symbol: '$PS_symbol'" 1>&2
@@ -924,7 +921,7 @@ function copy-to-temp-as-txt {
         declare -g TEMP
         temp_file="$TEMP/$(basename "$file").txt"
         # note: rename .xyz to dot-xyz (e.g., temp/dot-emacs.txt)
-        temp_file="$(echo "$temp_file" | perl -pe 's@/\.([^/]+)$@/dot-$1@;')"
+        temp_file="$(echo "$temp_file" | perl -pe 's@/\.([^/]+)$@/dot-${1}@;')"
         copy "$file" "$temp_file"
         touch "$temp_file"
     done
@@ -945,7 +942,7 @@ alias view-claude-code-transcripts='uvx claude-code-transcripts'
 #    $ rename-last-snapshot "sagemaker-users.pnmg"
 #    "Screen Shot 2023-02-01 at 12.21.06 PM.png" -> "sagemaker-users.pnmg"
 function rename-last-snapshot {
-    local new_name="$1"
+    local new_name="${1:-}"
     # Append dated image suffix unless date-like suffix w/ extension used
     if [[ ! "$new_name" =~ [0-9][0-9]*.png ]]; then
         # TODO: derive timestamp via rename-with-file-date (in case last snapshit taken earlier)
@@ -972,19 +969,20 @@ function rename-last-snapshot {
     fi
 }
 alias-fn rename-last-snapshot-no-preview 'RENAME_SNAPSHOT_PREVIEW=0 rename-last-snapshot'
+alias rename-last-snapshot-thumbnail='rename-last-snapshot'
 
 #................................................................................
 # Media related
 #
 # fix-transcript-timestamp(file): put text on same line in YouTube transcripts in FILE
-alias-fn fix-transcript-timestamp 'perl -i.bak -pe "s/(:\d\d)\n/\1\t/;" "$@"'
+alias-fn fix-transcript-timestamp 'perl -i.bak -pe "s/(:\d\d)\n/${1}\t/;" "$@"'
 alias youtube-transcript-fix=fix-transcript-timestamp
 
 # youtube-transcript(url, file): download YoutTube transcript at URL to FILE
 # TODO1: reconcile with youtube-transcript-alt below
 function youtube-transcript {
     # note: checks for missing filename (see yt-transcript macro below)
-    if [[ ("$2" == "") || ($2 =~ ^-.*) || ("$1" == "--help") ]]; then
+    if [[ ($# -lt 2) || (${2} =~ ^-.*) || ("${1}" == "--help") ]]; then
         echo "Usage: youtube-transcript url prefix"
         echo ""
         echo "Example:"
@@ -1002,8 +1000,8 @@ function youtube-transcript {
         alias-python -m mezcla.examples.youtube_transcript --help 2>&1 | perl -pe 's/    /  /; s/^/  /;'
         return
     fi
-    local url="$1"
-    local file="$2"
+    local url="${1:-}"
+    local file="${2:-}"
     alias-python -m mezcla.examples.youtube_transcript "$url" > "$file"
     head --verbose "$file"
 }
@@ -1018,9 +1016,9 @@ function youtube-transcript {
 # DUH: The "$file" redirection was causing problems (Thanks, Grok!)
 # TODO2: check for other aliases with similar issues
 function youtube-transcript-alt {
-    local url="$1"
-    local file="$2"
-    if [[ ("$file" == "") || ("$1" == "--help") ]]; then
+    local url="${1:-}"
+    local file="${2:-}"
+    if [[ ("$file" == "") || ("${1:-}" == "--help") ]]; then
         echo "Usage: youtube-transcript-alt url [file | -]" 1>&2
         echo "See youtube-transcript --help for details"  1>&2
         return
@@ -1034,8 +1032,8 @@ function youtube-transcript-alt {
 # yt-transcript(prefix, url): download YouTube video transcript at URL and save to PREFIX-youtube-mmmyy.list
 # note: PREFIX specified before URL for better clarity; see usage under youtube-transcript macro above.
 function yt-transcript {
-    local prefix="$1"
-    local url="$2"
+    local prefix="${1:-}"
+    local url="${2:-}"
     local filename
     filename="$prefix-youtube-$(todays-date-mmmYY).list"
     youtube-transcript "$url" "$filename"
@@ -1068,7 +1066,7 @@ function derive-signatures() {
             echo "Warning: Signature not found: '$f'"
             break
         fi
-        prefix="$(echo "$f" | perl -pe 's/^.*\.(.*)-signature/$1/;')"
+        prefix="$(echo "$f" | perl -pe 's/^.*\.(.*)-signature/${1}/;')"
         # shellcheck disable=2046
         eval "alias $prefix-signature='signature $prefix'"
     done
@@ -1084,7 +1082,7 @@ fi
 # create-zip(dir): create zip archive with DIR
 # note: -r for recursive and -u for update
 function create-zip {
-    local dir="$1"
+    local dir="${1:-}"
     shift
     if [[ ("$dir" == "") || ("$dir" == --help) ]]; then
         ## TODO4: $* =~ --help
@@ -1178,7 +1176,7 @@ function remove-path-entries {
         function-usage --synopsis "remove env path var entries" --example "games"
         return        
     fi
-    local pattern="$1"
+    local pattern="${1:-}"
     if [[ $pattern =~ \/ ]]; then
        echo "Error: pattern can't contain slashes (/); consider '.' instead."
        return
@@ -1307,14 +1305,16 @@ function all-tomohara-settings {
 #     => "/home/me/z:/tmp/a:/home/me/z/1"
 function update-env-path {
     (( DEBUG_LEVEL >= 4 )) && echo "${FUNCNAME[0]}" "$@"
-    if missing-options "$@" || [ "$3" == "" ]; then
+    if missing-options "$@" || [ "${3:-}" == "" ]; then
         function-usage --args "env-var old-path new-path" --synopsis "change OLD-PATH to NEW-PATH in PATH-like ENV-VAR" --example "PYTHONPATH /home/me/a /home/me/z"
         return
     fi
-    local env_var="$1"
+    local env_var="${1:-}"
     # note: trailing slashes dropped so that subdirectory matching works
-    local old_path="${2%/}"
-    local new_path="${3%/}"
+    local old_path="${2:-}"
+    old_path="${old_path%/}"
+    local new_path="${3:-}"
+    new_path="${new_path%/}"
     # note: guards against an empty old-path, which would otherwise match everywhere
     if [ "$old_path" == "" ]; then
         echo "Error: ${FUNCNAME[0]} requires a non-empty old-path" 1>&2
@@ -1327,7 +1327,7 @@ function update-env-path {
     new_value="$(
         printf '%s' "$old_value" |
             OLD_PATH="$old_path" NEW_PATH="$new_path" \
-                perl -pe 's/(^|:)\Q$ENV{OLD_PATH}\E(?=[:\/]|$)/$1$ENV{NEW_PATH}/g;'
+                perl -pe 's/(^|:)\Q$ENV{OLD_PATH}\E(?=[:\/]|$)/${1}$ENV{NEW_PATH}/g;'
     )"
     #                       path-delim  --------      dir-delim       ++++++++
     if [ "${DEBUG_LEVEL:-0}" -ge 5 ]; then
