@@ -101,6 +101,7 @@
 #   set_xterm_title.bash startup-tracing.bash
 # - Supplemental scripts:
 #   anaconda-aliases.bash git-aliases.bash kill_em.bash ps_mine.bash
+## UPDATE 2026-12-18: fixes run-app and tweaks egrep aliases
 ## UPDATE 2026-12-17#2: fix for  parameter-reference cleanup
 ## UPDATE 2026-12-17: makes sure most parameter references have defaults
 ## UPDATE 2026-12-16: makes env var references strict
@@ -1254,8 +1255,12 @@ GREP="command grep"
 ## OLD: simple-alias-fn egrep "${EGREP:-} --color=auto"
 ## OLD: simple-alias-fn egrep '${EGREP:-} --color=auto'
 # shellcheck disable=SC2016
-simple-alias-fn egrep '${EGREP:-command egrep} --color=auto'
-EGREP="$GREP --perl-regexp"
+{
+    simple-alias-fn egrep-wrapper '${EGREP:-command egrep} --color=auto'
+    EGREP="$GREP --perl-regexp"
+    simple-alias-fn my-egrep '$EGREP'
+    alias egrep=my-egrep
+}   # end shellcheck block
 ## OLD:
 ## # egrep(): issues grep with --perl-regexp
 ## simple-alias-fn egrep "$EGREP --color=auto"
@@ -2391,7 +2396,7 @@ function run-app {
     ## TODO2: add new alias for timestamp with hour
     ## OLD: local date_yyyy_mm_dd_hhmm="$(date '+%Y-%m-%d %H:%M')"
     local date_yyyy_mm_dd_hhmm
-    date_yyyy_mm_dd_hhmm"$(date '+%Y-%m-%d %H:%M')"
+    date_yyyy_mm_dd_hhmm="$(date '+%Y-%m-%d %H:%M')"
     echo "$date_yyyy_mm_dd_hhmm"$'\n' >> "$log"
     echo "$path" "$@" >> "$log" 2>&1 &
 
