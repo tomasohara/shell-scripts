@@ -312,6 +312,47 @@ def test_direct_batspp_temp_suite_macro_micro_differ(tmp_path):
     assert macro_score != micro_score
     assert macro_score > micro_score
 
+def test_aborted_run_counts_expected_total(tmp_path):
+    """Aborted runs (e.g. set -u mid-file) use TAP 1..N header for count_total"""
+    tests_dir = tmp_path / "defs"
+    output_dir = tmp_path / "out"
+    tests_dir.mkdir()
+    output_dir.mkdir()
+
+    aborted_file = tests_dir / "temp-abort.batspp"
+    aborted_file.write_text(
+        "# Test first passes\n"
+        "$ echo hello\n"
+        "hello\n\n"
+        "# Test second aborts on unbound var\n"
+        "$ echo \"$UNBOUND_TEST_VAR_XYZ\"\n"
+        "never\n",
+        encoding="utf-8")
+
+    env = os.environ.copy()
+    env.update({
+        "PYTHONPATH": f"..:.:{env.get('PYTHONPATH', '')}",
+        "TEST_DIR": str(tests_dir),
+        "OUTPUT_DIR": str(output_dir),
+        "FORCE_RUN": "1",
+        "UNDER_TESTING_VM": "1",
+        "CLEAN_OUTPUT": "1",
+        "BASH_EVAL": "1",
+        "STRICT_BASH_EVAL": "1",
+        "DEBUG_LEVEL": "0",
+    })
+    result = subprocess.run(
+        ["python3", "batspp_report.py", "--txt", "--all", "--batspp-files", "--force"],
+        cwd=system.real_path("tests"),
+        env=env,
+        text=True,
+        capture_output=True,
+        check=False)
+    output = result.stdout + "\n" + result.stderr
+    assert "Warning: only 1 of 2 expected tests completed" in output
+    assert "Success Score: 1 out of 2 (50.0%)" in output
+    assert "(1/2)" in output
+
 @pytest.mark.xfail(reason="TODO: define exact rounding/format contract for summary percentages")
 def test_direct_batspp_macro_format_is_fixed_precision():
     """Edge-case TODO: enforce exact decimal precision for macro/micro output"""

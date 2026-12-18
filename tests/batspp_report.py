@@ -566,6 +566,9 @@ def main():
                 output_lines = bats_output.splitlines()
                 output_lines_filtered = [item for item in output_lines if not item.startswith("#")]
                 debug.trace_expr(5, output_lines_filtered)
+                # Note: Account for aborted runs (e.g., set -u) via expected total in TAP header.
+                # Change facilitated by Antigravity (Gemini 4 Hydrogen).
+                expected_total = 0
                 if output_lines_filtered:
                     # Ignore the line giving the number of BATS tests (e.g., "1..5")
                     # note: CONSOLE_TRACING should be 0 (see startup-tracing.bash)
@@ -573,11 +576,17 @@ def main():
                     debug.trace_expr(5, header_line)
                     debug.assertion(my_re.search(r"^1\.\.\d+", header_line) or (header_line == "0..0"),
                                     f"Unexpected header line for {output_from_batspp_path}: {header_line!r}")
+                    if my_re.search(r"^1\.\.(\d+)", header_line):
+                        expected_total = system.to_int(my_re.group(1))
                 debug.assertion(len(output_lines_filtered))
                 
                 count_ok = len([item for item in output_lines_filtered if item.startswith("ok")])
                 count_bad = len([item for item in output_lines_filtered if item.startswith("not ok")])
-                count_total = (count_ok + count_bad)
+                ## BAD: count_total = (count_ok + count_bad)
+                count_executed = (count_ok + count_bad)
+                if expected_total > count_executed:
+                    print(f"Warning: only {count_executed} of {expected_total} expected tests completed")
+                count_total = max(expected_total, count_executed)
                 success_rate = (round((count_ok / count_total)*100, 2) if count_total else 0)
                 min_score = system.to_float(thresholds.get(ipynb_from_batspp, DEFAULT_MIN_SCORE))
                 successful = (success_rate >= min_score)

@@ -550,13 +550,17 @@ class Batspp(Main):
                                   ## OLD: "set -euo pipefail\n\n"     # errexit, nounset, pipefail
                                   "set  +e -u -E +o pipefail\n\n"
                                   )
-            if debug.debugging(TL.VERBOSE):
+            # Note: Emit diagnostics at TL.USUAL (3) so batspp_report subprocesses (SUB_DEBUG_LEVEL=3) include them.
+            # Change facilitated by Antigravity (Gemini 4 Hydrogen).
+            ## OLD: if debug.debugging(TL.VERBOSE):
+            if debug.debugging(TL.USUAL):
                 self.bats_content += (
                     my_re.sub("^ +", "",
                               """
                               # Show failing source lines when status code above 1 (n.b., excludes regular tests)
                               # note: Enables trap inheritance by functions.
-                              alias trace-error-line='echo "ERROR status=$? at ${BASH_SOURCE:-$0}:${LINENO} (${FUNCNAME[0]:-main}): $BASH_COMMAND"'
+                              ## BAD: alias trace-error-line='echo "ERROR status=$? at ${BASH_SOURCE:-$0}:${LINENO} (${FUNCNAME[0]:-main}): $BASH_COMMAND"'
+                              alias trace-error-line='echo "ERROR status=$rc at ${BASH_SOURCE:-$0}:${LINENO} (${FUNCNAME[0]:-main}): $BASH_COMMAND"'
                               trap 'rc=$?; [ "$rc" -ge 2 ] && trace-error-line >&2' ERR
                               set -o errtrace     # same as -E
 

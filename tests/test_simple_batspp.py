@@ -230,6 +230,31 @@ class TestIt(TestWrapper):
         self.do_assert("|| true" in bats_text)
         return
 
+    @trap_exception
+    def test_strict_bash_eval_error_status(self):
+        """Make sure STRICT_BASH_EVAL emits ERR diagnostics at DEBUG_LEVEL=3 with real status"""
+        debug.trace(4, f"TestIt.test_strict_bash_eval_error_status(); self={self}")
+        bad_cmd_test = (
+            "# Test missing command\n"
+            "$ nonexistent_cmd_for_strict_test_xyz\n"
+            "ok\n"
+        )
+        system.write_file(self.temp_file, bad_cmd_test)
+        eval_log = f"{self.temp_file}.eval.log"
+        self.run_script(
+            options=f"--output {self.temp_file}.batspp",
+            env_options=(
+                f"DEBUG_LEVEL=3 TEST_FILE=1 MATCH_SENTINELS=1 PARA_BLOCKS=1"
+                f" BASH_EVAL=1 STRICT_BASH_EVAL=1 EVAL_LOG={eval_log}"
+                f" IGNORE_ALL_COMMENTS=1 FORCE_RUN=1"
+            ),
+            data_file=self.temp_file,
+        )
+        eval_log_text = system.read_file(eval_log)
+        self.do_assert("ERROR status=127" in eval_log_text,
+                       f"expected real status=127 in eval log: {eval_log_text!r}")
+        return
+
 
 #------------------------------------------------------------------------
 
