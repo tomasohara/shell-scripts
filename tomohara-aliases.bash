@@ -101,6 +101,8 @@
 #   set_xterm_title.bash startup-tracing.bash
 # - Supplemental scripts:
 #   anaconda-aliases.bash git-aliases.bash kill_em.bash ps_mine.bash
+## UPDATE 2026-12-18: fixes run-app and tweaks egrep aliases
+## UPDATE 2026-12-17#2: fix for  parameter-reference cleanup
 ## UPDATE 2026-12-17: makes sure most parameter references have defaults
 ## UPDATE 2026-12-16: makes env var references strict
 ## UPDATE 2026-12-15: shellcheck refactoring
@@ -622,11 +624,14 @@ function zhead () {
 ## alias less-clipped='$PAGER_NOEXIT -S'
 ## alias less-tail='$PAGER_NOEXIT +G'
 ## alias less-tail-clipped='$PAGER_NOEXIT +G -S'
-simple-alias-fn less-no-exit '${PAGER_NOEXIT:-}'
-alias less-=less-no-exit
-simple-alias-fn less-clipped '$PAGER_NOEXIT -S'
-simple-alias-fn less-tail '$PAGER_NOEXIT +G'
-simple-alias-fn less-tail-clipped '$PAGER_NOEXIT +G -S'
+# shellcheck disable=SC2016
+{
+    simple-alias-fn less-no-exit '${PAGER_NOEXIT:-}'
+    alias less-=less-no-exit
+    simple-alias-fn less-clipped '$PAGER_NOEXIT -S'
+    simple-alias-fn less-tail '$PAGER_NOEXIT +G'
+    simple-alias-fn less-tail-clipped '$PAGER_NOEXIT +G -S'
+}   # end shellcheck block
 alias ltc=less-tail-clipped
 cond-export ZPAGER zless
 
@@ -1248,8 +1253,14 @@ if [[ $(grep --version) =~ Copyright.*2[0-9][0-9][0-9] ]]; then skip_dirs="-d sk
 GREP="command grep"
 # egrep(): issues grep with --perl-regexp
 ## OLD: simple-alias-fn egrep "${EGREP:-} --color=auto"
-simple-alias-fn egrep '${EGREP:-} --color=auto'
-EGREP="$GREP --perl-regexp"
+## OLD: simple-alias-fn egrep '${EGREP:-} --color=auto'
+# shellcheck disable=SC2016
+{
+    simple-alias-fn egrep-wrapper '${EGREP:-command egrep} --color=auto'
+    EGREP="$GREP --perl-regexp"
+    simple-alias-fn my-egrep '$EGREP'
+    alias egrep=my-egrep
+}   # end shellcheck block
 ## OLD:
 ## # egrep(): issues grep with --perl-regexp
 ## simple-alias-fn egrep "$EGREP --color=auto"
@@ -1627,11 +1638,11 @@ alias calc-init='perl-calc-init'
 alias calc-int='perl-calc -integer'
 # TODO: use '$@' for '$*' (or note why not appropriate)
 function old-perl-calc () { perl -e "print $*;"; }
-function hex2dec { perl -e "printf '%d', 0x\1;" -e 'print "\n";'; }
-function dec2hex { perl -e "printf '%x', \1;" -e 'print "\n";'; }
-function bin2dec { perl -e "printf '%d', 0b\1;" -e 'print "\n";'; }
-function dec2bin { perl -e "printf '%b', \1;" -e 'print "\n";'; }
-function oct2hex { perl -e "printf '%x', oct(q/\1/);" -e 'print "\n";'; }
+function hex2dec { perl -e "printf '%d', 0x${1:-};" -e 'print "\n";'; }
+function dec2hex { perl -e "printf '%x', ${1:-};" -e 'print "\n";'; }
+function bin2dec { perl -e "printf '%d', 0b${1:-};" -e 'print "\n";'; }
+function dec2bin { perl -e "printf '%b', ${1:-};" -e 'print "\n";'; }
+function oct2hex { perl -e "printf '%x', oct(q/${1:-}/);" -e 'print "\n";'; }
 ## MISC: alias hv='hexview.perl'
 
 #................................................................................
@@ -2385,7 +2396,7 @@ function run-app {
     ## TODO2: add new alias for timestamp with hour
     ## OLD: local date_yyyy_mm_dd_hhmm="$(date '+%Y-%m-%d %H:%M')"
     local date_yyyy_mm_dd_hhmm
-    date_yyyy_mm_dd_hhmm"$(date '+%Y-%m-%d %H:%M')"
+    date_yyyy_mm_dd_hhmm="$(date '+%Y-%m-%d %H:%M')"
     echo "$date_yyyy_mm_dd_hhmm"$'\n' >> "$log"
     echo "$path" "$@" >> "$log" 2>&1 &
 
@@ -4046,9 +4057,11 @@ function url-path () {
 # Note: url-path helps when the filename might be confused as a URL (e.g., not.a.url.html)
 #
 function invoke-browser() {
+    # Note: Shift/empty-file fix facilitated by Antigravity (Gemini 4 Hydrogen).
     local browser_executable="${1:-}"
     local file="${2:-}"
-    shift 2;
+    ## BAD: shift 2;
+    if [ $# -ge 2 ]; then shift 2; else shift $#; fi
     if [ "$file" != "" ]; then
         if [[ ! $file =~ http ]]; then
             file=$(url-path "$file")
@@ -4061,7 +4074,8 @@ function invoke-browser() {
     ## fi
     local browser_base
     browser_base=$(basename "$browser_executable")
-    $browser_executable "$@" "$file" >> "$TEMP/$browser_base.$(TODAY).log" 2>&1 &
+    ## BAD: $browser_executable "$@" "$file" >> "$TEMP/$browser_base.$(TODAY).log" 2>&1 &
+    "$browser_executable" "$@" ${file:+"$file"} >> "$TEMP/$browser_base.$(TODAY).log" 2>&1 &
 }
 ## TODO: try to get following aliases to work for brevity
 ## alias firefox='invoke-browser command "firefox"'
@@ -4083,12 +4097,25 @@ function which { command which "${1:-}" 2> /dev/null; }
 ## alias tor-browser='invoke-browser "'"$(which tor-browser-en.sh)"'"'
 ## }   # end shellcheck block
 ##
-simple-alias-fn chromium 'invoke-browser "$(which chromium)"'
-## TEST: simple-alias-fn firefox 'invoke-browser "$(which firefox 2> /dev/null)"'
-simple-alias-fn firefox 'invoke-browser "$(which firefox)"'
-## TEST: simple-alias-fn opera 'invoke-browser "$(which opera 2> /dev/null)"'
-simple-alias-fn opera 'invoke-browser "$(which opera)"'
-simple-alias-fn tor-browser 'invoke-browser "$(which tor-browser-en.sh)"'
+## OLD:
+## simple-alias-fn chromium 'invoke-browser "$(which chromium)"'
+## ## TEST: simple-alias-fn firefox 'invoke-browser "$(which firefox 2> /dev/null)"'
+## simple-alias-fn firefox 'invoke-browser "$(which firefox)"'
+## ## TEST: simple-alias-fn opera 'invoke-browser "$(which opera 2> /dev/null)"'
+## simple-alias-fn opera 'invoke-browser "$(which opera)"'
+## simple-alias-fn tor-browser 'invoke-browser "$(which tor-browser-en.sh)"'
+function invoke-browser-which {
+    local browser="${1:-}"
+    shift
+    ## BAD: invoke-browser "$(which "$browser")"
+    invoke-browser "$(which "$browser")" "$@"
+}
+simple-alias-fn chromium 'invoke-browser-which chromium'
+## TEST: simple-alias-fn firefox 'invoke-browser-which firefox 2> /dev/null'
+simple-alias-fn firefox 'invoke-browser-which firefox'
+## TEST: simple-alias-fn opera 'invoke-browser-which opera 2> /dev/null'
+simple-alias-fn opera 'invoke-browser-which opera'
+simple-alias-fn tor-browser 'invoke-browser-which tor-browser-en.sh'
 ##
 alias run-tor-browser=tor-browser
 alias run-epiphany-browser='invoke-browser epiphany-browser'
