@@ -25,6 +25,7 @@ Sample usage:
 """
 
 import json
+import os
 import re
 from datetime import datetime, timezone
 from pathlib import Path
@@ -53,6 +54,7 @@ KCOV_REPORTS_ARG = "kcov-reports"
 ENVIRONMENT_ARG = "environment"
 INSTALL_ISSUES_ARG = "install-issues"
 PREVIOUS_ARG = "previous"
+COMPARISON_RUN_ID_ARG = "comparison-run-id"
 OUTPUT_ARG = "output"
 MARKDOWN_ARG = "markdown"
 DISPATCH_ARG = "dispatch"
@@ -62,6 +64,16 @@ WORKFLOW_FILE = "weekly-test-dashboard.yml"
 def load_json(path):
     """Return JSON from PATH, or None when PATH does not exist."""
     return json.loads(path.read_text(encoding="utf-8")) if path and path.exists() else None
+
+
+def current_snapshot():
+    """Return GitHub Actions snapshot identity when running in Actions."""
+    snapshot = {
+        "commit": os.environ.get("GITHUB_SHA"),
+        "ref": os.environ.get("GITHUB_REF_NAME"),
+        "run_id": os.environ.get("GITHUB_RUN_ID"),
+    }
+    return {name: value for name, value in snapshot.items() if value}
 
 
 def parse_python_log(path):
@@ -153,12 +165,16 @@ def coverage_percent(coverage):
             if coverage["instrumented"] else None)
 
 
-def find_changes(current, previous):
+def find_changes(current, previous, comparison_run_id=None):
     """Return actionable aggregate, environment, and test-level changes."""
     if not previous:
         return {"baseline": True, "alerts": [], "tests": [], "environment": []}
 
     changes = {"baseline": False, "alerts": [], "tests": [], "environment": []}
+    if previous.get("snapshot") or comparison_run_id:
+        changes["compared_to"] = dict(previous.get("snapshot", {}))
+        if comparison_run_id:
+            changes["compared_to"].setdefault("run_id", comparison_run_id)
     for suite in ("python", "aliases"):
         failed_delta = current["tests"][suite]["failed"] - previous["tests"][suite]["failed"]
         if failed_delta:
@@ -189,7 +205,7 @@ def find_changes(current, previous):
 
 ## OLD: def make_summary(python_log, alias_reports, kcov_reports, environment, previous):
 def make_summary(python_log, alias_reports, kcov_reports, environment, previous,
-                 install_issues=None):
+                 install_issues=None, comparison_run_id=None):
     """Build a versioned dashboard record from the collected result files."""
     python_results = parse_python_log(python_log)
     alias_results = parse_alias_reports(alias_reports)
@@ -198,6 +214,7 @@ def make_summary(python_log, alias_reports, kcov_reports, environment, previous,
     summary = {
         "schema_version": 1,
         "generated_at": datetime.now(timezone.utc).isoformat(),
+        "snapshot": current_snapshot(),
         "environment": parse_environment(environment),
         "tests": {
             "python": summarize_results(python_results, "passed"),
@@ -206,7 +223,7 @@ def make_summary(python_log, alias_reports, kcov_reports, environment, previous,
         "coverage": coverage,
         "installation_issues": parse_install_issues(install_issues),
     }
-    summary["changes"] = find_changes(summary, previous)
+    summary["changes"] = find_changes(summary, previous, comparison_run_id)
     return summary
 
 
@@ -244,6 +261,10 @@ def format_markdown(summary):
         lines.extend(f"- {alert}" for alert in changes["alerts"])
     else:
         lines.extend(["", "## Changes", "- No aggregate regressions from the prior weekly run."])
+    compared_to = changes.get("compared_to")
+    if compared_to:
+        comparison = compared_to.get("commit", compared_to.get("run_id", "unknown snapshot"))
+        lines.extend(["", f"Compared with snapshot `{comparison}`."])
 
     if changes["environment"]:
         lines.extend(["", "## Environment changes"])
@@ -266,6 +287,7 @@ class WeeklyDashboard(Main):
     environment = None
     install_issues = None
     previous = None
+    comparison_run_id = None
     output = None
     markdown = None
 
@@ -277,6 +299,7 @@ class WeeklyDashboard(Main):
         self.environment = self.get_parsed_option(ENVIRONMENT_ARG)
         self.install_issues = self.get_parsed_option(INSTALL_ISSUES_ARG)
         self.previous = self.get_parsed_option(PREVIOUS_ARG)
+        self.comparison_run_id = self.get_parsed_option(COMPARISON_RUN_ID_ARG)
         self.output = self.get_parsed_option(OUTPUT_ARG)
         self.markdown = self.get_parsed_option(MARKDOWN_ARG)
         required_options = (self.python_log, self.alias_reports, self.kcov_reports,
@@ -298,7 +321,8 @@ class WeeklyDashboard(Main):
             Path(self.environment) if self.environment else None,
             ## OLD: load_json(Path(self.previous)) if self.previous else None)
             load_json(Path(self.previous)) if self.previous else None,
-            install_issues=(Path(self.install_issues) if self.install_issues else None))
+            install_issues=(Path(self.install_issues) if self.install_issues else None),
+            comparison_run_id=self.comparison_run_id)
         Path(self.output).parent.mkdir(parents=True, exist_ok=True)
         Path(self.output).write_text(
             json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
@@ -323,6 +347,7 @@ def main():
             (ENVIRONMENT_ARG, "Path to the tested software version record"),
             (INSTALL_ISSUES_ARG, "Path to the dependency installation issues, one per line"),
             (PREVIOUS_ARG, "Path to the previous weekly dashboard JSON"),
+            (COMPARISON_RUN_ID_ARG, "Completed dashboard run ID used as the comparison baseline"),
             (OUTPUT_ARG, "Output path for the dashboard JSON"),
             (MARKDOWN_ARG, "Output path for the dashboard Markdown"),
         ])

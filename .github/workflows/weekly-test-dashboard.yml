@@ -26,6 +26,11 @@ on:
         required: false
         default: ""
         type: string
+      compare_run_id:
+        description: "Optional completed dashboard run ID to compare against"
+        required: false
+        default: ""
+        type: string
   push:
     branches: [weekly-test-dashboard]
 
@@ -112,12 +117,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          previous_run_id="$(gh run list --workflow "$GITHUB_WORKFLOW" --limit 20 \
+          mkdir -p previous-dashboard
+          previous_run_id="${{ inputs.compare_run_id }}"
+          if [ -z "$previous_run_id" ]; then
+            previous_run_id="$(gh run list --workflow "$GITHUB_WORKFLOW" --limit 20 \
             --json databaseId,status --jq '.[] | select(.status == "completed") | .databaseId' \
             | head -1)"
+          fi
           if [ -n "$previous_run_id" ]; then
             gh run download "$previous_run_id" --name weekly-test-dashboard \
               --dir previous-dashboard || true
+            printf '%s\n' "$previous_run_id" > previous-dashboard/comparison-run-id.txt
           fi
 
       - name: Run tests with alias coverage
@@ -131,7 +141,8 @@ jobs:
           BATSPP_OUTPUT="$PWD/test-results/batspp" \
           BATSPP_TEMP="$PWD/test-results/batspp-temp" \
           BATSPP_REPORT_OPTS="--txt --kcov --definitions aliases-for-testing.bash" \
-          ./tests/run_tests.bash 2>&1 | tee test-results/test-run.log
+          ## BAD: ./tests/run_tests.bash 2>&1 | tee test-results/test-run.log
+          ./tests/run_tests.bash -- 2>&1 | tee test-results/test-run.log
 
       - name: Record tested software versions
         if: always()
@@ -150,8 +161,12 @@ jobs:
         if: always()
         run: |
           previous_arg=()
+          comparison_run_arg=()
           if [ -f previous-dashboard/weekly-summary.json ]; then
             previous_arg=(--previous previous-dashboard/weekly-summary.json)
+          fi
+          if [ -f previous-dashboard/comparison-run-id.txt ]; then
+            comparison_run_arg=(--comparison-run-id "$(cat previous-dashboard/comparison-run-id.txt)")
           fi
           python3 tests/weekly_dashboard.py \
             --python-log test-results/test-run.log \
@@ -160,6 +175,7 @@ jobs:
             --environment test-results/environment.txt \
             --install-issues test-results/installation-issues.txt \
             "${previous_arg[@]}" \
+            "${comparison_run_arg[@]}" \
             --output test-results/weekly-summary.json \
             --markdown test-results/weekly-summary.md
           cat test-results/weekly-summary.md >> "$GITHUB_STEP_SUMMARY"

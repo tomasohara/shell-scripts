@@ -3,7 +3,9 @@
 """Tests for weekly_dashboard.py."""
 
 # Local modules
+import os
 from pathlib import Path
+from unittest.mock import patch
 
 from mezcla import debug
 from mezcla.unittest_wrapper import TestWrapper, invoke_tests
@@ -91,6 +93,50 @@ class TestIt(TestWrapper):
         self.do_assert(summary["tests"]["aliases"]["total"] == 0)
         self.do_assert(summary["coverage"]["percent"] is None)
         self.do_assert("not available" in THE_MODULE.format_markdown(summary))
+
+    def test_04_records_snapshot_comparison(self):
+        """Actions metadata identifies the current and previous snapshots."""
+        debug.trace(4, f"TestIt.test_04_records_snapshot_comparison(); self={self}")
+        python_log, alias_reports, kcov_reports, _environment = self.get_result_paths()
+        write_file(
+            python_log,
+            "FYI: test_example.py 0 of 1 tests failed: 0.00%; success (100.00%); threshold=50%\n")
+        previous = {
+            "snapshot": {"commit": "previous-commit", "run_id": "122"},
+            "tests": {"python": {"failed": 0}, "aliases": {"failed": 0}},
+            "coverage": {"percent": None},
+        }
+
+        with patch.dict(os.environ, {
+                "GITHUB_SHA": "current-commit",
+                "GITHUB_REF_NAME": "development",
+                "GITHUB_RUN_ID": "123"}):
+            summary = THE_MODULE.make_summary(
+                python_log, alias_reports, kcov_reports, None, previous)
+
+        self.do_assert(summary["snapshot"] == {
+            "commit": "current-commit", "ref": "development", "run_id": "123"})
+        self.do_assert(summary["changes"]["compared_to"] == previous["snapshot"])
+        self.do_assert("previous-commit" in THE_MODULE.format_markdown(summary))
+
+    def test_05_records_explicit_legacy_comparison_run(self):
+        """An explicit baseline run remains visible without snapshot metadata."""
+        debug.trace(4, f"TestIt.test_05_records_explicit_legacy_comparison_run(); self={self}")
+        python_log, alias_reports, kcov_reports, _environment = self.get_result_paths()
+        write_file(
+            python_log,
+            "FYI: test_example.py 0 of 1 tests failed: 0.00%; success (100.00%); threshold=50%\n")
+        previous = {
+            "tests": {"python": {"failed": 0}, "aliases": {"failed": 0}},
+            "coverage": {"percent": None},
+        }
+
+        summary = THE_MODULE.make_summary(
+            python_log, alias_reports, kcov_reports, None, previous,
+            comparison_run_id="121")
+
+        self.do_assert(summary["changes"]["compared_to"] == {"run_id": "121"})
+        self.do_assert("121" in THE_MODULE.format_markdown(summary))
 
 
 if __name__ == "__main__":
