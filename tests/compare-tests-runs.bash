@@ -13,6 +13,7 @@
 # TODO:
 # - Add support for selecting a non-Linux matrix artifact.
 #
+## UPDATE 2026-12-18: extracts mean and shows excerpt of diff
 
 # Set bash regular and/or verbose tracing
 # - xtrace shows arg expansion (and often is sufficient)
@@ -218,15 +219,25 @@ isolate_and_sort_results() {
     ' "$input" > "$output" || return 1
 }
 
+function extract-mean-stats {
+    : "extracts micro success score from LOG"
+    # example: Macro success score: 86.326% (37.120/43)
+    local log="${1:-}"
+    extract_matches.perl "Micro success score: (\S+% \(\d+/\d+\))" "$log"
+}
+
 log1="$(resolve_snapshot "$1" one)" || exit 1
+score1="$(extract-mean-stats "$log1")"
 log2="$(resolve_snapshot "$2" two)" || exit 1
+score2="$(extract-mean-stats "$log2")"
 isolated1="$work_dir/isolated-one.log"
 isolated2="$work_dir/isolated-two.log"
 isolate_and_sort_results "$log1" "$isolated1"
 isolate_and_sort_results "$log2" "$isolated2"
 
+# Show result, diff excerpt, and then invoke visual diff
 echo "Comparing isolated Linux test results:" >&2
-echo "  $isolated1" >&2
-echo "  $isolated2" >&2
-## OLD: compare-log-output.sh --filter-time "$isolated1" "$isolated2"
-compare-log-output.sh --plain-diff --filter-time "$isolated1" "$isolated2"
+echo "1. $score1: $log1" >&2
+echo "2. $score2: $log2" >&2
+compare-log-output.sh --plain-diff --filter-time "$isolated1" "$isolated2" | head
+compare-log-output.sh --filter-time "$isolated1" "$isolated2"
