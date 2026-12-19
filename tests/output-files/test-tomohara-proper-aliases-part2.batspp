@@ -474,12 +474,11 @@ $ num_usage=$(remove-path-entries | count-usage-lines)
 $ [ $num_usage -eq 3 ]; echo $?
 0
 
-# note: also prunes duplicates (i.e., the second /usr/bin)
+# note: also prunes duplicates (i.e., the second /usr/bin) 
 #
 # Sample output:
-#   Retaining /usr/bin
-#   Retaining /opt/cuda/bin
 #   /usr/bin:/opt/cuda/bin
+# note: use DEBUG_LEVEL 2 to omit the retaining-dir traces
 $ XPATH="/usr/bin:/opt/games/bin:/usr/bin:/opt/cuda/bin"; DEBUG_LEVEL=2 remove-path-entries games XPATH; echo "$XPATH"
 /usr/bin:/opt/cuda/bin
 
