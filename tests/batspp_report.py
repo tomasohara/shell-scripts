@@ -107,9 +107,11 @@ DEFAULT_MIN_SCORE = 50
 # with string constant definition).
 #
 
-HOME = system.getenv_text(
-    "HOME", "~",
-    description="Home directory for user")
+## OLD:
+## HOME = system.getenv_text(
+##     "HOME", "~",
+##     description="Home directory for user")
+HOME = gh.HOME_DIR
 GITHUB_ACTIONS = system.getenv_bool(
     "GITHUB_ACTIONS", False,
     description="Running under GitHub actions")
@@ -428,7 +430,9 @@ def main():
         # The corresponding extensions follow: .batspp, .bats.outputpp, and .bats.outputpp.log
         # note: BatsPP now output above
         ## OLD: trace_excerpt(input_file, level=6)
-        trace_excerpt(output_file)
+        ## OLD: trace_excerpt(output_file)
+        ## NOTE: upped trace level for ,outputpp to avoid check-error false hits
+        trace_excerpt(output_file, level=6)
         trace_excerpt(log_file, level=4)
         # Check for common errors (e.g., command not found or insufficient permissions)
         print(gh.run(f"{check_errors_command} {log_file}"))
