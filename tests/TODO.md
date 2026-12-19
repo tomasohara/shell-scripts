@@ -8,3 +8,5 @@ An optional priority is indicated by [Pn]
 - [P3] Use subshell trick when adding supporting commands in background to avoid process id display (e.g., 'sleep 10 &' => '(sleep 10 &)).
 - [P2] Make sure tests generated and tested with DEBUG_LEVEL 3 or lower
   (e.g., add explicit EVAL_DEBUG_LEVEL)
+- [P3] Filter rename-with-file-date output (to avoid extraneous output in notebook): about 6 of 47 cases without.
+
