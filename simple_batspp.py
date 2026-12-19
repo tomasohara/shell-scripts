@@ -268,16 +268,14 @@ EVAL_DEBUG_LEVEL = system.getenv_int(
     "Debugging trace level for evaluation (e.g., 3 for usual as per mezcla)")
 
 # Some constants
-## OLD: TL = debug.TL
-##
-## Bruno: can you explain this pattern?
+## OLD: ## Bruno: can you explain this pattern?
+## NOTE (via Gemini 4 Hydrogen): this is a legacy pattern for matching an optional
+##  comment/indentation prefix at the start of embedded tests
+## (e.g., #  in a .bash script vs. plain whitespace in a .batspp file)
 _INDENT_PATTERN_BASE = r'^[^\w\$\(\n\{\}]'
 INDENT_PATTERN = _INDENT_PATTERN_BASE                  # note: recomputed in __process_tests
 BATSPP_EXTENSION = '.batspp'
 # Trace levels usually go from from 6 .. 9, but from 4 .. 7 for tom, tohara, etc.
-## OLD:
-## USER = system.getenv_text("USER", "user",
-##                           "User name")
 USER = system.USER
 T6_DEFAULT = (6 if not USER.startswith("to") else 4)
 T6 = system.getenv_int("T6", T6_DEFAULT,
@@ -446,9 +444,7 @@ class Batspp(Main):
 
         # Remap stdin to temp file
         if self.testfile == "-":
-            ## BAD: self.testfile = gh.create_temp_file(system.read_all_stdin())
             ## TODO: self.testfile = gh.create_temp_file(self.read_entire_input())
-            ## OLD: os.makedirs(TEMP_DIR, exist_ok=True)
             self.testfile = gh.write_temp_file("testfile.stdin", self.read_entire_input(),
                                                 temp_dir=TEMP_DIR)
         
@@ -513,11 +509,6 @@ class Batspp(Main):
         # Save Bats file
         system.write_file(batsfile, self.bats_content)
 
-        ## OLD:
-        ## # Add execution permission to directly run the result test file
-        ## if self.output:
-        ##     gh.run(f'chmod +x {batsfile}')
-
         # Run unless adminstrative user and --force not 
         if not SKIP_BATS:
             is_admin = my_re.search(r"\b(root|admin|adm)\b", gh.run("groups"))
@@ -535,13 +526,11 @@ class Batspp(Main):
             # uses .eval.log to avoid conflict with batspp_report.py
             eval_log = (EVAL_LOG if EVAL_LOG else (self.temp_file + ".eval.log"))
             timeout_spec = ("" if (EVAL_TIMEOUT <= 0) else f"timeout {EVAL_TIMEOUT}")
-            ## OLD: bats_output = gh.run(f'{timeout_spec} {eval_prog} {BATS_OPTIONS} {batsfile} < /dev/null 2> {eval_log}')
             ## NOTE: evaluation nomrally should be done as TL.USUAL (3)
             env_spec = "DEBUG_LEVEL={EVAL_DEBUG_LEVEL}"
             bats_output = gh.run(f'{env_spec} {timeout_spec} {eval_prog} {BATS_OPTIONS} {batsfile} < /dev/null 2> {eval_log}')
             print(bats_output)
             system.print_stderr(debug.call(T6, gh.run, f"check_errors.perl {eval_log}") or "")
-            ## OLD: debug.assertion(not my_re.search(r"^0 tests", bats_output, re.MULTILINE))
             # Allow 0 tests for empty-test-file (facilitated by Gemini 4 Argon)
             debug.assertion((not my_re.search(r"^0 tests", bats_output, re.MULTILINE))
                             or ("empty" in self.testfile))
@@ -562,7 +551,6 @@ class Batspp(Main):
                                   )
             # Note: Emit diagnostics at TL.USUAL (3) so batspp_report subprocesses (SUB_DEBUG_LEVEL=3) include them.
             # Change facilitated by Antigravity (Gemini 4 Hydrogen).
-            ## OLD: if debug.debugging(TL.VERBOSE):
             if debug.debugging(TL.USUAL):
                 self.bats_content += (
                     my_re.sub("^ +", "",
@@ -700,19 +688,16 @@ class Batspp(Main):
                 'function run-test {\n' +
                 '    local id="$1"\n' +
                 ('    echo Running test "$id"\n' if BASH_TRACE else '') +
-                ## OLD: '    let n++ || true\n' +
-                ## BAD: '    n+=1\n' +
                 ## NOTE: uses pre-increment so result is non-zero (to avoid early errexit)
                 '    (( ++n ))\n' +
                 '    result="ok"\n' +
-                ## OLD: '    eval "$id"; if [ $? -ne 0 ]; then let bad++ || true; result="not ok"; fi\n' +
-                ## BAD: '    eval "$id"; if [ $? -ne 0 ]; then bad+=1; result="not ok"; fi\n' +
                 '    eval "$id"; if [ $? -ne 0 ]; then (( ++bad )); result="not ok"; fi\n' +
                 '    echo "$result $n $id"\n' +
                 ('    if [ "$test_output_ignored" = "1" ]; then echo test ignored; fi\n' if IGNORE_SETUP_OUTPUT else '') +
                 '    }\n'
                 )
-            self.bats_content += f'tests=({" ".join(all_test_ids)}); echo "1..${{#tests[@]}}"\n'
+            self.bats_content += f'tests=({" ".join(all_test_ids)});\n'
+            self.bats_content += f'echo "1..${{#tests[@]}}"\n'
             self.bats_content += 'for id in "${tests[@]}"; do run-test "$id"; done\n'
             self.bats_content += 'echo ""\n'
             ## TODO2: output num ignored (e.g., setup/wrapup code)
@@ -778,7 +763,6 @@ class CustomTestsToBats:
             
         # Remove indent
         ## TODO?: if USE_INDENT_PATTERN and not Batspp.is_test_file:
-        ## OLD:
         if not Batspp.is_test_file:
             field = my_re.sub(fr'^{self._indent_used}', '', field, flags=my_re.MULTILINE)
 
@@ -802,12 +786,6 @@ class CustomTestsToBats:
         in_field = field
         field = self._preprocess_field(field)
 
-        ## OLD:
-        ## NOTE: Handled by normalize-whitespace in Bash test support
-        ## # Strip whitespaces
-        ## # TODO: make this optional for expected output field
-        ## field = field.strip()
-
         # Remove comments (n.b., needs to be done after comment indicators checked
         if STRIP_COMMENTS:
             debug.trace(T6, "FYI: stripping comments in output field")
@@ -816,7 +794,6 @@ class CustomTestsToBats:
             debug.trace(4, f"Error: comment in output field: {field!r}")
             
         # Remove initial and trailing quotes
-        ## OLD: field = my_re.sub(f'^(\"|\')(.*)(\"|\')$', r'\2', field)
         if not KEEP_OUTER_QUOTES:
             field = my_re.sub(r'^(\"|\')(.*)\1$', r'\2', field)
         debug.trace(T8, f"_preprocess_output({in_field!r}) == {field!r}")
@@ -904,8 +881,6 @@ class CustomTestsToBats:
         # Note: set COPY_DIR to copy files in current dir to temp. dir.
         ## TODO: temp_dir = Main.temp_base; put copy in setup if GLOBAL_TEST_DIR
         ## NOTE: GLOBAL_TEST_DIR now supported when BASH_EVAL is False (bats mode)
-        ## OLD: debug.assertion(BASH_EVAL or not GLOBAL_TEST_DIR)
-        ## OLD: gh.full_mkdir(test_folder)
         self.num_tests += 1
         setup_text = ""
         if GLOBAL_TEST_DIR:
@@ -917,12 +892,10 @@ class CustomTestsToBats:
             ##    '/bin/sh: 1: cannot open /dev/null: No such file'
             ## NOTE: Using "." for test_folder causes 'cp -Rp ./. "$test_folder"' to fail
             ## under bats ('cannot copy a directory into itself') and breaks relative out_file after cd.
-            ## BAD: test_folder = gh.form_path(".", test_subdir)
             test_folder = gh.form_path(TEMP_DIR, test_subdir)
             setup_text += (
                 f'\ttest_folder="{test_folder}"\n' +
                 f'\tmkdir --parents "$test_folder"\n' +
-                ## OLD: (f'\tcommand cp -Rp ./. "$test_folder"\n' if COPY_DIR else "") +
                 ## NOTE: excludes .git and log-files
                 (f'\tcommand rsync  --archive --exclude=".*" --exclude="log-files" ./. "$test_folder"\n' if COPY_DIR else "") +
                 (f'\tcommand chmod -R ugo+w "$test_folder"\n' if COPY_DIR else "") +
@@ -971,9 +944,6 @@ class CustomTestsToBats:
             setup_function   = f'{unspaced_title}-{setup_label}'
             self._setup_funct = setup_function
             functions_text += self._get_bash_function(setup_function, setup_text)
-        ## OLD:
-        ## has_continuation_comment = re.search(r"#\s*Continuation", entire, re.IGNORECASE)
-        ## use_setup_function = (has_setup_comment or has_continuation_comment)
         setup_call = ""
         strict_suffix = ("" if STRICT_BASH_EVAL else " || true")
         if use_setup_function:
@@ -982,7 +952,6 @@ class CustomTestsToBats:
                 system.print_error(f"Error: No setup function defined for test {unspaced_title}")
             else:
                 ## NOTE: Suppress errexit in setup function under bats when STRICT_BASH_EVAL is disabled
-                ## BAD: setup_call = ("\t" + self._setup_funct + ";\n")
                 setup_call = f"\t{self._setup_funct}{strict_suffix};\n"
         else:
             ## TODO: self._setup_funct = None
@@ -1003,7 +972,6 @@ class CustomTestsToBats:
             main_body += (
                 f'\tout_file="{out_file}"\n' +
                 ## NOTE: Suppress errexit on actual function call so bats compares output even on non-zero exit
-                ## BAD: f'\t{actual_function} >| "$out_file"\n' +
                 f'\t{actual_function} >| "$out_file"{strict_suffix}\n' +
                 f'\t{actual_var}="$(cat "$out_file")"\n')
             main_body += f'\t{expected_var}="$({expected_function})"\n'
@@ -1022,7 +990,6 @@ class CustomTestsToBats:
                               f'\t{expected_var}=ignored\n' +
                               ## NOTE: Post-increment 'let num_ignored_tests++' returns exit status 1 when 0,
                               ## which aborts bats under 'set -e'; pre-increment evaluates to >= 1 (status 0).
-                              ## BAD: '\tlet num_ignored_tests++\n' +
                               '\tlet ++num_ignored_tests\n' +
                               '\ttest_output_ignored=1\n')
             else:
@@ -1042,8 +1009,6 @@ class CustomTestsToBats:
                 ## TODO: result = repr(text).replace("\'", "\u2032")         # U+2032: prime (′)
                 if max_len is None:
                     max_len = MAX_ESCAPED_LEN
-                ## OLD: result = gh.elide(repr(text).replace("\'", '\"'), max_len=max_len)
-                ## BAD: result = gh.elide(repr(text), max_len=max_len)
                 result = repr(gh.elide(text, max_len=max_len))
                 result = result.replace("\\", "\\\\").replace('"', '\\"')
                 result = result.replace("$", "\\$").replace("`", "\\`")
@@ -1053,14 +1018,12 @@ class CustomTestsToBats:
             # note: 'actual' here is the code, but 'expected' is the output
             debug_text = ('\techo ""\n' +
                           ('\t# shellcheck disable=SC2016,SC2028\n' if FILTER_SHELLCHECK else '') +
-                          ## OLD: f"\techo '========== actual: {esc_quote_etc(actual)} =========='\n" +
                           ## NOTE: Leads to shellcheck SC2028 [expand escape sequences]; Try FILTER_SHELLCHECK.
                           f'\techo "========== actual: {esc_quote_etc(actual)} =========="\n' +
                           ## TODO?: f"\tprintf \"========== actual: '%s' ==========\\n\" {esc_quote_etc(actual)} \n" +
                           f'\techo "${actual_var}"\n' +
                           (f'\techo "${actual_var}" {verbose_print}\n' if self._verbose else "") +
                           ('\t# shellcheck disable=SC2016,SC2028\n' if FILTER_SHELLCHECK else '') +
-                          ## OLD: f"\techo '========== expect: {esc_quote_etc(expected)} =========='\n" +
                           f'\techo "========== expect: {esc_quote_etc(expected)} =========="\n' +
                           ## TODO?: f"\tprintf \"========== expect: '%s' ==========\\n\" {esc_quote_etc(expected)} \n" +
                           f'\techo "${expected_var}"\n' +
@@ -1193,7 +1156,6 @@ class CustomTestsToBats:
             helper_code = (rf"""# Helper functions
                 function normalize-whitespace {{ 
                    {tab}local text
-                   ## OLD: {tab}text=$(echo "$*" | perl -pe "s/^\s+//;  s/[ \t]+/ /g;  s/[ \t] *$//;"); 
                    {tab}text=$(echo "$*" | perl -pe "s/^[ \t]+//;  s/[ \t]+/ /g;  s/[ \t]+$//;"); 
                    {tab}echo "$text";
                 }}
@@ -1219,22 +1181,11 @@ class CustomTestsToBats:
             test_folder = gh.form_path(TEMP_DIR, "global-test-dir")
             ## NOTE: Guard copy/cd when already in test_folder because bats re-sources the .bats file
             ## for each @test after bats-exec-file has already cd'd into test_folder.
-            ## BAD:
-            ## bats_tests += (
-            ##     "# Global test directory setup\n" +
-            ##     f'test_folder="{test_folder}"\n' +
-            ##     f'mkdir --parents "$test_folder"\n' +
-            ##     (f'command cp -Rp ./. "$test_folder"\n' if COPY_DIR else "") +
-            ##     (f'command chmod -R ugo+w "$test_folder"\n' if COPY_DIR else "") +
-            ##     # note: warning added for sake of shellcheck
-            ##     f'command cd "$test_folder" || echo Warning: Unable to "cd $test_folder"\n' +
-            ##     "\n")
             bats_tests += (
                 "# Global test directory setup\n" +
                 f'test_folder="{test_folder}"\n' +
                 f'mkdir --parents "$test_folder"\n' +
                 f'if [ "$(realpath .)" != "$(realpath "$test_folder")" ]; then\n' +
-                ## OLD: (f'\tcommand cp -Rp ./. "$test_folder"\n' if COPY_DIR else "") +
                 (f'\tcommand rsync  --archive --exclude=".*" --exclude="log-files" ./. "$test_folder"\n' if COPY_DIR else "") +
                 (f'\tcommand chmod -R ugo+w "$test_folder"\n' if COPY_DIR else "") +
                 # note: warning added for sake of shellcheck
@@ -1289,7 +1240,6 @@ class CustomTestsToBats:
                 debug.trace_expr(T6, global_setup)
                 ## NOTE: Disable errexit around global setup under bats (when not STRICT_BASH_EVAL)
                 ## so non-zero setup commands (e.g., rename-with-file-date on missing dir) don't abort setup_file.
-                ## BAD: bats_tests += global_setup + "\n"
                 if (not BASH_EVAL) and (not STRICT_BASH_EVAL):
                     bats_tests += f"set +o errexit\n{global_setup}\nset -o errexit\n\n"
                 else:
@@ -1298,7 +1248,6 @@ class CustomTestsToBats:
             
             test = self._common_process(test)
             test = self._last_process(test)
-            ## OLD: bats_tests += self._convert_to_bats(test)
             test_spec, title = self._convert_to_bats(test)
             if test_spec:
                 bats_tests += test_spec
@@ -1364,7 +1313,6 @@ class CommandTests(CustomTestsToBats):
                 r'(?#setup    )((?:^ *\# *Setup\n)'        \
                               r'(?:^ *\#? *\$ +[^\n]+\n)*' \
                               r'(?:^ *\# *Actual\n))?',
-                ## OLD: fr'(?#actual   )((?:^ *{comment}? *\$ +[^\n]+\n)+)', # command line(s) [actual]
                 fr'(?#actual   )((?:^ *{comment}? *[\#\$] *[^\n]*\n)+)', # command line(s) [actual]
                 r'(?#expected )(.*)',                              # expected output
                 r'(?#end      )^ *\#?\s*\n']                       # end test (blank line)
@@ -1473,7 +1421,6 @@ class FunctionTests(CustomTestsToBats):
 
         # Disable alias adding '//' to functions
         ## TODO: example
-        ## BAD: actual = '\\' + actual
 
         result = TestFieldTypes(*[entire, title, setup, actual, expected])
         debug.trace(T7, f'batspp (test {self._test_id}) - _last_process({test}) => {result}')
@@ -1485,7 +1432,6 @@ def get_app(runtime_args=None, **kwargs):
     app = Batspp(description=__doc__.format(prog=gh.basename(__file__)),
                  use_temp_base_dir=True,
                  ## TEST: positional_arguments=[(FILENAME, 'test file path')],
-                 ## OLD: positional_arguments=[(TESTFILE, 'test file path')],
                  positional_arguments=[(TESTFILE, 'test file path', "-", "?")],
                  boolean_options=[(VERBOSE, 'show verbose debug'),
                                   (FORCE, 'Run even under admin-like account'),
