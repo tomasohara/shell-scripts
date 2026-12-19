@@ -495,9 +495,11 @@ reference-variable "$hoy $T"
 ## TODO: function quiet-unalias { unalias "$@" 2> /dev/null; echo > /dev/null; }
 function quiet-unalias {
     ## HACK: do nothing if running under bats-core
+    ## TODO2: drop as unalias only for alias/function reloads and since bats-core little used
     if [ "${BATS_TEST_FILENAME:-}" != "" ]; then
         if [ "${BATCH_MODE:-}" != "1" ]; then
-            echo "Ignoring unalias over $* for sake of bats"
+            ## OLD: echo "Ignoring unalias over $* for sake of bats"
+            startup-trace "Warning: Ignoring unalias over $* for sake of bats"
         fi
         return
     fi
