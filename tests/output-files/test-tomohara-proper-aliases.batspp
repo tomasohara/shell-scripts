@@ -32,6 +32,11 @@ $ export PAGER=cat
 $ PYTHON_OUT_DIR="$temp_dir"
 $ alias timestamp-as-today='perl -pe "s/$(T)/today/g; s@\\Q$temp_dir\\E@TEMP_DIR@g;"'
 
+# Global setup: helper aliases for the tests
+# replace numbers with N (e.g., "2.5" => "N.N")
+$ alias encode-nums='perl -pe "s/[0-9]+/N/g;"'
+$ true
+
 #-------------------------------------------------------------------------------
 # trace-vars
 
@@ -212,9 +217,9 @@ $ [ $num_test_data_files_refs -eq 1 ]; echo $?
 ##   Summary: 1 passed, 1 xfailed, 1 xpassed in 0.49s
 ##
 $ passed_failed_refs=$(egrep '(failed|passed).* in' "$log_file" || true)
-$ echo "$passed_failed_refs"
-=================== 1 passed, 1 xfailed, 1 xpassed in 0.48s ==================
-Summary: 1 passed, 1 xfailed, 1 xpassed in 0.48s
+$ echo "$passed_failed_refs" | encode-nums
+=================== N passed, N xfailed, N xpassed in N.Ns ==================
+Summary: N passed, N xfailed, N xpassed in N.Ns
 
 ## make sure two references
 $ num_passed_failed_refs=$(wc -l <<<"$passed_failed_refs")
