@@ -6,13 +6,14 @@
 # TODO3: Move into tomohara-proper-aliases.bash.
 # TODO2: * See if other macros have errors like the old git-blame-plus one (pre-2025) not outputting stderr to the log. This was compounded by pager (i.e., effectively making "cannot overwrite existing file" hidden, unless cmd-trace used).
 #
+## UPDATE 2026-12-18: makes sure parameter references have defaults
 ## UPDATE 2026-12-16: makes env var references strict
 
 function derive-ngram-frequency() {
-    file="$1"
-    ngram_size="$2"
+    file="${1:-}"
+    ngram_size="${2:-}"
     if [ "$file" = "" ]; then
-        echo "Usage: $0 file [ngram-size]"
+        echo "Usage: ${0:-} file [ngram-size]"
     fi
     #
     in_base=$(basename "$file" .txt)
@@ -22,7 +23,7 @@ function derive-ngram-frequency() {
 }
 
 function check-grammar () {
-    file="$1"
+    file="${1:-}"
     base=$(basename "$file" .txt)
     ## OLD:
     ## local language_tool_home="${LANGUAGE_TOOL_HOME:-}"
@@ -33,7 +34,7 @@ function check-grammar () {
 }
 
 function parse-text () {
-    file="$1"
+    file="${1:-}"
     base=$(basename "$file" .txt)
     ## OLD:
     ## local stanford_parser_home="${STANFORD_PARSER_HOME:-}"
@@ -76,8 +77,8 @@ function yaml-to-json {
 # ex: remove-extension fubar.list => fubar
 # ex: remove-extension .emacs => .emacs
 # ex: remove-extension .emacs.latin => .emacs
-## OLD: function remove-extension { echo "$1" | perl -pe 'chomp; s/[^\.]+$/$1\n/;'; }
-function remove-extension { echo "$1" | perl -pe 's/^(.+)\.[^\.]+\n/$1\n/;'; }
+## OLD: function remove-extension { echo "${1:-}" | perl -pe 'chomp; s/[^\.]+$/${1:-}\n/;'; }
+function remove-extension { echo "${1:-}" | perl -pe 's/^(.+)\.[^\.]+\n/${1}\n/;'; }
 
 #--------------------------------------------------------------------------------
 # Source control
@@ -92,7 +93,7 @@ function remove-extension { echo "$1" | perl -pe 's/^(.+)\.[^\.]+\n/$1\n/;'; }
 ## TODO4: move into git-aliases.bash
 #
 function git-blame-plus { 
-    local file="$1"
+    local file="${1:-}"
     local log
     local base
     ## OLD: base="$(remove-extension "$file")"
