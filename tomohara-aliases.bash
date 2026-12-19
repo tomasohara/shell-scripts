@@ -1319,7 +1319,12 @@ cond-export MY_GREP_OPTIONS "-n $skip_dirs -s"
     # TODO3: remove redundant item number (due to history and grepl)
     #    7255: 7255  [2026-03-13 22:57:03] my-gnome-terminal --title "copilot: mezcla" --no-xterm-title
     ## OLD: function grepl-hist-tail { history  | PAGER="$PAGER_NOEXIT +G" grepl "$@"; }
-    function grepl-hist-tail { history | PAGER="${PAGER_NOEXIT_TAIL:-}" grepl "$@"; }
+    ## OLD: function grepl-hist-tail { history | PAGER="${PAGER_NOEXIT_TAIL:-}" grepl "$@"; }
+    function grepl-hist-tail {
+        # note: removes line-numbers option to avoid two numeric columns at start
+        local grep_opts="$(echo "$MY_GREP_OPTIONS" | perl -pe 's/\-n / /;')"
+        history | PAGER="${PAGER_NOEXIT_TAIL:-}" MY_GREP_OPTIONS="$grep_opts" grepl "$@";
+    }
     #
     # grepl-bashrc-etc(): grep through bash rc files excluding history
     # note: see grepl-hist-tail for rationale (e.g., double grepl and potentially split args)
