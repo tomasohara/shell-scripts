@@ -1342,7 +1342,9 @@ function update-env-path {
 # all-tomohara-settings-here(): reset TOM_BIN to . and update env path vars, etc.
 # note: TOM_BIN must already be set, as it gives the old path to be replaced
 function all-tomohara-settings-here {
-    local old_tom_bin="${TOM_BIN%/}"
+    ## OLD: local old_tom_bin="${TOM_BIN%/}"
+    local old_tom_bin="${TOM_BIN:-}"
+    old_tom_bin="${old_tom_bin%/}"
     local new_tom_bin="${PWD:-}"
     local env_var
     if [ "$old_tom_bin" == "" ]; then
