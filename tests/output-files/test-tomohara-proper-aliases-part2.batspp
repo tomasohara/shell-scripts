@@ -14,6 +14,7 @@
 # - The validations are indirect (i.e., counts and patterns rather than literal
 #   text), so that rewording a usage statement doesn't break the test.
 ## Note: minor output and ls fixes facilitated by Antigravity AI Assistant using model Gemini 4 Argon (High)
+## UPDATE: Misc tweaks via Gemini 4; code cleanup to avoid extraenous prompt diff
 
 # Note:
 # - Macros with destructive or interactive side effects are only checked for
@@ -28,6 +29,14 @@
 #   TOM_BIN and PATH are left alone.
 
 # Global setup
+## DEBUG: 
+$ trace-vars DEBUG_LEVEL
+##
+# Warn if DEBUG_LEVEL >= 4: this leads to extraneous output (e.g., when sourcing files).
+$ if [ "$DEBUG_LEVEL" -ge 4 ]; then echo "Warning: notebook should be run with DEBUG_LEVEL <= 3"; fi
+DEBUG_LEVEL=3; 
+
+# Global setup
 #
 # NOTE: For reproducibility, the directory name needs to be fixed.
 $ TMP=${TMP:-/tmp}
@@ -37,11 +46,19 @@ $ command mkdir -p "$temp_dir"
 $ test_dir="$PWD"
 ## TODO1: fix-alias for pager fallback (e.g., less missing under some runners)
 $ export PAGER=cat
-# note: resolves the repo whether Jupyter is run from the root or from tests/
+# note: resolves the repo whether Jupyter is run from the root or from tests
+# With BatsPP: the repo dir is a copy, such as following:
+#    /home/testuser/temp/tmp/batspp/tmp/_subprocess_/global-test-dir
 $ if [ -e "./tomohara-proper-aliases.bash" ]; then repo_dir="$PWD"; else repo_dir="$(realpath "$PWD/..")"; fi
 # note: re-sourced so the working copy is tested, not the one installed under $TOM_BIN
 $ source "$repo_dir/tomohara-proper-aliases.bash" > "$temp_dir/source.log" 2>&1
 $ true
+
+# Global setup
+$ ORIGINAL_TOM_BIN="${TOM_BIN:-}"
+## DEBUG:
+$ trace-vars repo_dir ORIGINAL_TOM_BIN
+repo_dir=/tpo/misc/programs/bash/shell-scripts-devel; ORIGINAL_TOM_BIN=/home/testuser/bin-clone; 
 
 # Global setup: helper aliases for the tests
 # note: masks machine-specific text (temp dir, repo dir, home dir, ddmmmyy dates)
@@ -258,9 +275,9 @@ $ [ $num_warnings -eq 2 ]; echo $?
 $ ( PS_symbol='clone $'; reset-prompt-label alt-clone >/dev/null 2>&1; echo "$PS_symbol" )
 alt-clone $
 
-## TEMP
+## NOTE: Commented out to avoid extraneous differences
 # Setup
-$ trace-vars PS1 2>&1
+## DEBUG: trace-vars PS1 2>&1
 
 # Make sure the label replaced the old text but kept the trailing symbol
 # note: The changs needs to be don evia a subshell so that Bash Kernels's PS1 is retained
@@ -270,9 +287,9 @@ $ num_stale=$(echo "$new_symbol" | grep -c 'clone clone')
 $ [ $num_relabeled -eq 1 ] && [ $num_stale -eq 0 ]; echo $?
 0
 
-## TEMP
+## NOTE: Commented out to avoid extraneous differences
 # Setup
-$ trace-vars PS1 2>&1
+## DEBUG: trace-vars PS1 2>&1
 
 #...............................................................................
 # check for prompt revision when existing prompt has punctuation
@@ -458,15 +475,20 @@ $ [ $num_usage -eq 3 ]; echo $?
 0
 
 # note: also prunes duplicates (i.e., the second /usr/bin)
-$ XPATH="/usr/bin:/opt/games/bin:/usr/bin:/opt/cuda/bin"; remove-path-entries games XPATH; echo "$XPATH"
-
+#
+# Sample output:
+#   Retaining /usr/bin
+#   Retaining /opt/cuda/bin
+#   /usr/bin:/opt/cuda/bin
+$ XPATH="/usr/bin:/opt/games/bin:/usr/bin:/opt/cuda/bin"; DEBUG_LEVEL=2 remove-path-entries games XPATH; echo "$XPATH"
+/usr/bin:/opt/cuda/bin
 
 # Make sure the games entry went away, the duplicate was pruned, and the rest kept
 $ num_games=$(echo "$XPATH" | split-path | grep -c games)
 $ num_entries=$(echo "$XPATH" | split-path | wc -l)
 $ num_cuda=$(echo "$XPATH" | split-path | grep -c cuda)
 $ [ $num_games -eq 0 ] && [ $num_entries -eq 2 ] && [ $num_cuda -eq 1 ]; echo $?
-1
+0
 
 #-------------------------------------------------------------------------------
 # docker-cleanup
@@ -548,9 +570,17 @@ $ num_errors=$(grep -ci 'no such file\|command not found' "$temp_dir/atsh.log")
 $ [ $num_tom_bin -eq 1 ] && [ $num_in_path -eq 1 ] && [ $num_errors -eq 0 ]; echo $?
 0
 
-# note: the subshell above should have left the kernel's setting alone
-$ echo "TOM_BIN=$TOM_BIN" | testfilter
-TOM_BIN=HOME/bin
+## DEBUG:Show current dir
+##    TOM_BIN=/home/testuser/bin-clone
+## echo "TOM_BIN=$TOM_BIN"
+
+## BAD: This was not accounting for symbolic links
+## # note: the subshell above should have left the kernel's setting alone
+## echo "TOM_BIN=$TOM_BIN" | testfilter
+
+# Make sure TOM_BIN not modified
+$ [ "$ORIGINAL_TOM_BIN" == "$TOM_BIN" ]; echo $?
+0
 
 # Make sure the kernel's TOM_BIN was not switched to the repo
 $ [ "$TOM_BIN" != "$repo_dir" ] || [ "$test_dir" == "$repo_dir" ]; echo $?
