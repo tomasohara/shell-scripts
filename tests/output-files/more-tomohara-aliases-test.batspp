@@ -27,10 +27,10 @@ tests
 $ TMP=${TMP:-/tmp}
 ## OLD: if [ "$DEBUG_LEVEL" -lt 4 ]; then TMP=/tmp/test-more-tomohara-aliases; fi
 $ temp_dir=$TMP/more-tomohara-aliases-test
-$ rename-with-file-date "$temp_dir"
+## OLD: rename-with-file-date "$temp_dir"
+$ rename-with-file-date "$temp_dir" > /dev/null
 $ command mkdir -p "$temp_dir"
 $ command cd "$temp_dir"
-renamed '/home/testuser/temp/tmp/more-tomohara-aliases-test' -> '/home/testuser/temp/tmp/more-tomohara-aliases-test.19Dec26.3'
 
 #===============================================================================
 # TODO: find jupyter way to do divider line (or at least bash)
