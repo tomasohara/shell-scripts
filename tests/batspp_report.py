@@ -17,6 +17,7 @@
 #   as if the current directory changes (e.g., in summary_stats.bash).
 # - Use `jupyter console` to invoke a CLI verson of Jupyter (i.e., not ipython).
 #
+## UPDATE 2026-12-18: allows for running from repo dir
 ## UPDATE 2026-10-15: treats evaluation errors as failures if STOP_ON_FAILURE
 ## UPDATE 14 Sep 26: filters console tracing
 ## UPDATE 2026-12-02: runs kcov with empty stdin and a timeout (facilitated by Claude Code using Fable 5.2)
@@ -43,7 +44,10 @@ from mezcla import system
 msy = system
 from mezcla.main import Main
 from mezcla.my_regex import my_re
-parent_dir = system.real_path("..")
+## OLD: parent_dir = system.real_path("..")
+## TODO3: rework to use gh.resolve_path w/ heuristic
+script_dir = gh.form_path(gh.dirname(__file__), "..")
+parent_dir = script_dir
 try:
     ## OLD: from simple_batspp import FORCE_RUN
     from simple_batspp import FORCE_RUN, BASH_EVAL
@@ -82,7 +86,8 @@ ESSENTIAL_DIRS = [BATSPP_STORE, BATS_STORE, KCOV_STORE, TXT_STORE, BATSPP_OUTPUT
 ## ESSENTIAL_DIRS = map(gh.form_path(TMP, filename)
 ##                      for filename in [BATSPP_STORE, BATS_STORE, KCOV_STORE, TXT_STORE, BATSPP_OUTPUT_STORE])
 ESSENTIAL_DIRS_present = all(gh.file_exists(dir) for dir in ESSENTIAL_DIRS)
-THRESHOLDS_FILE = "thresholds.yaml"
+## OLD: THRESHOLDS_FILE = "thresholds.yaml"
+THRESHOLDS_FILE = gh.resolve_path("thresholds.yaml", heuristic=True)
 DEFAULT_MIN_SCORE = 50
 
 # Environment options
@@ -262,7 +267,7 @@ def select_test_files(files, test_regex=None, all_option=False, include_batspp_f
     return ipynb_files, batspp_files, avoided_files
 
 #-------------------------------------------------------------------------------
-# NOTE: *** This function is too monolithinc: it should be structured like kcov_result.py ***
+# NOTE: *** This function is too monolithic: it should be structured like kcov_result.py ***
 # TODO2: Convert batspp-proper logic into a class with a separate method for each step; the
 #    __init__ method can take one argument per command-line option to facilitate conversion).
 #
@@ -360,7 +365,8 @@ def main():
     # Resolve path for check_batspp.perl
     ## TODO3: add a class and put this in __init__
     ## OLD: check_errors_script = gh.resolve_path("../check_errors.perl"))
-    check_errors_script = gh.form_path(parent_dir, "check_errors.perl")
+    ## OLD: check_errors_script = gh.form_path(parent_dir, "check_errors.perl")
+    check_errors_script = gh.resolve_path("check_errors.perl", heuristic=True)
     check_errors_command = f"DEBUG_LEVEL=0 {check_errors_script}"
         
     def trace_excerpt(filename, level=None, num_lines=None):
@@ -447,7 +453,7 @@ def main():
     ## gh.run(f"cp -vf *.html *.input* *.yaml *.list *.rst *.txt *.text {BATS_STORE}/")
 
     # Other initialization
-
+    thresholds = {}
     if system.file_exists(THRESHOLDS_FILE):
         thresholds = load_thresholds(THRESHOLDS_FILE)
         missing_test_files = [f for f in thresholds.keys() if not system.file_exists(f)]
