@@ -1,7 +1,8 @@
 # Test of aliases defined in tomohara-proper-aliases.bash
 # See test-tomohara-proper-aliases-part2.ipynb, etc. for followup (and keep in synch).
 ## Note: minor output fix and TODO3 note facilitated by Antigravity AI Assistant using model Gemini 4 Argon (High)
-## UPDATE 2026-12-18: makes sure rus OK in strict bash eval mode; adds some specific tests
+## UPDATE 2026-12-18 2: fix path, regex escaping, and typos (facilitated by Antigravity using Gemini 4 Hydrogen)
+## UPDATE 2026-12-18: makes sure runs OK in strict bash eval mode; adds some specific tests
 
 # TODO2: add tests for, action-lint-yaml, all-tomohara-aliases,
 #     all-tomohara-settings, alt-git-extract-all-versions, calendar,
@@ -109,7 +110,8 @@ $ PYTHON_DEBUG_LEVEL=0 run-python-script template.py --help > "$log_file"
 
 ## OLD: grep -A1 '==>' "$log_file"
 ## OLD: grep -A1 '==>' "$log_file" | timestamp-as-today
-$ grep '==>' "$log_file" | timestamp-as-today | perl -pe 's/\e\[[0-9;]*[A-Za-z]//g; s@^==> TEMP_DIR/(?:test-tomohara-proper-aliases/)?(_template\\.today\\.run)(?:\\.[0-9]+\\.(?:log|out) <==)?$@==> TEMP_DIR/$1@;'
+## BAD: grep '==>' "$log_file" | timestamp-as-today | perl -pe 's/\e\[[0-9;]*[A-Za-z]//g; s@^==> TEMP_DIR/(?:test-tomohara-proper-aliases/)?(_template\\.today\\.run)(?:\\.[0-9]+\\.(?:log|out) <==)?$@==> TEMP_DIR/$1@;'
+$ grep '==>' "$log_file" | timestamp-as-today | perl -pe 's/\e\[[0-9;]*[A-Za-z]//g; s@^==> TEMP_DIR/(?:test-tomohara-proper-aliases/)?(_template\.today\.run).*$@==> TEMP_DIR/$1@;'
 ==> TEMP_DIR/_template.today.run
 ==> TEMP_DIR/_template.today.run
 
@@ -130,7 +132,8 @@ $ [ "$_PSL_" == "1" ]; echo $?
 $ PYTHON_DEBUG_LEVEL=0 run-python-script template.py --help >| "$log_file"
 ## OLD: grep -A1 '==>' "$log_file"
 ## OLD: grep -A1 '==>' "$log_file" | timestamp-as-today
-$ grep '==>' "$log_file" | timestamp-as-today | perl -pe 's/\e\[[0-9;]*[A-Za-z]//g; s@^==> TEMP_DIR/(?:test-tomohara-proper-aliases/)?(_template\\.today\\.run)(?:\\.[0-9]+\\.(?:log|out) <==)?$@==> TEMP_DIR/$1@;'
+## BAD: grep '==>' "$log_file" | timestamp-as-today | perl -pe 's/\e\[[0-9;]*[A-Za-z]//g; s@^==> TEMP_DIR/(?:test-tomohara-proper-aliases/)?(_template\\.today\\.run)(?:\\.[0-9]+\\.(?:log|out) <==)?$@==> TEMP_DIR/$1@;'
+$ grep '==>' "$log_file" | timestamp-as-today | perl -pe 's/\e\[[0-9;]*[A-Za-z]//g; s@^==> TEMP_DIR/(?:test-tomohara-proper-aliases/)?(_template\.today\.run).*$@==> TEMP_DIR/$1@;'
 ==> TEMP_DIR/_template.today.run
 ==> TEMP_DIR/_template.today.run
 
@@ -169,15 +172,23 @@ $ [ "$_PSL_" == "0" ]; echo $?
 # ============================================= 1 passed, 1 xfailed, 1 xpassed in 0.47s ===========================================
 # Summary: 1 passed, 1 xfailed, 1 xpassed in 0.47s
 
-## NOTE: currenly runs out of tests directory
-## DEBUG: echo "$PWD"
+## Global Setup
+## NOTE: currently runs out of tests directory
+## DEBUG: 
+$ trace-vars PWD
 ## /tpo/misc/programs/bash/shell-scripts-devel/tests
+## NOTE: The above is for Jupyter; with BatsPP, tests run under temp repo dir:
+##   /home/testuser/temp/tmp/batspp/tmp/_subprocess_/global-test-dir
+PWD=/tpo/misc/programs/bash/shell-scripts-devel/tests; 
 
 # Setup
 $ log_file="$temp_dir/test-python-script.log"
 ## TODO3: resolve test_jupyter_to_batspp.py path when run from tests/ or GLOBAL_TEST_DIR
 ## OLD: PYTEST_DEBUG_LEVEL=0 test-python-script tests/test_jupyter_to_batspp.py > "$log_file" 2>&1
-$ PYTEST_DEBUG_LEVEL=0 test-python-script test_jupyter_to_batspp.py > "$log_file" 2>&1
+## BAD: PYTEST_DEBUG_LEVEL=0 test-python-script test_jupyter_to_batspp.py > "$log_file" 2>&1
+$ test_script="tests/test_jupyter_to_batspp.py"
+$ [ -e "$test_script" ] || test_script="test_jupyter_to_batspp.py"
+$ PYTEST_DEBUG_LEVEL=0 test-python-script "$test_script" > "$log_file" 2>&1
 
 # current output:
 # PASSED tests/test_jupyter_to_batspp.py::TestIt::test_multiple_stdout_warning
@@ -191,7 +202,8 @@ test_jupyter_to_batspp.py::TestIt::test_multiple_stdout_warning
 test_jupyter_to_batspp.py::TestIt::test_valid_notebook
 
 # make sure test_data_file ran
-$ num_test_data_files_refs=$(grep -c test_data_file <<<"$tests_that_ran")
+## OLD: num_test_data_files_refs=$(grep -c test_data_file <<<"$tests_that_ran")
+$ num_test_data_files_refs=$(grep -c test_data_file <<<"$tests_that_ran" || true)
 $ [ $num_test_data_files_refs -eq 1 ]; echo $?
 0
 
@@ -201,10 +213,10 @@ $ [ $num_test_data_files_refs -eq 1 ]; echo $?
 ##
 $ passed_failed_refs=$(egrep '(failed|passed).* in' "$log_file" || true)
 $ echo "$passed_failed_refs"
-=================== 1 passed, 1 xfailed, 1 xpassed in 0.51s ==================
-Summary: 1 passed, 1 xfailed, 1 xpassed in 0.51s
+=================== 1 passed, 1 xfailed, 1 xpassed in 0.48s ==================
+Summary: 1 passed, 1 xfailed, 1 xpassed in 0.48s
 
-## make sure two refernces
+## make sure two references
 $ num_passed_failed_refs=$(wc -l <<<"$passed_failed_refs")
 $ [ $num_passed_failed_refs -eq 2 ]; echo $?
 0
@@ -241,7 +253,7 @@ Enumerating
 Total
 
 ## NOTE: No need to restore directory
-## OLD
+## OLD:
 ## # Setup
 ## ## TODO3: Add '# Cleanup' to [simple_]batspp.py comment-indicator flags
 ## command cd "$test_dir"
