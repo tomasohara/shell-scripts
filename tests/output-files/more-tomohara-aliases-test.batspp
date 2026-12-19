@@ -1,4 +1,9 @@
 # More tests for tomohara-aliases.bash
+#
+# TODO3: just test definitions from more-tomohara-aliases.bash:
+#    check-grammar derive-ngram-frequency git-blame-plus json-to-yaml parse-text remove-extension remove-extension yaml-to-json
+#
+## UPDATE: 2026-12-19 attempt at resurrecting the tests
 
 # Global Setup
 ## TEST: cd /usr/local/misc/programs/bash/shell-scripts-aviyan/tests
@@ -6,6 +11,7 @@
 $ alias testnum="sed -r "s/[0-9][0-9]*/N/g""
 $ alias testuser="sed -r "s/"$USER"+/userxf333/g""
 
+$ command cd "$TOM_BIN/tests"
 $ basename $PWD
 tests
 
@@ -19,12 +25,12 @@ tests
 # mkdir -p "$trash_dir"
 # command cd "$test_dir"
 $ TMP=${TMP:-/tmp}
-$ if [ "$DEBUG_LEVEL" -lt 4 ]; then TMP=/tmp/test-more-tomohara-aliases; fi
+## OLD: if [ "$DEBUG_LEVEL" -lt 4 ]; then TMP=/tmp/test-more-tomohara-aliases; fi
 $ temp_dir=$TMP/more-tomohara-aliases-test
 $ rename-with-file-date "$temp_dir"
 $ command mkdir -p "$temp_dir"
 $ command cd "$temp_dir"
-renamed '/tmp/test-more-tomohara-aliases/more-tomohara-aliases-test' -> '/tmp/test-more-tomohara-aliases/more-tomohara-aliases-test.15Oct26'
+renamed '/home/testuser/temp/tmp/more-tomohara-aliases-test' -> '/home/testuser/temp/tmp/more-tomohara-aliases-test.19Dec26.2'
 
 #===============================================================================
 # TODO: find jupyter way to do divider line (or at least bash)
@@ -33,18 +39,27 @@ renamed '/tmp/test-more-tomohara-aliases/more-tomohara-aliases-test' -> '/tmp/te
 $ echo "<html>This is a HTML file</html>" > template.html
 
 ## OLD
-# ls ../*.html
-$ command ls *.html
-template.html
+## # ls ../*.html
+## set +o verbose
+## printf '<html>This is a HTML file</html>\n' > template.html 2>/dev/null
+## command ls template.html
 
-$ dir=$(realpath "..")
-## OLD: Seperated to next cell
-# url-path ../template.html | perl -pe "s@$dir@/x/y/z@;"
+## BAD:
+## dir=$(realpath "..")
+## ## OLD: Seperated to next cell
+## # url-path ../template.html | perl -pe "s@$dir@/x/y/z@;"
 
-$ url-path ../template.html | perl -pe "s@$dir@/x/y/z@;" > url_path.out
+## BAD: url-path ../template.html | perl -pe "s@$dir@/x/y/z@;" > url_path.out
+$ dir=$(realpath ".")
+$ url-path template.html | perl -pe "s@$dir@/x/y/z@;" > url_path.out
 
-$ cat url_path.out | grep -q "file:////x/y/z/template.html" && echo "True" || echo "False"
-False
+## DEBUG:
+$ cat url_path.out
+file:///x/y/z/template.html
+
+## BAD: cat url_path.out | grep -q "file:///x/y/z/template.html" && echo "True" || echo "False"
+$ cat url_path.out | grep -q "file:///x/y/z/template.html" && echo "True" || echo "False"
+True
 
 # # Test dir alias 
 # # note: time-dependent details changed
@@ -60,10 +75,17 @@ $ touch ghi jkl
 $ echo > mno
 
 # dir | perl -pe "s/ (\d+) [\w ]{2,8}/ \1 username /; s/\w\w\w \d+ \d\d:\d\d/mon \1 hh:mm/;"
+## BAD:
+## mkdir abc def
+## touch ghi jkl
+## printf '\n' > mno
 $ dir | perl -pe "s/ (\d+) [\w ]{2,8}/ \1 username /; s/\w\w\w \d+ \d\d:\d\d/mon \1 hh:mm/;" > dir_perl.out
 
+## OLD: set +o verbose
+## BAD: printf '\n' > mno
+## BAD: dir | perl -pe "s/ (\d+) [\w ]{2,8}/ \1 username /; s/\w\w\w \d+ \d\d:\d\d/mon \1 hh:mm/;" > dir_perl.out
 $ cat dir_perl.out | head -n 4 | tail -n 1 | testnum
--rw-rw-r-- N username -user    N mon  hh:mm mno
+-rw-rw-r--     N username     N mon  hh:mm mno
 
 ## OLD:
 ## echo "Error: Important macro(s) not covered (e.g., basename-with-dir)" 1>&2
