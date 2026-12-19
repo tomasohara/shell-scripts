@@ -63,7 +63,9 @@ $show_tracing && set -o xtrace
 ## DEBUG: echo "in ${BASH_SOURCE[*]}"
 this_source_dir="$(realpath "$(dirname "${BASH_SOURCE[0]:-$0}")")"
 ## DEBUG: trace-vars this_source_dir
-source "$this_source_dir/../all-tomohara-aliases-etc.bash"
+## BAD: source "$this_source_dir/../all-tomohara-aliases-etc.bash"
+## NOTE: need settings for PYTEST_OPTS, TEMP, etc.
+SOURCE_SETTINGS=1 source "$this_source_dir/../all-tomohara-aliases-etc.bash"
 ## DEBUG: startup-trace "post-init: aliases-for-testing.bash"
 
 #-------------------------------------------------------------------------------
