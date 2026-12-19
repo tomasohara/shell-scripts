@@ -30,6 +30,10 @@ $ $calc_entropy $simple .25 .25 .25 .25
 Entropy
 2.000
 
+# Setup
+# Make sure test dir current
+$ if [ ! -e "calc_entropy.simple.input" ]; then command cd tests; fi
+
 # Show input
 $ head calc_entropy.*input* | encode-blank-line
 ==> calc_entropy.input <==
