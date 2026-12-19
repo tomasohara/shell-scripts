@@ -10,6 +10,7 @@
 # - It is safest to use a separate testing account with minimal permissions.
 #   *** Otherwise, bad things might happen to your good files! ***
 #
+## UPDATE 2026-12-18: runs alias tests from repo root (not ./tests)
 ## UPDATE 2026-12-12: merge from tighten-test-credentials branch.
 ## UPDATE 2026-11-11: reworks MY_GIT_TOKEN init
 ## UPDATE 2026-11-11: gets SSH key via TEST_SSH_KEY_FILE not repo (facilitated by Claude Code using Claude Fable 5.2)
@@ -51,9 +52,16 @@ while getopts "oh" option; do
     esac
 done
 
-# Change into testing script directory (e.g., ~/shell-scripts/tests)
+# Resolve script dir (absolute with resolved links)
 script_dir="$(realpath "$(dirname "$0")")"
-cd "$script_dir"
+
+# Make sure run out of repo root for tests in ./tests (this dir)
+## OLD:
+## # Change into testing script directory (e.g., ~/shell-scripts/tests)
+## script_dir="$(realpath "$(dirname "$0")")"
+## cd "$script_dir"
+##
+export TEST_DIR="$script_dir"
 
 # Set github credentials, either via SSH or via ~/.git-credentials
 # Note:
@@ -169,7 +177,8 @@ fi
 # 
 BATSPP_REPORT_OPTS=${BATSPP_REPORT_OPTS:-"--txt --definitions aliases-for-testing.bash"}
 # shellcheck disable=SC2086
-OUTPUT_DIR="$BATSPP_OUTPUT" TEMP_BASE="$BATSPP_TEMP" TMP="$BATSPP_TMP" PYTHONPATH="..:$PYTHONPATH" python3 ./batspp_report.py $BATSPP_REPORT_OPTS -
+## OLD: OUTPUT_DIR="$BATSPP_OUTPUT" TEMP_BASE="$BATSPP_TEMP" TMP="$BATSPP_TMP" PYTHONPATH="..:$PYTHONPATH" python3 ./batspp_report.py $BATSPP_REPORT_OPTS -
+OUTPUT_DIR="$BATSPP_OUTPUT" TEMP_BASE="$BATSPP_TEMP" TMP="$BATSPP_TMP" PYTHONPATH="..:$PYTHONPATH" python3 "$script_dir"/batspp_report.py $BATSPP_REPORT_OPTS -
 batspp_result="$?"
 
 ## NOTE: kcov is not critical, so it is not run as part of workflow tests
