@@ -17,6 +17,7 @@
 #   as if the current directory changes (e.g., in summary_stats.bash).
 # - Use `jupyter console` to invoke a CLI verson of Jupyter (i.e., not ipython).
 #
+## UPDATE 2026-12-19: fix repo-root execution paths (facilitated by Antigravity using Gemini 4 Hydrogen)
 ## UPDATE 2026-12-18: allows for running from repo dir
 ## UPDATE 2026-10-15: treats evaluation errors as failures if STOP_ON_FAILURE
 ## UPDATE 14 Sep 26: filters console tracing
@@ -32,6 +33,7 @@ import math
 import os
 import signal
 import subprocess
+import sys
 import tempfile
 
 # Installed modules
@@ -46,8 +48,14 @@ from mezcla.main import Main
 from mezcla.my_regex import my_re
 ## OLD: parent_dir = system.real_path("..")
 ## TODO3: rework to use gh.resolve_path w/ heuristic
-script_dir = gh.form_path(gh.dirname(__file__), "..")
-parent_dir = script_dir
+## NOTE: Resolve tests_dir from __file__ and add repo parent_dir to sys.path so imports work from any working directory.
+## OLD:
+## script_dir = gh.form_path(gh.dirname(__file__), "..")
+## parent_dir = script_dir
+tests_dir = gh.dirname(system.real_path(__file__))
+parent_dir = system.real_path(gh.form_path(tests_dir, ".."))
+if parent_dir not in sys.path:
+    sys.path.insert(0, parent_dir)
 try:
     ## OLD: from simple_batspp import FORCE_RUN
     from simple_batspp import FORCE_RUN, BASH_EVAL
@@ -87,7 +95,9 @@ ESSENTIAL_DIRS = [BATSPP_STORE, BATS_STORE, KCOV_STORE, TXT_STORE, BATSPP_OUTPUT
 ##                      for filename in [BATSPP_STORE, BATS_STORE, KCOV_STORE, TXT_STORE, BATSPP_OUTPUT_STORE])
 ESSENTIAL_DIRS_present = all(gh.file_exists(dir) for dir in ESSENTIAL_DIRS)
 ## OLD: THRESHOLDS_FILE = "thresholds.yaml"
-THRESHOLDS_FILE = gh.resolve_path("thresholds.yaml", heuristic=True)
+## NOTE: resolve_path(..., heuristic=True) can match stale copies under ./temp/batspp; bind directly to tests_dir.
+## BAD: THRESHOLDS_FILE = gh.resolve_path("thresholds.yaml", heuristic=True)
+THRESHOLDS_FILE = gh.form_path(tests_dir, "thresholds.yaml")
 DEFAULT_MIN_SCORE = 50
 
 # Environment options
@@ -278,7 +288,9 @@ def main():
     # Get files in test definition dir
     # note: uses TEST_DIR or basename of this file, with "." as fallback
     ## OLD: files = msy.read_directory(".")
-    test_path = system.real_path(TEST_DIR or ".")
+    ## NOTE: Default to tests_dir (not ".") when TEST_DIR is unset so running from repo root finds tests/.
+    ## BAD: test_path = system.real_path(TEST_DIR or ".")
+    test_path = system.real_path(TEST_DIR or tests_dir)
     # note: script should either run in ./tests dir or define TEST_DIR
     ## OLD: debug.assertion(test_path.endswith("tests"))
     files = msy.read_directory(test_path)
@@ -337,6 +349,11 @@ def main():
     BATSPP_FILES_OPTION = main_app.get_parsed_option(BATSPP_FILES_ARG)
     USE_SIMPLE_BATSPP = (not BATSPP_SWITCH_OPTION)
     DEFINITIONS_SCRIPT = main_app.get_parsed_option(DEFINITIONS_ARG)
+    ## NOTE: Resolve relative --definitions (e.g., aliases-for-testing.bash) against test_path when run from repo root.
+    if DEFINITIONS_SCRIPT and not system.file_exists(DEFINITIONS_SCRIPT):
+        candidate_defs = gh.form_path(test_path, DEFINITIONS_SCRIPT)
+        if system.file_exists(candidate_defs):
+            DEFINITIONS_SCRIPT = candidate_defs
     debug.trace_expr(4, NO_OPTION, TXT_OPTION, KCOV_OPTION, FORCE_OPTION, CLEAN_OPTION, BATSPP_SWITCH_OPTION, BATSPP_FILES_OPTION, USE_SIMPLE_BATSPP, DEFINITIONS_SCRIPT)
     RUN_BATS = (TXT_OPTION or not NO_OPTION)
     debug.assertion(TXT_OPTION or KCOV_OPTION)
@@ -366,7 +383,10 @@ def main():
     ## TODO3: add a class and put this in __init__
     ## OLD: check_errors_script = gh.resolve_path("../check_errors.perl"))
     ## OLD: check_errors_script = gh.form_path(parent_dir, "check_errors.perl")
-    check_errors_script = gh.resolve_path("check_errors.perl", heuristic=True)
+    ## OLD: check_errors_script = gh.resolve_path("check_errors.perl", heuristic=True)
+    check_errors_script = gh.form_path(parent_dir, "check_errors.perl")
+    if not system.file_exists(check_errors_script):
+        check_errors_script = gh.resolve_path("check_errors.perl", heuristic=True)
     check_errors_command = f"DEBUG_LEVEL=0 {check_errors_script}"
         
     def trace_excerpt(filename, level=None, num_lines=None):
@@ -456,7 +476,11 @@ def main():
     thresholds = {}
     if system.file_exists(THRESHOLDS_FILE):
         thresholds = load_thresholds(THRESHOLDS_FILE)
-        missing_test_files = [f for f in thresholds.keys() if not system.file_exists(f)]
+        ## NOTE: Threshold keys are filenames relative to tests/ (thresholds_dir), not the current working directory.
+        ## BAD: missing_test_files = [f for f in thresholds.keys() if not system.file_exists(f)]
+        thresholds_dir = gh.dirname(THRESHOLDS_FILE)
+        missing_test_files = [f for f in thresholds.keys()
+                              if not system.file_exists(gh.form_path(thresholds_dir, f))]
         debug.assertion(not missing_test_files,
                         f"Extraneous file(s) in {THRESHOLDS_FILE}: {missing_test_files}")
     
@@ -506,7 +530,10 @@ def main():
             log_file = f"{batspp_from_ipynb}.log"
             extra_args = ("--add-annots" if DETAILED_DEBUGGING else "")
             ## OLD: gh.run(f"python3 ../jupyter_to_batspp.py {extra_args} --output {batspp_from_ipynb} {testfile} 2> {log_file}")
-            gh.run(f"python3 {parent_dir}/jupyter_to_batspp.py {extra_args} --output {batspp_from_ipynb} {testfile} 2> {log_file}")
+            ## NOTE: msy.read_directory(test_path) returns bare filenames, so prepend test_path before calling jupyter_to_batspp.py.
+            ## BAD: gh.run(f"python3 {parent_dir}/jupyter_to_batspp.py {extra_args} --output {batspp_from_ipynb} {testfile} 2> {log_file}")
+            testfile_path = gh.form_path(test_path, testfile)
+            gh.run(f"python3 {parent_dir}/jupyter_to_batspp.py {extra_args} --output {batspp_from_ipynb} {testfile_path} 2> {log_file}")
             debug.call(4, gh.run, f"{check_errors_command} {log_file}", **{"output": True})
             # note: trace jupyter-to-batspp conversion and log; only if "quite detailed" (6) tracing
             # The corresponding extensions follow: .batspp, .batspp.log
