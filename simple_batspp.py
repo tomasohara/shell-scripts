@@ -106,6 +106,7 @@
 ##      perl -pe 's/^\@test "(.*)"/function $1/;' my-test.bats > my-text.bash
 ## - add examples below to help clarify processing
 ##
+## UPDATE 2026-12-18#2: adds EVAL_DEBUG_LEVEL
 ## UPDATE 2026-12-18: refines strict-mode error trapping and reworks usage
 ## UPDATE 2026-12-16: strict-eval error handling diagnostics
 ## UPDATE 2026-10-29: Adds optional timeout.
@@ -171,7 +172,8 @@ SOURCE   = 'source'   # source another file
 JUPYTER  = 'jupyter'  # run jupyter conversion (i.e., ipynb to .batspp)
 FORCE    = 'force'    # run bats even if admin-like user
 
-# Environment options
+# Contants and environment options
+TL = debug.TL
 TMP = system.getenv_text("TMP", "/tmp",
                          "Temporary directory")
 TEMP_DIR_DEFAULT = (gh.TEMP_BASE or gh.form_path(TMP, f"batspp-{os.getpid()}"))
@@ -261,9 +263,13 @@ STRICT_BASH_EVAL = system.getenv_bool(
 EVAL_TIMEOUT = system.getenv_number(
     "EVAL_TIMEOUT", -1,
     "Timeout in seconds for BatsPP evaluation (n.b., ignored if 0 or less)")
+EVAL_DEBUG_LEVEL = system.getenv_int(
+    "EVAL_DEBUG_LEVEL", TL.USUAL,
+    "Debugging trace level for evaluation (e.g., 3 for usual as per mezcla)")
 
 # Some constants
-TL = debug.TL
+## OLD: TL = debug.TL
+##
 ## Bruno: can you explain this pattern?
 _INDENT_PATTERN_BASE = r'^[^\w\$\(\n\{\}]'
 INDENT_PATTERN = _INDENT_PATTERN_BASE                  # note: recomputed in __process_tests
@@ -529,7 +535,10 @@ class Batspp(Main):
             # uses .eval.log to avoid conflict with batspp_report.py
             eval_log = (EVAL_LOG if EVAL_LOG else (self.temp_file + ".eval.log"))
             timeout_spec = ("" if (EVAL_TIMEOUT <= 0) else f"timeout {EVAL_TIMEOUT}")
-            bats_output = gh.run(f'{timeout_spec} {eval_prog} {BATS_OPTIONS} {batsfile} < /dev/null 2> {eval_log}')
+            ## OLD: bats_output = gh.run(f'{timeout_spec} {eval_prog} {BATS_OPTIONS} {batsfile} < /dev/null 2> {eval_log}')
+            ## NOTE: evaluation nomrally should be done as TL.USUAL (3)
+            env_spec = "DEBUG_LEVEL={EVAL_DEBUG_LEVEL}"
+            bats_output = gh.run(f'{env_spec} {timeout_spec} {eval_prog} {BATS_OPTIONS} {batsfile} < /dev/null 2> {eval_log}')
             print(bats_output)
             system.print_stderr(debug.call(T6, gh.run, f"check_errors.perl {eval_log}") or "")
             ## OLD: debug.assertion(not my_re.search(r"^0 tests", bats_output, re.MULTILINE))
