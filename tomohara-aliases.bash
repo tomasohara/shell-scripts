@@ -1324,7 +1324,9 @@ cond-export MY_GREP_OPTIONS "-n $skip_dirs -s"
     ## OLD: function grepl-hist-tail { history | PAGER="${PAGER_NOEXIT_TAIL:-}" grepl "$@"; }
     function grepl-hist-tail {
         # note: removes line-numbers option to avoid two numeric columns at start
-        local grep_opts="$(echo "$MY_GREP_OPTIONS" | perl -pe 's/\-n / /;')"
+        ## OLD: local grep_opts="$(echo "$MY_GREP_OPTIONS" | perl -pe 's/\-n / /;')"
+        local grep_opts
+        grep_opts="$(echo "$MY_GREP_OPTIONS" | perl -pe 's/\-n / /;')"
         history | PAGER="${PAGER_NOEXIT_TAIL:-}" MY_GREP_OPTIONS="$grep_opts" grepl "$@";
     }
     #
@@ -3698,12 +3700,18 @@ cond-export PYTHONPATH "$HOME/python:$PYTHONPATH"
 cond-export PYTEST_CMD "$TIME_CMD pytest"
 cond-export PYTEST "$NICE $PYTEST_CMD"
 #
-# add-python-path(pkg-dir): add PKG-DIR to PATH and PARENT to PYTHONPATH
+# add-python-path(pkg-dir): add PKG-DIR to PATH and its parent to PYTHONPATH
 ## HACK: make sure Mezcla/mezcla resolves before python/mezcla
 function add-python-path () {
     local package_path="${1:-}"
     local parent_path
-    parent_path=$(realpath "$package_path/..")
+    if [ ! -e "$package_path" ]; then
+        ## TODO3: upgrade to an error
+        echo "Warning: path not found in ${FUNCNAME[0]}, so not resolving parent: $package_path"
+        parent_path="$package_path/.."
+    else
+        parent_path=$(realpath "$package_path/..")
+    fi
     # add package to path (e.g., $HOME/python/Mezcla/mezcla)
     ## TODO: prepend-path-force "$package_path"
     export PATH="$package_path:$PATH"
