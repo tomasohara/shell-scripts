@@ -31,7 +31,9 @@
 # Override settings if under testing VM
 # Note: 1. Most settings off so user can override when running locally,
 # but, it is awkward to do so for docker or Github runner jobs.
-# 2. For other Github Actions env. vars, see https://www.theserverside.com/blog/Coffee-Talk-Java-News-Stories-and-Opinions/environment-variables-full-list-github-actions
+# See https://docs.github.com/en/actions/reference/workflows-and-actions/variables.
+## OLD:
+## # 2. For other Github Actions env. vars, see https://www.theserverside.com/blog/Coffee-Talk-Java-News-Stories-and-Opinions/environment-variables-full-list-github-actions
 ## OLD: if [ "$DEPLOYMENT_BASEPATH" == "/opt/runner" ]; then
 ## OLD: if [ "${DEPLOYMENT_BASEPATH:-}" == "/opt/runner" ]; then
 if [ "${GITHUB_ACTIONS:-}" == "true" ]; then
@@ -39,6 +41,8 @@ if [ "${GITHUB_ACTIONS:-}" == "true" ]; then
     export ARCHIVE_OUTPUT=1  # create tar archive under docker
     export USE_SSH_AUTH=1    # use ssh for git
     export DEBUG_LEVEL=5     # set verbose debug tracing
+    # note: sanity check with alias for GITHUB_ACTIONS
+    [ "${CI:-}" == "" ] && echo "Warning: CI not set"
 fi
 
 # Temporary settings
