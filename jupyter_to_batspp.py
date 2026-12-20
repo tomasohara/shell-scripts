@@ -120,6 +120,10 @@ TL = debug.TL
 OMIT_PROMPT = system.getenv_bool(
     "OMIT_PROMPT", False,
     desc="Omit $ prompt before commands when just outputting code (i.e., .sh)")
+PRUNE_SETUP_OUTPUT = system.getenv_bool(
+    "PRUNE_SETUP_OUTPUT", False,
+    desc="Omit output for setup blocks (n.b., now handling via simple_batspp.py)")
+RETAIN_SETUP_OUTPUT = not PRUNE_SETUP_OUTPUT
 
 class JupyterToBatspp(Main):
     """This convert Jupyter tests into Batspp tests"""
@@ -253,7 +257,8 @@ class JupyterToBatspp(Main):
                 except:
                     cell_output = ""
                     system.print_exception_info(f"extraction of output for cell {c}: {cell}")
-                if (not (is_setup or self.just_code)):
+                ## OLD: if (not (is_setup or self.just_code)):
+                if (RETAIN_SETUP_OUTPUT or not (is_setup or self.just_code)):
                     batspp_content += "".join(cell_output)
                 else:
                     debug.trace(4, f"Ignoring cell output  [cell {c + 1}]:\n\t{cell_output}")
