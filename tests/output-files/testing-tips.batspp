@@ -3,6 +3,8 @@
 # This describes how to test the Bash aliases and functions (aka "macros")
 # defined in one of the bash files from https://github.com/tomasohara/shell-scripts
 # (e.g., tomohara-proper-aliases.bash).
+#
+## UPDATE 2026-12-19: test cleanup
 ## UPDATE 2026-11-22: adds warning about partial notebook updates
 #
 # The focus is on using "example-based testing" to simplify the test suite construction,
@@ -59,6 +61,28 @@
 # - Bash is a real bear! Be careful not to spend too much learning its cryptic syntax, etc. It is
 #   OK to use simple constructs rather than idiomatic one-liners.
 
+# Global Setup
+# Set a temp directory for this test (should be unique)
+$ TMP=${TMP:-/tmp}
+# Create the directory and changed into it
+# note: if in doubt for a good random number, try the following:
+#    python -c "import random; print(random.randint(100000, 999999))"
+## OLD: temp_dir=$TMP/657398
+$ temp_dir=$TMP/testing-tips
+#
+## DEBUG:
+$ trace-vars TMP temp_dir
+#
+# Move existing file out of way
+$ rename-with-file-date "$temp_dir" > /dev/null
+#
+# Note: uses command to avoid escapes for cd/pwd aliases
+$ mkdir -p "$temp_dir"
+$ command cd "$temp_dir"
+$ command pwd
+TMP=/home/testuser/temp/tmp; temp_dir=/home/testuser/temp/tmp/testing-tips; 
+/home/testuser/temp/tmp/testing-tips
+
 # Global setup
 # Note: Put any helper aliases for your tests here
 $ alias current-time-in-seconds='date +%s'
@@ -82,6 +106,7 @@ $ alias num-sleep-processes='ps | (grep -c sleep || true)'
 $ time_before=$(current-time-in-seconds)
 $ delay=2
 $ sleep-for $delay
+delay [sleep for 2s]
 
 # Setup
 # Get time difference
@@ -126,7 +151,8 @@ $ [ "$num_sleeping" -eq 1 ]; echo $?
 # Wrapup
 # Kill the sleep process
 # note: made part of wrapup as output placement not deterministic
-$ kill-sleep >| /tmp/kill-sleep-$$.log 2>&1
+## OLD: kill-sleep >| /tmp/kill-sleep-$$.log 2>&1
+$ kill-sleep >| $temp_dir/kill-sleep-$$.log 2>&1
 
 # End of test (n.b., avoids extraneous new cells after Kernel > Restart ... Run All Cells)
 
