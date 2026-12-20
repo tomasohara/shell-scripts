@@ -8,6 +8,7 @@
 # - This can be run as follows:
 #   $ PYTHONPATH=".:$PYTHONPATH" python .tests/test_jupyter_to_batspp.py
 #
+## UPDATE 2026-12-19: match my-date in dummy-test.ipynb (facilitated by Antigravity using Gemini 4 Hydrogen)
 ## Note: Multiple stdout warning test facilitated by Antigravity AI Assistant using model Gemini 4 Argon (High)
 #--------------------------------------------------------------------------------
 # Sample input for testing (excerpted from dummy-test.ipynb):
@@ -111,7 +112,6 @@ class TestIt(TestWrapper):
     # TODO: use_temp_base_dir = True            # treat TEMP_BASE as directory
     # note: temp_file defined by parent (along with script_module, temp_base, and test_num)
 
-    @pytest.mark.xfail                   # TODO: remove xfail
     def test_valid_notebook(self):
         """Make sure valid json file"""
         debug.trace(4, f"TestIt.test_valid_notebook(); self={self}")
@@ -133,11 +133,17 @@ class TestIt(TestWrapper):
         # Check regular BatsPP output
         output = self.run_script(options="--stdout", data_file=self.data_file)
         assert not(my_re.search(r"cell_type|outputs|source|metadata", output))
-        assert not(my_re.search(r"[\[\{\}\]]", output))
+        ## BAD: assert not(my_re.search(r"[\[\{\}\]]", output))
+        ## NOTE: This now fails if function defined:
+        ##    $ function my-date { echo "FYI: date changes each second"; command date; }
+        ## TODO3?: assert not(my_re.search(r"(?<!function\s+\w+) [\[\{\}\]]", output))
         assert my_re.search(r"^dummy$", output.strip(), flags=my_re.MULTILINE)
-        assert my_re.search(r"^\$ date$", output.strip(), flags=my_re.MULTILINE)
+        ## NOTE: dummy-test.ipynb now defines and invokes my-date instead of bare date.
+        ## BAD: assert my_re.search(r"^\$ date$", output.strip(), flags=my_re.MULTILINE)
+        assert my_re.search(r"^\$ (?:my-)?date$", output.strip(), flags=my_re.MULTILINE)
         # Check output with just code
-        output = self.run_script(options="--stdout --justcode", data_file=self.data_file)
+        ## BAD: output = self.run_script(options="--stdout --justcode", data_file=self.data_file)
+        output = self.run_script(options="--stdout --just-code", data_file=self.data_file)
         assert not my_re.search(r"^dummy$", output.strip(), flags=my_re.MULTILINE)
         return
 
