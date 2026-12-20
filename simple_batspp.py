@@ -191,9 +191,11 @@ APPLY_WORKAROUNDS = system.getenv_bool(
     "APPLY_WORKAROUNDS", False,
     f"Apply common workarounds: {COMMON_WORKAROUNDS}")
 if APPLY_WORKAROUNDS:
+    # note: each setting is applied unless already set in environment
     for spec in COMMON_WORKAROUNDS.split():
         var, val = tuple(spec.split("="))
-        system.setenv(var, val)
+        ## OLD: system.setenv(var, val)
+        os.environ[var] = os.environ.get(var, val)
 PREPROCESS_BATSPP = system.getenv_bool("PREPROCESS_BATSPP", False,
                                        "Preprocess .batspp format file, removing line continuations")
 MATCH_SENTINELS = system.getenv_bool("MATCH_SENTINELS", False,
