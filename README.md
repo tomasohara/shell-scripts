@@ -44,3 +44,8 @@ $ for f in $(grep --files-with-matches $'\t' *.bash *.perl *.sh *.py *.csh); do 
 ```
 
 This should be used with caution, so carefully review the diffs against the repo before checking in.
+
+## CI/CD, etc.
+
+ [![Weekly-Test-Dashboard](https://github.com/tomasohara/shell-scripts/actions/workflows/weekly-test-dashboard.yml/badge.svg) ┃
+ ](https://github.com/tomasohara/shell-scripts/actions/workflows/weekly-test-dashboard.yml)
