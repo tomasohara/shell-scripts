@@ -76,6 +76,7 @@
 # - Used when testing aliases: see tests/batspp_report.py.
 # - Keep trace level 6 or higher for non-error output.
 #
+## UPDATE 2026-12-19: ensure --just-code omits cell output even when RETAIN_SETUP_OUTPUT is True (facilitated by Antigravity using Gemini 4 Hydrogen)
 ## UPDATE 13 Sep 26: Adds OMIT_PROMPT (for .sh output).
 ## Note: Multiple stdout warning facilitated by Antigravity AI Assistant using model Gemini 4 Argon (High)
 
@@ -258,7 +259,9 @@ class JupyterToBatspp(Main):
                     cell_output = ""
                     system.print_exception_info(f"extraction of output for cell {c}: {cell}")
                 ## OLD: if (not (is_setup or self.just_code)):
-                if (RETAIN_SETUP_OUTPUT or not (is_setup or self.just_code)):
+                ## NOTE: RETAIN_SETUP_OUTPUT defaults to True, so OR'ing it first made --just-code a no-op.
+                ## BAD: if (RETAIN_SETUP_OUTPUT or not (is_setup or self.just_code)):
+                if (not self.just_code) and (RETAIN_SETUP_OUTPUT or not is_setup):
                     batspp_content += "".join(cell_output)
                 else:
                     debug.trace(4, f"Ignoring cell output  [cell {c + 1}]:\n\t{cell_output}")
