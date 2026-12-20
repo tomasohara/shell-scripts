@@ -2,6 +2,7 @@
 #
 # Send the weekly dashboard through the SMTP configuration supplied by Actions.
 #
+## TODO2: convert to mezcla (e.g., arg parsing)
 ## NOTE: Initial dashboard email delivery facilitated by GitHub Copilot (GPT-5.6 Terra).
 
 """Send the weekly test dashboard email through SMTP STARTTLS."""
@@ -15,7 +16,11 @@ from email.message import EmailMessage
 from email.utils import formatdate, make_msgid
 from pathlib import Path
 
+# Local modules
+from mezcla import debug
 
+# Constants
+TL = debug.TL
 REQUIRED_ENVIRONMENT = (
     "SMTP_HOST",
     "SMTP_PORT",
@@ -92,4 +97,6 @@ def main():
 
 
 if __name__ == "__main__":
+    debug.trace_current_context(level=TL.QUITE_VERBOSE)
+    debug.trace(5, f"module __doc__: {__doc__}")
     main()
