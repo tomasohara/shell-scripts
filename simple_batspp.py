@@ -277,9 +277,12 @@ INDENT_PATTERN = _INDENT_PATTERN_BASE                  # note: recomputed in __p
 BATSPP_EXTENSION = '.batspp'
 # Trace levels usually go from from 6 .. 9, but from 4 .. 7 for tom, tohara, etc.
 USER = system.USER
-T6_DEFAULT = (6 if not USER.startswith("to") else 4)
+## OLD: T6_DEFAULT = (6 if not USER.startswith("to") else 4)
+TOM_USERS = ["tomohara", "tohara"]
+T6_DEFAULT = (6 if (not USER in TOM_USERS) else 4)
 T6 = system.getenv_int("T6", T6_DEFAULT,
                        "Trace level to use for T6")
+T5 = (T6 - 1)
 T7 = (T6 + 1)
 T8 = (T7 + 1)
 T9 = (T8 + 1)
@@ -791,7 +794,7 @@ class CustomTestsToBats:
             debug.trace(T6, "FYI: stripping comments in output field")
             field = my_re.sub(r'^\s*\#.*\n', '', field, flags=re.MULTILINE)
         elif (my_re.search(r'^\s*\#.*\n', field, flags=re.MULTILINE) and not ALLOW_COMMENTS):
-            debug.trace(4, f"Error: comment in output field: {field!r}")
+            debug.trace(T5, f"Error: comment in output field: {field!r}")
             
         # Remove initial and trailing quotes
         if not KEEP_OUTER_QUOTES:
@@ -811,13 +814,15 @@ class CustomTestsToBats:
             debug.trace(T7, f'batspp (test {self._test_id}) - indent founded: "{self._indent_used}"')
 
         # Preprocess command and output fields
-        ## TODO4: uses T6 instead of 5 in traces (likewise elsewhere)
+        ## OLD: ## TODO4: uses T6 instead of 5 in traces (likewise elsewhere)
         entire = test.entire
         title = test.title
         setup = self._preprocess_command(test.setup)
-        debug.trace_expr(5, test.actual)
+        ## OLD: debug.trace_expr(5, test.actual)
+        debug.trace_expr(T6, test.actual)
         actual = self._preprocess_command(test.actual)
-        debug.trace_expr(5, actual)
+        ## OLD: debug.trace_expr(5, actual)
+        debug.trace_expr(T6, actual)
         expected = self._preprocess_output(test.expected)
 
         result = TestFieldTypes(*[entire, title, setup, actual, expected])
