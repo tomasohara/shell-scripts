@@ -166,8 +166,9 @@ fi
 # 
 BATSPP_REPORT_OPTS=${BATSPP_REPORT_OPTS:-"--txt --definitions aliases-for-testing.bash"}
 # shellcheck disable=SC2086
-OUTPUT_DIR="$BATSPP_OUTPUT" TEMP_BASE="$BATSPP_TEMP" TMP="$BATSPP_TMP" PYTHONPATH="..:$PYTHONPATH" python3 "$script_dir"/batspp_report.py $BATSPP_REPORT_OPTS -
+APPLY_WORKAROUNDS=1 OUTPUT_DIR="$BATSPP_OUTPUT" TEMP_BASE="$BATSPP_TEMP" TMP="$BATSPP_TMP" PYTHONPATH="..:$PYTHONPATH" python3 "$script_dir"/batspp_report.py $BATSPP_REPORT_OPTS -
 batspp_result="$?"
+## OLD: OUTPUT_DIR="$BATSPP_OUTPUT" TEMP_BASE="$BATSPP_TEMP" TMP="$BATSPP_TMP" PYTHONPATH="..:$PYTHONPATH" python3 "$script_dir"/batspp_report.py $BATSPP_REPORT_OPTS -
 
 ## NOTE: kcov is not critical, so it is not run as part of workflow tests
 ## TODO: python3 ./kcov_result.py --list --summary --export | tee summary_stats.txt
