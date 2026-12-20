@@ -106,6 +106,7 @@
 ##      perl -pe 's/^\@test "(.*)"/function $1/;' my-test.bats > my-text.bash
 ## - add examples below to help clarify processing
 ##
+## UPDATE 2026-12-20: rsync option revision and consolidation
 ## UPDATE 2026-12-18#2: adds EVAL_DEBUG_LEVEL
 ## UPDATE 2026-12-18: refines strict-mode error trapping and reworks usage
 ## UPDATE 2026-12-16: strict-eval error handling diagnostics
@@ -268,6 +269,8 @@ EVAL_TIMEOUT = system.getenv_number(
 EVAL_DEBUG_LEVEL = system.getenv_int(
     "EVAL_DEBUG_LEVEL", TL.USUAL,
     "Debugging trace level for evaluation (e.g., 3 for usual as per mezcla)")
+# Options for rsync in support of COPY_DIR: excludes .git and log-files
+RSYNCH_OPTIONS = '--archive --exclude=".*" --exclude="log-files" --exclude="old" --exclude="backup"'
 
 # Some constants
 ## OLD: ## Bruno: can you explain this pattern?
@@ -903,8 +906,7 @@ class CustomTestsToBats:
             setup_text += (
                 f'\ttest_folder="{test_folder}"\n' +
                 f'\tmkdir --parents "$test_folder"\n' +
-                ## NOTE: excludes .git and log-files
-                (f'\tcommand rsync  --archive --exclude=".*" --exclude="log-files" ./. "$test_folder"\n' if COPY_DIR else "") +
+                (f'\tcommand rsync {RSYNCH_OPTIONS} ./. "$test_folder"\n' if COPY_DIR else "") +
                 (f'\tcommand chmod -R ugo+w "$test_folder"\n' if COPY_DIR else "") +
                 # note: warning added for sake of shellcheck
                 f'\tbuiltin cd "$test_folder" || echo Warning: Unable to "cd $test_folder"\n')
@@ -1193,7 +1195,7 @@ class CustomTestsToBats:
                 f'test_folder="{test_folder}"\n' +
                 f'mkdir --parents "$test_folder"\n' +
                 f'if [ "$(realpath .)" != "$(realpath "$test_folder")" ]; then\n' +
-                (f'\tcommand rsync  --archive --exclude=".*" --exclude="log-files" ./. "$test_folder"\n' if COPY_DIR else "") +
+                (f'\tcommand rsync {RSYNCH_OPTIONS} ./. "$test_folder"\n' if COPY_DIR else "") +
                 (f'\tcommand chmod -R ugo+w "$test_folder"\n' if COPY_DIR else "") +
                 # note: warning added for sake of shellcheck
                 f'\tcommand cd "$test_folder" || echo Warning: Unable to "cd $test_folder"\n' +
