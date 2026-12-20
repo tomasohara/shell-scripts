@@ -33,7 +33,8 @@
 # but, it is awkward to do so for docker or Github runner jobs.
 # 2. For other Github Actions env. vars, see https://www.theserverside.com/blog/Coffee-Talk-Java-News-Stories-and-Opinions/environment-variables-full-list-github-actions
 ## OLD: if [ "$DEPLOYMENT_BASEPATH" == "/opt/runner" ]; then
-if [ "${DEPLOYMENT_BASEPATH:-}" == "/opt/runner" ]; then
+## OLD: if [ "${DEPLOYMENT_BASEPATH:-}" == "/opt/runner" ]; then
+if [ "${GITHUB_ACTIONS:-}" == "true" ]; then
     echo "FYI: Enabling settings for Github Runner: USE_SSH_AUTH, etc."
     export ARCHIVE_OUTPUT=1  # create tar archive under docker
     export USE_SSH_AUTH=1    # use ssh for git
