@@ -45,8 +45,16 @@ jobs:
     # note: The tests normally take around 15 minutes, so this avoids a hangup running until the 6-hour limit
     ## NOTE: Timeout facilitated by Claude Code (Fable 5.2); see the cancelled runs from Nov 2026.
     timeout-minutes: 60
+    env:
+      ## DEBUG:
+      DEBUG_LEVEL: 6
 
     steps:
+      - name: Display Environment
+        ## TODO: Make this step debug only
+        run: |
+          printenv | sort
+
       - name: Prune Unused Software Directories
         # note: Needed occasionally to ensure enough space for dependencies
         run: |
@@ -70,6 +78,7 @@ jobs:
             ${{ runner.os }}-pip-
 
       - name: Install Dependencies
+        ## TODO2: put in common yaml file
         run: |
           ## OLD:
           ## pip install --verbose --requirement requirements.txt
