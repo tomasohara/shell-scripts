@@ -153,7 +153,7 @@
 # - Remove () from function definitions.
 # - Add error checking in functions for unspecified arguments.
 # - Make sure all function variables use local.
-# - Add upcase alias (perl -pe 's/(.*)/\U\1\e/g;')
+# - Add upcase alias (perl -pe 's/(.*)/\U${1}\e/g;')
 # - Make sure functions don't refer to undefined macros (e.g., defined later).
 # - Main environment variables (e.g., HOST, DEFAULT_HOST, etc.)!
 #     DEFAULT_HOST: (remote) hostname which gets omitted from xterm title
@@ -989,8 +989,8 @@ if [ "${OSTYPE:-}" = "solaris" ]; then other_file_args=""; fi
 ## NOTE: Unfortunately clear clobbers the terminal scrollback buffer.
 ## via https://askubuntu.com/questions/792453/how-to-stop-clear-from-clearing-scrollback-buffer:
 ##    type CTRL+L instead of clear
-## TAKE1: alias cls="printf '\33[H\33[2J'"
-##   where \33 is octal code for Escape (i.e., 0x1B)
+## TAKE1: alias cls="printf '\033[H\033[2J'"
+##   where \033 is octal code for Escape (i.e., 0x1B)
 ## TAKE2
 ## OLD: alias clear="echo 'use cls instead (or command clear)'"
 alias clear="echo -e 'use cls instead; or\n\tcommand clear'"
@@ -1677,12 +1677,12 @@ trace "Miscellaneous commands"
 ## OLD: alias hist='history $LINES'
 function hist { history $LINES; }
 # Removes timestamp from history (e.g., " 1972  [2014-05-02 14:34:12] dir *py" => " 1972  dir *py")
-# TEST: function hist { h | perl -pe 's/^(\s*\d+\s*)(\[[^\]]+\])(.*)/\1\3/;'; }
+# TEST: function hist { h | perl -pe 's/^(\s*\d+\s*)(\[[^\]]+\])(.*)/${1}${3}/;'; }
 # note: function used to simplify specification of quotes
 ## OLD: quiet-unalias h
 # hist-recent: show recent history without timestamp
 # example: "32832  [2026-12-15 17:55:40] hist | tail -3" => "32832   hist | tail -3"
-function hist-recent { hist | perl -pe 's/^(\s*\d+\s*)(\[[^\]]+\])(.*)/\1\3/;'; }
+function hist-recent { hist | perl -pe 's/^(\s*\d+\s*)(\[[^\]]+\])(.*)/${1}${3}/;'; }
 # h: same as hist-recent
 alias h='hist-recent'
 # hist-bar: show hist without entry numbers (i.e., just commands)
@@ -1694,12 +1694,12 @@ function hist-bare { hist-recent | perl -pe 's/^\d+\s+//;'; }
 ## OLD: function asctime() { perl -e "print (scalar localtime(${1:-}));"; echo ""; }
 function asctime() { perl -e "print (scalar localtime(${1:-}));"; echo ""; }
 # filter-dirnames: strip directory names from ps listing (TODO: rename as strip-dirnames)
-## OLD: function filter-dirnames () { perl -pe 's/\/[^ \"]+\/([^ \/\"]+)/\1/g;'; }
+## OLD: function filter-dirnames () { perl -pe 's/\/[^ \"]+\/([^ \/\"]+)/${1}/g;'; }
 function filter-dirnames () { perl -pe 's/\/[^ \"]+\/([^ \/\"]+)/${1}/g;'; }
 
 # comma-ize-number(): add commas to numbers in stdin
 # EX: echo "1234567890" | comma-ize-number => 1,234,567,890
-function comma-ize-number () { perl -pe 'while (/\d\d\d\d/) { s/(\d)(\d\d\d)([^\d])/\1,\2\3/g; } '; }
+function comma-ize-number () { perl -pe 'while (/\d\d\d\d/) { s/(\d)(\d\d\d)([^\d])/${1},${2}${3}/g; } '; }
 #
 # apply-numeric-suffixes([once=0]): converts numbers in stdin to use K/M/G suffixes.
 # Notes:
@@ -1721,7 +1721,7 @@ function apply-numeric-suffixes () {
 # note: (?=\s) is lookahead pattern (see perlre manpage)
 #
 function apply-usage-numeric-suffixes() {
-    perl -pe 's@^(\d+)(?=\s)@\1 * 1024@e;' | apply-numeric-suffixes 1
+    perl -pe 's@^(\d+)(?=\s)@${1} * 1024@e;' | apply-numeric-suffixes 1
 }
 # TODO: rework so that pp version saved in file
 alias usage-pp='usage | apply-usage-numeric-suffixes | $PAGER'
@@ -2302,7 +2302,7 @@ function heuristic-notes-entry-gr-aux() {
     regex=$(echo "$regex" | perl -pe "s/ |(\.\*)/\|/g;")
     perlgrep -para -i "$regex" $note_files 2>&1 | convert-emoticons-stdin | less-pattern "$regex";
     ## TEST: for sake of less pattern highlighting', converts newlines to returns
-    ## perlgrep -para -i "$regex" $note_files 2>&1 | convert-emoticons-stdin | perl -pe 's/\n(.)/\r\1/g;' | less-pattern "$regex";
+    ## perlgrep -para -i "$regex" $note_files 2>&1 | convert-emoticons-stdin | perl -pe 's/\n(.)/\r${1}/g;' | less-pattern "$regex";
 
 }
 }   # end shellcheck block
@@ -2456,7 +2456,7 @@ function show-macros-proper {
     local pattern="${*:-.}"
     # note: first filters by likely alias or function definititions
     # ex: "alias move='mv'", "setenv () {\n    export "${1:-}"="${2:-}"\n}"
-    show-macros "$pattern" | $EGREP '(^alias)|( \(\) $)' | perl -pe 's/alias ([^=]+)=.*/\1/;  s/^(\S+) \(\)/\1/;' | $EGREP "$pattern" | sort;
+    show-macros "$pattern" | $EGREP '(^alias)|( \(\) $)' | perl -pe 's/alias ([^=]+)=.*/${1}/;  s/^(\S+) \(\)/${1}/;' | $EGREP "$pattern" | sort;
 }
 # display-macros(pattern): show definition(s) of alias or function matching pattern in name
 function display-macros {
@@ -2498,8 +2498,8 @@ alias comma-sort="sort -t ','"
 function para-sort() { perl -00 -e '@paras=(); while (<>) {push(@paras, $_);} print(join("\n", sort @paras));' "$@"; }
 #
 # echoize: output stdin (e.g., command output) on single line, as if echo $(command)
-## BAD: alias echoize="perl -pe 's/\n(.)/ \1/;'"
-## TODO: alias echoize="perl -pe 's/\n(.)/ \\1/;'"
+## BAD: alias echoize="perl -pe 's/\n(.)/ ${1}/;'"
+## TODO: alias echoize="perl -pe 's/\n(.)/ \${1}/;'"
 function echoize { perl -0777 -pe 's/\n/ /g;  s/\s/ /g;  s/$/\n/;'; }
 
 #-------------------------------------------------------------------------------
@@ -2546,7 +2546,7 @@ alias 2bib='bibitem2bib'
 trace "adhoc unix aliases (e.g., showing or killing processes, etc.)"
 
 # TODO: generate aliases for .sh and .perl scripts automatically
-# ls *.sh *.perl | perl -pe "s/(\w+)\.\w+/alias \1='$&'/g; s/(\w+.perl)/perl- \1/g;" >| _all_alias.list
+# ls *.sh *.perl | perl -pe "s/(\w+)\.\w+/alias ${1}='$&'/g; s/(\w+.perl)/perl- ${1}/g;" >| _all_alias.list
 ##
 ## TODO2: deprecate old aliases (e.g., unattested in recent Bash history files)
 ##
@@ -3017,7 +3017,7 @@ function perl-print-n () { perl -e "printf \"${1:-}\";"; }
 #
 # quote-tokens(): puts double quote around each token on commnd line
 # note: used to circumvent google search's annoying search term dropping
-function quote-tokens () { echo "$@" | perl -pe 's/(\S+)/"\1"/g;'; }
+function quote-tokens () { echo "$@" | perl -pe 's/(\S+)/"${1}"/g;'; }
 
 # sleep-for(seconds, [message], [delay_spec]): sleep for SECONDS with MESSAGE (e.g., "delay") and DELAY_SPEC (e.g., "[sleep for Ns]")
 function sleep-for {
@@ -3780,7 +3780,7 @@ function python-lint-full() {
     ## TODO3:
     ## local pylint_out="$TMP/_pylint-$$.out"
     ## PYTHONPATH="$root:$PYTHONPATH" $NICE pylint "$@" >| "$pylint_out"
-    ## perl -00 -ne 'while (/(\n\S+:\s*\d+[^\n]+)\n( +)/) { s/(\n\S+:\s*\d+[^\n]+)\n( +)/\1\r${2:-}/mg; } print("$_");' "$pylint_out" 2>&1 | $PAGER;
+    ## perl -00 -ne 'while (/(\n\S+:\s*\d+[^\n]+)\n( +)/) { s/(\n\S+:\s*\d+[^\n]+)\n( +)/${1}\r${2:-}/mg; } print("$_");' "$pylint_out" 2>&1 | $PAGER;
     ## funciton check-python-lint-status { ... if [[ $pylint_result =~ [0-9]:[0-9] ]] ...};
     ## check-python-lint-status "$pylint_out"
     ## TODO1: explain and fix the above while loop (e.g., line-continuation support)!
@@ -4207,7 +4207,7 @@ function shell-check {                  ## TOM-IDIOSYNCRATIC
     verbose=$(is-true "VERBOSE")
     $verbose && echo "Exclusions: $exclude"
     # shellcheck disable=SC2086
-    shell-check-full $exclude_args "$@" | perl -0777 -pe 's/\n\s+(Did you mean:)/\n\1/g;';
+    shell-check-full $exclude_args "$@" | perl -0777 -pe 's/\n\s+(Did you mean:)/\n${1}/g;';
 }
 
 #-------------------------------------------------------------------------------
