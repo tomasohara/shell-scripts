@@ -1,6 +1,8 @@
 # Overview of testing infrastructure for Bash aliases/functions
 #
 # NOTE: Includes work-in-progress revision to testing paradigm.
+#
+## UPDATE 2026-12-19: test cleanup
 ## UPDATE 2026-11-22: adds warning about partial notebook updates
 ## UPDATE 14 Sep 26: tips on simple example-based testing without inflating test count
 #
@@ -179,26 +181,33 @@ $ fi
 # *** All output from one run to the next needs to be the same ***
 # Set a temp directory for this test (should be unique)
 $ TMP=${TMP:-/tmp}
-$ if [ -z "$DEBUG_LEVEL" ] || [ "$DEBUG_LEVEL" -lt 4 ]; then TMP=/tmp/test-README; fi
+## OLD: if [ -z "$DEBUG_LEVEL" ] || [ "$DEBUG_LEVEL" -lt 4 ]; then TMP=/tmp/test-README; fi
 ## OLD: Returns the error: bash: [: : integer expression expected
 # if [ "$DEBUG_LEVEL" -lt 4 ]; then TMP=/tmp/test-tips; fi
 #
 
-# Setup
+# Global Setup
 # Create the directory and changed into it
 # note: if in doubt for a good random number, try the following:
 #    python -c "import random; print(random.randint(100000, 999999))"
-$ temp_dir=$TMP/657398
+## OLD: temp_dir=$TMP/657398
+$ temp_dir=$TMP/README
+#
+# Move existing file out of way
+$ rename-with-file-date "$temp_dir" > /dev/null
+#
 # Note: uses command to avoid escapes for cd/pwd aliases
 $ mkdir -p "$temp_dir"
 $ command cd "$temp_dir"
 $ command pwd
+/home/testuser/temp/tmp/README
 
 # TEMP: 
 # To avoid issues with 'rm -r' the file clobber operator is used (i.e., ">|")
 # That itself is dangerous, so the filenames start and end with _ to minimize conflict.
 # For example, "file.txt" => "_file.txt_").
 
+# Setup
 # Create test file with letters
 $ echo "a b c D E F" >| _abcDEF_.txt_
 $ cat _abcDEF_.txt_
