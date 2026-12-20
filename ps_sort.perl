@@ -93,7 +93,9 @@ my($is_mac) = ($OSTYPE =~ ".*darwin.*") ? 1 : 0;
 ## HACK: use lowercase lines/columns so that not trumped by environment
 ## TODO: add option to init_var to disable environment value check
 &init_var(*LINES, 42);
-&init_var(*COLUMNS, 80);
+## OLD: &init_var(*COLUMNS, 80);
+my($DEFAULT_COUMNS) = 80;
+&init_var(*COLUMNS, $DEFAULT_COUMNS);
 $lines = ($full ? &MAXINT : $LINES) if ! defined($lines);
 $columns = ($full ? &MAXINT : $COLUMNS) if ! defined($columns);
 &debug_print(&TL_VERBOSE, "#rows/#colums: ($lines/$columns)\n");
@@ -167,6 +169,7 @@ if (!defined($ARGV[0])) {
     $note .= "- Use -time2num for converting time field to seconds when sorting\n";
     $note .= "- env-var LINES determines number of entries.\n";
     $note .= "- env-var COLUMNS determines width.\n";
+    $note .= "- Warning: narrow terminal windows can cause field resolution issue..\n";
 
     # Note: Removes extraneous newline in last example, so that the examples
     # can be reordered without having to worry about newline convention.
@@ -272,7 +275,9 @@ for ($t = 1; $t <= $num_times; $t++) {
     eval "*xyz = *$by";
     ## OLD: *xyz = *cpu if (!defined($xyz[0]));
     if (!defined($xyz[0])) {
-        print STDERR "Error: bad sort field ($by): using cpu\n";
+        ## OLD: print STDERR "Error: bad sort field ($by): using cpu\n";
+	## TODO2: rework header initialization to use wide columns (e.g. `COLUMNS=132 ps ...`)
+	print STDERR "Error: bad sort field ($by): using cpu; check terminal width ($COLUMNS vs default $DEFAULT_COUMNS)\n";
         *xyz = *cpu;
     }
 
