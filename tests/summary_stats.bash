@@ -56,11 +56,6 @@ done
 script_dir="$(realpath "$(dirname "$0")")"
 
 # Make sure run out of repo root for tests in ./tests (this dir)
-## OLD:
-## # Change into testing script directory (e.g., ~/shell-scripts/tests)
-## script_dir="$(realpath "$(dirname "$0")")"
-## cd "$script_dir"
-##
 export TEST_DIR="$script_dir"
 
 # Set github credentials, either via SSH or via ~/.git-credentials
@@ -84,15 +79,9 @@ export TEST_REPO_USER="${TEST_REPO_USER:-scrappycito}"
 # - Without the key, SSH authentication is disabled (e.g., pull request from fork).
 TMP="${TMP:-/tmp}"
 ##
-## OLD:
-## ssh_key_file="${SSH_KEY_FILE:-_TODO-shell-scripts.pem}"
-## ssh_key_path="$TMP/$ssh_key_file"
 # note: ssh_key_path is temporary file holding the key (e.g., from repo secret)
 ssh_key_path="$TMP/temp-shell-scripts-user.pem"
 ##
-## BAD:
-## cp -vf "${script_dir}/$ssh_key_file" "$ssh_key_path"
-## chmod --changes go-rw "$ssh_key_path"
 ssh_key_source="${TEST_SSH_KEY_FILE:-}"
 if [ -s "$ssh_key_source" ]; then
     cp -vf "$ssh_key_source" "$ssh_key_path"
@@ -167,7 +156,7 @@ if [ "${REMAP_TMP:-0}" = "1" ]; then
 fi
 
 ## TEMP: Enable flag for deleting aliases in order to force fail some tests
-## NOTE: this enables a bunch of alias removals in all-tomohara-aliases-etc.bas
+## NOTE: this enables a bunch of alias removals in all-tomohara-aliases-etc.bash
 ## export DIR_ALIAS_HACK=1
 
 # Run the set of alias tests, making sure Tom's aliases are defined
@@ -177,7 +166,6 @@ fi
 # 
 BATSPP_REPORT_OPTS=${BATSPP_REPORT_OPTS:-"--txt --definitions aliases-for-testing.bash"}
 # shellcheck disable=SC2086
-## OLD: OUTPUT_DIR="$BATSPP_OUTPUT" TEMP_BASE="$BATSPP_TEMP" TMP="$BATSPP_TMP" PYTHONPATH="..:$PYTHONPATH" python3 ./batspp_report.py $BATSPP_REPORT_OPTS -
 OUTPUT_DIR="$BATSPP_OUTPUT" TEMP_BASE="$BATSPP_TEMP" TMP="$BATSPP_TMP" PYTHONPATH="..:$PYTHONPATH" python3 "$script_dir"/batspp_report.py $BATSPP_REPORT_OPTS -
 batspp_result="$?"
 
@@ -187,7 +175,6 @@ batspp_result="$?"
 # Generate output log when -o option enabled
 if $output_log; then
     # note: paragraph mode use to get entire context (n.b., tests should encode newlines)
-    ## OLD: perlgrep.perl -para "^not ok" "$(find "$BATSPP_OUTPUT" -name '*outputpp.out')" /dev/null >| summary_stats.log 2>&1
     perlgrep.perl -para "^not ok" $(find "$BATSPP_OUTPUT" -name '*outputpp.out') /dev/null >| summary_stats.log 2>&1
 fi
 
@@ -221,7 +208,6 @@ if [ "${SCP_OUTPUT:-0}" == "1" ]; then
     #
     remote_spec="ubuntu@ec2-54-191-214-184.us-west-2.compute.amazonaws.com:xfer"
     echo "scp'ing $tar_base.tar.gz to $remote_spec"
-    ## BAD: scp -P 22 -i "$ssh_key_file" -o StrictHostKeyChecking=no "$tar_base.tar.gz" $remote_spec
     scp -P 22 -i "$ssh_key_path" -o StrictHostKeyChecking=no "$tar_base.tar.gz" $remote_spec
 fi
 
