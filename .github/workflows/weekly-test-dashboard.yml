@@ -46,7 +46,8 @@ jobs:
     # note: The tests normally take around 15 minutes, so this avoids a hangup running until the 6-hour limit
     ## NOTE: Timeout facilitated by Claude Code (Fable 5.2); see the cancelled runs from Nov 2026.
     timeout-minutes: 60
-    env
+    ## BAD: env
+    env:
       ## DEBUG:
       DEBUG_LEVEL: 6
       ## NOTE: moved up so can be traced (with obfuscation)
