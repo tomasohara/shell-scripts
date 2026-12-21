@@ -290,7 +290,7 @@ jobs:
         # note: skipped under act (local-workflows.sh), as act 0.2.89 gets "Error unauthorized" with upload-artifact@v6
         ## NOTE: Local-run workaround facilitated by Claude Code (Sonnet 5.5).
         if: always() && !env.ACT
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: run-tests-log-${{ matrix.os }}-py${{ matrix.python-version }}
           path: _run_tests.log

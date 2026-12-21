@@ -226,7 +226,7 @@ jobs:
         ## OLD: if: always()
         ## NOTE: Local-run workaround facilitated by Claude Code (Sonnet 5.5).
         if: always() && !env.ACT
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: weekly-test-dashboard
           path: |
