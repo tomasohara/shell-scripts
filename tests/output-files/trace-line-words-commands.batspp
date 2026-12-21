@@ -11,8 +11,8 @@
 ## TODO: PS1="> "
 ## NOTE: The Jupyter bash kernel requires that PS1 not be modified as they customize it. 
 ## TODO3: update PS1 check to match trace-unix-general.ipynb
-$ echo $PS1
-PROMPT_ANTPDWSOBYZZ\[\]>
+## NOTE: PS1 checks are now obsolete; see tests/README.ipynb for diagnosing hangups (facilitated by Antigravity using Gemini 4 Hydrogen).
+## OLD: echo $PS1
 
 ## BAD
 # # Delete all aliases and function
@@ -38,7 +38,8 @@ PROMPT_ANTPDWSOBYZZ\[\]>
 # command mkdir -p "$temp_dir"
 # command cd "$temp_dir"
 $ TMP=${TMP:-/tmp}
-$ if [ "$DEBUG_LEVEL" -lt 4 ]; then TMP=/tmp/test-trace-line-words; fi
+## NOTE: Avoid overriding TMP with a shared /tmp/test-* path (facilitated by Antigravity using Gemini 4 Hydrogen).
+## OLD: if [ "$DEBUG_LEVEL" -lt 4 ]; then TMP=/tmp/test-trace-line-words; fi
 $ temp_dir=$TMP/trace-line-words-commands
 ## OLD: rename-with-file-date "$temp_dir"
 $ rename-with-file-date "$temp_dir" > /dev/null
@@ -84,6 +85,7 @@ $ printf "This is a test-file 4" > test4.txt
 # Setup
 ## OLD: ls
 $ command ls -C
+abc-test.txt  test2.txt  test3.txt  test4.txt
 
 ## OLD: 
 ## $ ls | count-it '\.([^\.]+)$'

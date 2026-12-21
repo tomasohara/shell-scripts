@@ -29,7 +29,8 @@ $ function count-functions { list-functions | wc -l; }
 # source $BIN_DIR/tomohara-aliases.bash
 
 $ clear
-use cls instead (or command clear)
+use cls instead; or
+	command clear
 
 ## OLD
 # help
@@ -45,7 +46,7 @@ $ history -c
 ## OLD
 # hist
 $ hist | testnum
-    N  [NNNN-NN-NN NN:NN:NN] echo $?
+    N  [NNNN-NN-NN NN:NN:NN] { echo $?; } N>/dev/null
     N  [NNNN-NN-NN NN:NN:NN] ## OLD
     N  [NNNN-NN-NN NN:NN:NN] # hist
     N  [NNNN-NN-NN NN:NN:NN] hist | testnum

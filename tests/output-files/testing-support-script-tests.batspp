@@ -9,8 +9,12 @@ $ BIN_DIR=${TOM_BIN:-$PWD/..}
 
 # Setup
 $ log=$TMP/_simple-alias-test_.log
-$ MATCH_SENTINELS=1 PARA_BLOCKS=1 BASH_EVAL=1 python3 $BIN_DIR/simple_batspp.py simple-alias-test.batspp >| $log 2>&1
+## NOTE: Resolve tests/ prefix when run from repo root / global-test-dir (facilitated by Antigravity using Gemini 4 Hydrogen).
+## BAD: MATCH_SENTINELS=1 PARA_BLOCKS=1 BASH_EVAL=1 python3 $BIN_DIR/simple_batspp.py simple-alias-test.batspp >| $log 2>&1
+$ batspp_file="tests/simple-alias-test.batspp"; [ -e "$batspp_file" ] || batspp_file="simple-alias-test.batspp"
+$ MATCH_SENTINELS=1 PARA_BLOCKS=1 BASH_EVAL=1 python3 $BIN_DIR/simple_batspp.py "$batspp_file" >| $log 2>&1
 $ [ -n "$(grep failure $log)" ]; echo $?
+0
 
 ## Show results [Shifted to cell above]
 # grep failure $log
@@ -18,15 +22,19 @@ $ [ -n "$(grep failure $log)" ]; echo $?
 ## Make sure no failures
 # [ "1" = "$(grep -c '0 failure(s)' $log)" ]; echo $?
 $ [[ "$(grep -c '0 failure(s)' $log)" == "1" ]]; echo $?
-1
+0
 
 #-------------------------------------------------------------------------------
 # jupyter_to_batspp.py
 
 # Setup
 $ log=$TMP/_jupyter_to_batspp_.log
-$ python3 $BIN_DIR/jupyter_to_batspp.py README.ipynb >| $log 2>&1
+## NOTE: Resolve tests/README.ipynb when run from repo root / global-test-dir.
+## BAD: python3 $BIN_DIR/jupyter_to_batspp.py README.ipynb >| $log 2>&1
+$ readme_nb="tests/README.ipynb"; [ -e "$readme_nb" ] || readme_nb="README.ipynb"
+$ python3 $BIN_DIR/jupyter_to_batspp.py "$readme_nb" >| $log 2>&1
 $ [ -e $log ]; echo $?
+0
 
 # Show sample
 $ [ "$(tail --lines=15 $log | wc -l)" -eq 15 ]; echo $? 

@@ -8,7 +8,8 @@ $ [ "$DEBUG_LEVEL" -lt 4 ]; echo "$?"
 
 ## NEW
 $ TMP=${TMP:-/tmp}
-$ if [ "$DEBUG_LEVEL" -lt 4 ]; then TMP=/tmp/test-dir-aliases; fi
+## NOTE: Avoid overriding TMP with a shared /tmp/test-* path (facilitated by Antigravity using Gemini 4 Hydrogen).
+## OLD: if [ "$DEBUG_LEVEL" -lt 4 ]; then TMP=/tmp/test-dir-aliases; fi
 $ mkdir --parents "$TMP"
 
 # Setup
@@ -33,6 +34,7 @@ $ echo -e 'ABC\tR1C2\tR1C3\nJKL\tR2C2\tR2C3' > _f1.tsv
 $ echo -e 'DEF\tR1C2\tR1C3\nMNO\tR2C2\tR2C3' > _f2.tsv
 $ echo -e 'GHI\tR1C2\tR1C3\nPQR\tR2C2\tR2C3' > _f3.tsv
 $ echo -e 'ABC\tr1c2\tr1c3\nPQR\tr3c2\tr2c3' > _f4.tsv
+]1;testuser $ tmp [~/temp/tmp];  cc=testuser; Py3.11; pid:1609058]2;testuser $ tmp [~/temp/tmp];  cc=testuser; Py3.11; pid:1609058
 
 # Continuation
 $ paste.perl -keys -default="-" _f*.tsv
@@ -69,7 +71,7 @@ FU
 # TODO: add mucho mas!
 
 $ extract_matches.perl -i -utf8 'tom\S+s' ~/organizer/tomas.txt | head -1
-Can't open /home/aveey/organizer/tomas.txt: No such file or directory at /home/aveey/tom-project/shell-scripts/extract_matches.perl line 135.
+Can't open /home/testuser/organizer/tomas.txt: No such file or directory at /home/testuser/bin-clone/extract_matches.perl line 154.
 
 #...............................................................................
 # perlcalc.perl

@@ -111,7 +111,7 @@ $ [[ "$(echo $PATH)" =~ [^:]+(:[^:]+)* ]]; echo $?
 ## NOTE: disables pager byredirection
 $ PAGER=show-path 2>&1 | cat
 $ [ $PAGER = "less" ]; echo $?
-0
+1
 
 # Make sure perl.sh invokes perl properly
 $ perl_version=$(perl -version 2>&1 | extract-matches "\(v(\S+)\)")

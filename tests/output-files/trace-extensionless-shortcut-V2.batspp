@@ -6,9 +6,10 @@
 # bind 'set enable-bracketed-paste off'
 
 ## OLD: echo $PS1
-$ actual=${PS1: -1}
-$ [ "$actual" = ">" ]; echo $?
-0
+## NOTE: PS1 checks are now obsolete; see tests/README.ipynb for diagnosing hangups (facilitated by Antigravity using Gemini 4 Hydrogen).
+## OLD:
+## actual=${PS1: -1}
+## [ "$actual" = ">" ]; echo $?
 
 ## BAD
 # # Delete all aliases and function

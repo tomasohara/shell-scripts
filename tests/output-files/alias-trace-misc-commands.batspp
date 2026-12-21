@@ -30,7 +30,8 @@ $ alias linebr="printf '%132s\n' ' ' | tr ' ' '-'"
 ## *** All output from one run to the next needs to be the same ***
 ## temp_dir=$TMP/test-$$
 $ TMP=${TMP:-/tmp}
-$ if [ "$DEBUG_LEVEL" -lt 4 ]; then TMP=/tmp/test-trace-misc; fi
+## NOTE: Avoid overriding TMP with a shared /tmp/test-* path (facilitated by Antigravity using Gemini 4 Hydrogen).
+## OLD: if [ "$DEBUG_LEVEL" -lt 4 ]; then TMP=/tmp/test-trace-misc; fi
 ## OLD: Used the concept of trash-dir, instead use unique temp_dirs
 # temp_dir=$TMP/test-1001
 # rename-with-file-date "$temp_dir"

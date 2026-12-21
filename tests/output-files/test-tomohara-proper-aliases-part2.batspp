@@ -319,6 +319,7 @@ $ [ "$revised_PS1" = "ADHOC $ " ]; echo $?
 # Setup
 $ active_prompt=$(PS_symbol='$:$'; PS1='$ '; reset-prompt >/dev/null 2>&1; printf '%s' "$PS1")
 $ echo "$active_prompt"
+$:$ 
 
 # Make sure an active script retains its searchable prompt marker.
 $ [ "$active_prompt" = '$:$ ' ]; echo $?

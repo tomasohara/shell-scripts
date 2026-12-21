@@ -66,7 +66,8 @@ $ bind 'set enable-bracketed-paste off'
 ## NOTE: Source it directly from the ./tests directory.
 ## BIN_DIR=$PWD/..
 $ TMP=${TMP:-/tmp}
-$ if [ "$DEBUG_LEVEL" -lt 4 ]; then TMP=/tmp/test-json-alias; fi
+## NOTE: Avoid overriding TMP with a shared /tmp/test-* path (facilitated by Antigravity using Gemini 4 Hydrogen).
+## OLD: if [ "$DEBUG_LEVEL" -lt 4 ]; then TMP=/tmp/test-json-alias; fi
 ## temp_dir=$TMP/test-$$
 $ temp_dir=$TMP/json-related-alias
 $ rename-with-file-date "$temp_dir"
@@ -79,7 +80,7 @@ $ command cd "$temp_dir"
 # pwd
 #ALIAS FOR PRINTING SEPERATION LINES (FOR JUPYTER)
 $ alias linebr="printf '%*s\n' "${COLUMNS:-$(tput cols)}" '' | tr ' ' -"
-renamed '/tmp/test-json-alias/json-related-alias' -> '/tmp/test-json-alias/json-related-alias.16Apr24'
+renamed '/home/testuser/temp/tmp/json-related-alias' -> '/home/testuser/temp/tmp/json-related-alias.21Dec26.1'
 
 ## Moved contents from Global Setup that creates output (leads to Assertion failed)
 ## OLD: Moved all contents to above cell
@@ -300,7 +301,7 @@ $ [ $num_chars_backup -gt $num_chars_final ]; echo $?
 
 ## DEBUG
 $ command pwd
-/tmp/test-json-alias/json-related-alias
+/home/testuser/temp/tmp/json-related-alias
 
 ## OLD: pwd
 ## BAD: rm -rf ./* > /dev/null

@@ -18,9 +18,10 @@
 ## TODO: PS1="> "
 ## NOTE: The Jupyter bash kernel requires that PS1 not be modified as they customize it. 
 # OLD: echo $PS1
-$ actual=${PS1: -1}
-$ [[ "$actual" = ">" ]] || true; echo 0
-0
+## NOTE: PS1 checks are now obsolete; see tests/README.ipynb for diagnosing hangups (facilitated by Antigravity using Gemini 4 Hydrogen).
+## OLD:
+## actual=${PS1: -1}
+## [[ "$actual" = ">" ]] || true; echo 0
 
 ## BAD (SUPER BAD)
 # # Delete all aliases and function
@@ -53,7 +54,8 @@ $ alias convert-number='perl -pe "s/\d/N/g;"'
 # temp_dir=$TMP/test-3245
 # trash_dir=$TMP/"_temp-trash-$(date "+%Y%m%d%H%M%S")"
 $ TMP=${TMP:-/tmp}
-$ if [ "$DEBUG_LEVEL" -lt 4 ]; then TMP=/tmp/test-trace-line-words; fi
+## NOTE: Avoid overriding TMP with a shared /tmp/test-* path (facilitated by Antigravity using Gemini 4 Hydrogen).
+## OLD: if [ "$DEBUG_LEVEL" -lt 4 ]; then TMP=/tmp/test-trace-line-words; fi
 $ temp_dir=$TMP/trace-line-words-commands
 ## OLD
 # mkdir -p "$temp_dir"

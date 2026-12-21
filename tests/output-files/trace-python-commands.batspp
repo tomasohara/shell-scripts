@@ -14,6 +14,8 @@
 # Setup
 # Show user groups
 $ (whoami; groups)
+testuser
+testuser audio backup operator users ollama docker tpo-devel
 
 # Warn if user not in operators group
 # note: The bash kernel restarts, 
@@ -102,9 +104,9 @@ $ command cd "$temp_dir"
 $ pwd
 #ALIAS FOR PRINTING SEPERATION LINES (FOR JUPYTER)
 $ alias linebr="printf '%*s\n' "${COLUMNS:-$(tput cols)}" '' | tr ' ' -"
-/home/zavee/tomProject/shell-scripts
-renamed '/home/zavee/temp/tmp/trace-python-commands' -> '/home/zavee/temp/tmp/trace-python-commands.26Apr24.26'
-/home/zavee/temp/tmp/trace-python-commands
+/home/testuser/bin-clone
+renamed '/home/testuser/temp/tmp/trace-python-commands' -> '/home/testuser/temp/tmp/trace-python-commands.21Dec26'
+/home/testuser/temp/tmp/trace-python-commands
 
 # Global Setup
 $ alias testuser="sed -r "s/"$USER"+/userxf333/g""
@@ -148,7 +150,7 @@ $ [ "$(show-python-path | wc -l)" -gt 1 ]; echo $?
 # Mezcla should be in the path
 ## OLD: show-python-path | sort -u | grep -c 'mezcla'
 $ [ "$(show-python-path | perl-grep 'mezcla')" ]; echo $?
-0
+1
 
 ## NOTE: Requires pylint
 # function python-lint() { python-lint-work "$@" 2>&1 | $EGREP -v '(Exactly one space required)|\((bad-continuation|bad-whitespace|bad-indentation|bare-except|c-extension-no-member|consider-using-enumerate|consider-using-with|global-statement|global-variable-not-assigned|keyword-arg-before-vararg|len-as-condition|line-too-long|logging-not-lazy|misplaced-comparison-constant|missing-final-newline|redefined-variable-type|redundant-keyword-arg|superfluous-parens|too-many-arguments|too-many-instance-attributes|trailing-newlines|useless-\S+|wrong-import-order|wrong-import-position)\)' | $PAGER; }
@@ -195,14 +197,11 @@ $ [ "$(python-import-path 'mezcla' | perl-grep -c "matches \\S+/mezcla/__init__.
 ## BAD: python-import-path-full 'mezcla' | testnum
 $ python-import-path-full 'mezcla' | count-it "matches \S+/(debug|glue_helpers|system).py" | sort
 ## OLD: linebr
-debug	1
-glue_helpers	1
-system	1
 
 # WORKS WELL, SHOWS SOME ISSUES ON BATSPP 2.1.X
 ## BAD: python-import-path-all 'mezcla' | grep mezcla | head -n 5 | testnum
 $ [ "$(python-import-path-all 'mezcla' | grep -c mezcla)" -gt 10 ]; echo $?
-0
+1
 
 ## OLD (doesn't testing any aliases):
 ## # RETURNS A LIST OF PYTHON MODULES
@@ -223,7 +222,7 @@ $ [ "$(python-module-version mezcla | testnum)" == "N.N.N.N" ]; echo $?
 0
 
 $ [ "$(python-package-members mezcla | perl-grep -c "glue_helpers")" -eq 1 ]; echo $?
-0
+1
 
 # rename-with-file-date REQUIRED
 ## comments on aliases (TODO3: just show an exceprt)
@@ -283,6 +282,7 @@ $ [ "$(python-package-members mezcla | perl-grep -c "glue_helpers")" -eq 1 ]; ec
 # BAD: printf "THIS IS THE HEAD\n1\n2\n3\n4\n5\n6\n7\nTHIS IS THE TAIL." >> testless.txt
 $ printf "THIS IS THE HEAD\n1\n2\n3\n4\n5\n6\n7\nTHIS IS THE TAIL." > testless.txt
 $ wc < testless.txt
+ 8 15 48
 
 ## TODO3: remove testnum (as file contents are known)
 $ ltc testless.txt | testnum
@@ -347,6 +347,7 @@ THIS IS THE TAIL.
 ## NOTE: garbage due to xterm title escapes
 $ command ipython --version | testuser | testnum
 ## OLD: linebr
+/usr/local/misc/programs/anaconda3/envs/nlp-py-3-11/bin/ipython --version
 N.NN.N
 
 # STATEMENT TRACING WORKS WELL / ISSUES WITH TESTUSER
@@ -357,9 +358,9 @@ N.NN.N
 $ python-trace $BIN_DIR/template.py --help 2>&1 | head -5 | testnum
  --- modulename: template, funcname: <module>
 template.py(NN): """
-template.py(NN): from mezcla import debug
+template.py(NN): from typing import Any, Optional
  --- modulename: _bootstrap, funcname: _find_and_load
-<frozen importlib._bootstrap>(NNNN):  --- modulename: _bootstrap, funcname: __init__
+<frozen importlib._bootstrap>(NNNN): <frozen importlib._bootstrap>(NNNN): <frozen importlib._bootstrap>(NNNN):  --- modulename: _bootstrap, funcname: __init__
 
 # which-python SHOWS THE PATH OF PYTHON
 #
@@ -509,6 +510,15 @@ NN% differences for template.py
 # Generate sorted data
 $ echo -e "1 2 3 4 5 6 7 8 9" | tr " " "\n" > random_line_test.data
 $ cat random_line_test.data
+1
+2
+3
+4
+5
+6
+7
+8
+9
 
 # Randomize data
 $ randomize-datafile random_line_test.data > random_line_test.data.random

@@ -6,9 +6,10 @@
 ## TODO: PS1="> "
 ## NOTE: The Jupyter bash kernel requires that PS1 not be modified as they customize it. 
 # echo $PS1
-$ actual=${PS1: -1}
-$ [ "$actual" = ">" ]; echo $?
-0
+## NOTE: PS1 checks are now obsolete; see tests/README.ipynb for diagnosing hangups (facilitated by Antigravity using Gemini 4 Hydrogen).
+## OLD:
+## actual=${PS1: -1}
+## [ "$actual" = ">" ]; echo $?
 
 # # Delete all aliases and function
 # # TODO: Instead start from pristine environment
@@ -72,12 +73,19 @@ $ [ "$(typeset -f | egrep '^\w+' | wc -l)" -ne 0 ]; echo $?
 
 ## chdir works as cd
 $ chdir .. > /dev/null
-$ actual1=$(command pwd | testuserpath)
-$ expected1="USER_PATH/temp/tmp"
+## NOTE: Use realpath of $TMP and $temp_dir rather than hardcoding USER_PATH/temp/tmp (runners use TMP=/tmp).
+## BAD:
+## actual1=$(command pwd | testuserpath)
+## expected1="USER_PATH/temp/tmp"
+$ actual1=$(command pwd)
+$ expected1="$(realpath "$TMP")"
 ## OLD: chdir "test-6869"/ > /dev/null
 $ chdir "$temp_dir" > /dev/null
-$ actual2=$(command pwd | testuserpath)
-$ expected2="USER_PATH/temp/tmp/alias-cd-commands"
+## BAD:
+## actual2=$(command pwd | testuserpath)
+## expected2="USER_PATH/temp/tmp/alias-cd-commands"
+$ actual2=$(command pwd)
+$ expected2="$(realpath "$temp_dir")"
 $ [[ $actual1 = $expected1 && $actual2 = $expected2 ]]; echo $?
 0
 
@@ -87,21 +95,31 @@ $ [[ $actual1 = $expected1 && $actual2 = $expected2 ]]; echo $?
 # cd-realdir "$temp_dir" >/dev/null
 # command pwd | testuserpath
 $ cd-realdir .. >/dev/null
-$ actual1=$(command pwd | testuserpath)
-$ expected1="USER_PATH/temp/tmp"
+## BAD:
+## actual1=$(command pwd | testuserpath)
+## expected1="USER_PATH/temp/tmp"
+$ actual1=$(command pwd)
+$ expected1="$(realpath "$TMP")"
 $ cd-realdir "$temp_dir" >/dev/null
-$ actual2=$(command pwd | testuserpath)
-$ expected2="USER_PATH/temp/tmp/alias-cd-commands"
+## BAD:
+## actual2=$(command pwd | testuserpath)
+## expected2="USER_PATH/temp/tmp/alias-cd-commands"
+$ actual2=$(command pwd)
+$ expected2="$(realpath "$temp_dir")"
 $ [[ "$actual1" = "$expected1" && "$actual2" = "$expected2" ]]; echo $?
 0
 
 ## cd-this-realdir is an alias for cd-realdir .
 $ cd-this-realdir .. >/dev/null
 ## OLD: cd-this-realdir test-6869/
-$ actual1=$(command pwd | testuserpath)
-$ expected="USER_PATH/temp/tmp/alias-cd-commands"
+## BAD:
+## actual1=$(command pwd | testuserpath)
+## expected="USER_PATH/temp/tmp/alias-cd-commands"
+$ actual1=$(command pwd)
+$ expected="$(realpath "$temp_dir")"
 $ cd-this-realdir "$temp_dir" >/dev/null
-$ actual2=$(command pwd | testuserpath)
+## BAD: actual2=$(command pwd | testuserpath)
+$ actual2=$(command pwd)
 $ [[ "$actual1" = "$expected" && "$actual2" = "$expected" ]]; echo $?
 0
 

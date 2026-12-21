@@ -105,6 +105,11 @@ $ export GIT_MESSAGE="restored temp-new-hello.txt"
 $ export GIT_NO_CONFIRM="1"
 $ git-restore-staged-alias temp-new-hello.txt
 $ rm -rf _git-trash
+issuing: cp -vpf temp-new-hello.txt _git-trash
+issuing: git restore --staged temp-new-hello.txt
+'temp-new-hello.txt' -> '_git-trash/temp-new-hello.txt'
+removed '_git-trash/temp-new-hello.txt'
+removed directory '_git-trash'
 
 # Assert theres are no staged files
 $ [ $(git status -s | grep -c "^[MTADRCU]") -eq 0 ]; echo $?; 
@@ -179,6 +184,7 @@ $ git switch branch-b
 $ echo "line b" >> temp-conflicts.txt
 $ git add temp-*txt > /dev/null 2>&1
 $ git commit -m "first commit branch-b" > /dev/null 2>&1
+Switched to branch 'branch-b'
 
 # Setup
 # merge branches 

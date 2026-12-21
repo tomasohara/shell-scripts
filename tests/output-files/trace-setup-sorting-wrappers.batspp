@@ -4,9 +4,10 @@
 ## Note: echoize whitespace fix facilitated by Antigravity AI Assistant using model Gemini 4 Argon (High)
 ## NOTE: The Jupyter bash kernel requires that PS1 not be modified as they customize it. 
 ## OLD: echo $PS1
-$ actual=${PS1: -1}
-$ [ "$actual" = ">" ]; echo $?
-0
+## NOTE: PS1 checks are now obsolete; see tests/README.ipynb for diagnosing hangups (facilitated by Antigravity using Gemini 4 Hydrogen).
+## OLD:
+## actual=${PS1: -1}
+## [ "$actual" = ">" ]; echo $?
 
 ## BAD
 # # Delete all aliases and function
@@ -34,7 +35,8 @@ $ alias testnum="sed -r "s/[0-9][0-9]*/N/g""
 ## *** All output from one run to the next needs to be the same ***
 ## temp_dir=$TMP/test-$$
 $ TMP=${TMP:-/tmp}
-$ if [ "$DEBUG_LEVEL" -lt 4 ]; then TMP=/tmp/test-setup-sorting-wrappers; fi
+## NOTE: Avoid overriding TMP with a shared /tmp/test-* path (facilitated by Antigravity using Gemini 4 Hydrogen).
+## OLD: if [ "$DEBUG_LEVEL" -lt 4 ]; then TMP=/tmp/test-setup-sorting-wrappers; fi
 $ temp_dir=$TMP/trace-setup-sorting-wrappers
 $ rename-with-file-date "$temp_dir" > /dev/null
 ## OLD

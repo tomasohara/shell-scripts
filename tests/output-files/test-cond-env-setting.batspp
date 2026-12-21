@@ -11,9 +11,10 @@
 ## TODO: PS1="> "
 ## NOTE: The Jupyter bash kernel requires that PS1 not be modified as they customize it. 
 # echo $PS1
-$ actual=${PS1: -1}
-$ [ "$actual" = ">" ]; echo $?
-0
+## NOTE: PS1 checks are now obsolete; see tests/README.ipynb for diagnosing hangups (facilitated by Antigravity using Gemini 4 Hydrogen).
+## OLD:
+## actual=${PS1: -1}
+## [ "$actual" = ">" ]; echo $?
 
 ## BAD (SUPER BAD)
 # # Delete all aliases and function
@@ -53,7 +54,8 @@ $ alias testnum="sed -r "s/[0-9][0-9]*/N/g""
 # # # TODO: /bin/rm -rvf "$temp_dir"
 # command cd "$temp_dir"
 $ TMP=${TMP:-/tmp}
-$ if [ "$DEBUG_LEVEL" -lt 4 ]; then TMP=/tmp/test-cond-env-setting; fi
+## NOTE: Avoid overriding TMP with a shared /tmp/test-* path (facilitated by Antigravity using Gemini 4 Hydrogen).
+## OLD: if [ "$DEBUG_LEVEL" -lt 4 ]; then TMP=/tmp/test-cond-env-setting; fi
 $ temp_dir=$TMP/cond-env-settings
 ## OLD: rename-with-file-date "$temp_dir"
 $ rename-with-file-date "$temp_dir" > /dev/null

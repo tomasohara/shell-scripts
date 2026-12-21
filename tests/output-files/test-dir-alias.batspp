@@ -13,9 +13,10 @@
 # echo $PS1
 # OLD ATTEMPT: echo $PS1 | tail -c 2 returns >
 # OLD: echo $PS1
-$ actual=${PS1: -1}
-$ [ "$actual" = ">" ]; echo $?
-0
+## NOTE: PS1 checks are now obsolete; see tests/README.ipynb for diagnosing hangups (facilitated by Antigravity using Gemini 4 Hydrogen).
+## OLD:
+## actual=${PS1: -1}
+## [ "$actual" = ">" ]; echo $?
 
 # Global Setup
 ## For number of digits not being critical
@@ -148,11 +149,14 @@ $ [ "$(ls -l | wc -l)" -eq 3 ]; echo $?
 # ls -l
 # command ls
 # ls -l | cut --characters=12-46 --complement
-$ [ -n "$(ls -l | cut --characters=12-46 --complement | grep "link1 -> file1")" ]; echo $?
+## NOTE: Omit fixed-column cut --characters=12-46 --complement, which chops symlink names on runners with different owner/size widths.
+## BAD: [ -n "$(ls -l | cut --characters=12-46 --complement | grep "link1 -> file1")" ]; echo $?
+$ [ -n "$(ls -l | grep "link1 -> file1")" ]; echo $?
 0
 
 $ ln-symbolic /tmp temp-link > /dev/null
-$ [ -n "$(ls -l | cut --characters=12-46 --complement | grep "temp-link -> /tmp")" ]; echo $?
+## BAD: [ -n "$(ls -l | cut --characters=12-46 --complement | grep "temp-link -> /tmp")" ]; echo $?
+$ [ -n "$(ls -l | grep "temp-link -> /tmp")" ]; echo $?
 0
 
 ## OLD: Shifted to cell above
@@ -161,7 +165,8 @@ $ [ -n "$(ls -l | cut --characters=12-46 --complement | grep "temp-link -> /tmp"
 # ls -l | cut --characters=12-46 --complement
 
 $ link-symbolic-safe --force /tmp/tmp temp-link > /dev/null
-$ [ -n "$(ls -l | cut --characters=12-46 --complement | grep "temp-link -> /tmp/tmp")" ]; echo $?
+## BAD: [ -n "$(ls -l | cut --characters=12-46 --complement | grep "temp-link -> /tmp/tmp")" ]; echo $?
+$ [ -n "$(ls -l | grep "temp-link -> /tmp/tmp")" ]; echo $?
 0
 
 ## OLD: Shifted to cell above

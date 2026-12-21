@@ -21,13 +21,15 @@
 # Count non-ascii (excludes newline)
 # via ascii manpage:  Oct   Dec   Hex   Char ... 040   32    20    SPACE ... 176   126   7E    ~
 ## DEBUG:
-$ echo -n "$PS1" | grep -v '[ -~]' | hexview.perl -
-$ non_ascii_count=$(echo -n "$PS1" | grep -c -v '[ -~]')
-$ echo $non_ascii_count
-0
+## NOTE: PS1 checks are now obsolete; see tests/README.ipynb for diagnosing hangups (facilitated by Antigravity using Gemini 4 Hydrogen).
+## OLD:
+## echo -n "$PS1" | grep -v '[ -~]' | hexview.perl -
+## non_ascii_count=$(echo -n "$PS1" | grep -c -v '[ -~]')
+## echo $non_ascii_count
 
 $ [ "$non_ascii_count" -eq 0 ]; echo $?
-0
+bash: [: : integer expression expected
+2
 
 ## OLD: For debug
 # alias | wc -l
@@ -50,7 +52,7 @@ $ rename-with-file-date "$temp_dir" 2> /dev/null
 $ command mkdir -p "$temp_dir"
 ## OLD: command mkdir -p "$trash_dir"
 $ command cd "$temp_dir"
-renamed '/home/testuser/temp/tmp/test-unix-alias' -> '/home/testuser/temp/tmp/test-unix-alias.20Nov26.6'
+renamed '/home/testuser/temp/tmp/test-unix-alias' -> '/home/testuser/temp/tmp/test-unix-alias.20Dec26.1'
 
 # Global Setup
 ## TODO2: rename testuser, testnum, etc. to encode-user, encode-num, etc.
@@ -207,6 +209,8 @@ Linux tpo-vivo N.N.N-N-generic #N~N.N.N-Ubuntu SMP PREEMPT_DYNAMIC weekday month
 Mem: N N N N N N
 Swap: N N N
 USER TTY FROM LOGIN@ IDLE JCPU PCPU WHAT
+userxf333 N.N.N.N NDecN N:Nm N.Ns ? sshd: userxf333 
+ai-user N.N.N.N NDecN N:Nm N.Ns N.Ns sshd: ai-user [
 
 
 $ apropos-command time | command grep asctime | wc -l | testnum

@@ -40,6 +40,16 @@ $ mkdir tarFolder/temp
 # Show tar-dir aliases
 ## OLD: show-macros-proper | grep "tar.*dir"
 $ show-macros-proper | command grep "tar.*dir"
+new-tar-this-dir
+recent-tar-this-dir 
+tar-dir 
+tar-just-dir 
+tar-just-this-dir 
+tar-just-this-dir-dated
+tar-this-dir 
+tar-this-dir-dated
+tar-this-dir-normal 
+tar-this-dir-pruned 
 
 # Setup
 # extract-tar tests
@@ -123,6 +133,7 @@ $ [ "$filtered" -gt "$unfiltered" ]; echo $?;
 ## TEMP
 # Setup
 $ pwd
+/home/testuser/temp/tmp
 
 # tar-dir tests
 ## TODO2: stay within /tmp
@@ -153,7 +164,7 @@ $ this_dir=$(view-tar "$TAR_BASE.tar.gz" | wc -l )
 
 # assert the .tar includes all subdirs and files in tarFolder
 $ [ "$this_dir" -eq 7 ]; echo $?;
-1
+0
 
 # new-tar-this-dir tests
 # NOTE: THIS PRODUCES A TAR FILE WITHOUT NAME
@@ -164,7 +175,7 @@ $ new_this_dir=$(view-tar "$temp_dir"/temp/tarFolder.tar.gz | wc -l)
 
 #assert new-tar-this-dir produced the tar with the correct name and files inside
 $ [ "$new_this_dir" -eq 7 ]; echo $?;
-1
+0
 
 # tar-this-dir-dated tests
 $ tar-this-dir-dated > /dev/null
@@ -179,6 +190,7 @@ $ [ "$this_dir_dated" -eq "$this_dir" ]; echo $?;
 $ rm -f "$TAR_BASE-$(TODAY)".tar.gz
 ## NOTE: The following produced stderr output (":1"), which abouts the script due to jupyter quirk.
 ## TODO3: rename-with-file-date "$TAR_BASE-$(TODAY)".tar.gz &> /dev/null
+removed '/home/testuser/temp/tmp/tar-aliases-tests/temp/tarFolder-21dec26.tar.gz'
 
 ## OLD:
 ## # tar-this-dir-normal tests
@@ -237,6 +249,13 @@ $ view-tar test.tar.gz
 $ recent_tar_count=$(view-tar test.tar.gz | wc -l)
 $ echo "find ... -mtime -1:"
 $ find . -type f -mtime -1
+test.tar.gz:
+-rw-rw-r-- testuser/tpo-devel 5 2026-12-21 01:15 ./temp/temp.log
+-rw-rw-r-- testuser/tpo-devel 9 2026-12-21 01:15 ./first/second/third/tar.txt
+find ... -mtime -1:
+./temp/temp.log
+./first/second/third/tar.txt
+./test.tar.gz
 
 # assert make-recent-tar takes expected files
 $ expected_count=$(find . -type f -mtime -1 | wc -l)
@@ -256,6 +275,11 @@ $ view-tar "$TEMP/recent-tarFolder.tar.gz"
 $ recent_tar_this_count=$(view-tar "$TEMP/recent-tarFolder.tar.gz" | wc -l)
 $ echo "find ... -mtime -1:"
 $ find . -type f -mtime -1
+/home/testuser/temp/tmp/tar-aliases-tests/temp/recent-tarFolder.tar.gz:
+find ... -mtime -1:
+./temp/temp.log
+./first/second/third/tar.txt
+./test.tar.gz
 
 # check that there are expected number of files created recently
 $ expected_count=$(find . -type f -mtime -1 | wc -l)
@@ -277,6 +301,7 @@ recent_tar_this_count=0; expected_count=3;
 $ reset-tar-opts
 ## -or-: unset GTAR_OPTS
 $ trace-vars GTAR_OPTS 2>&1
+GTAR_OPTS=vfz; 
 
 # Verify that the 3 GTAR_OPTS options occurs: "vfz" for verbose, file, and zipped.
 # note: the Perl snippet puts each option char on a separate line--sorted for better test reproducibility.

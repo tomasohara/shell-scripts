@@ -11,7 +11,7 @@
 ## TODO: PS1="> "
 ## NOTE: The Jupyter bash kernel requires that PS1 not be modified as they customize it. 
 $ echo $PS1
-PROMPT_HKXQLHMEKLTI\[\]>
+PROMPT_OZCQIKBEHUIQ\[\]>
 
 ## BAD (SUPER BAD)
 # # Delete all aliases and function
@@ -25,11 +25,13 @@ $ alias testuser="sed -r "s/"$USER"+/userxf333/g""
 $ alias testnum="sed -r "s/[0-9]/N/g"" 
 
 # Setting a temp directory for tests
-$ TMP=/tmp/test-admin-commands
+## NOTE: Avoid overriding TMP with a shared /tmp/test-* path (facilitated by Antigravity using Gemini 4 Hydrogen).
+## OLD: TMP=/tmp/test-admin-commands
+$ TMP=${TMP:-/tmp}
 ## NOTE: Source it directly from the ./tests directory.
 $ BIN_DIR=$PWD/..
 $ alias | wc -l
-524
+544
 
 ## NOTE: For reproducability, the directory name needs to be fixed
 ## In place of $$, use a psuedo random number (e,g., 3245)
@@ -46,14 +48,14 @@ $ pwd | testuser
 #
 #ALIAS FOR PRINTING SEPERATION LINES (FOR JUPYTER)
 $ alias linebr="printf '%*s\n' "${COLUMNS:-$(tput cols)}" '' | tr ' ' -"
-/tmp/test-admin-commands/test-3245
+/home/userxf333/temp/tmp/test-3245
 
 # Count aliases proper
 $ alias | wc -l
 # Count functions
 $ typeset -f | egrep '^\w+' | wc -l
-525
-634
+545
+762
 
 ## BAD
 # # Alias are defined as some of them require sudo
@@ -164,7 +166,7 @@ Warning: apt-installed test requires sudo
 ## # requires password but tests completes after (check need for batspp)
 
 $ pwd | testuser
-/tmp/test-admin-commands/test-3245
+/home/userxf333/temp/tmp/test-3245
 
 # get-free-filename(base, [sep=""], [ext=""]): get filename starting with BASE that is not used.
 # Note: If <base> exists <base><sep><N> checked until the filename not used (for N in 1, 2, ... ).
@@ -177,10 +179,9 @@ $ cat "abc.txt"
 abc.1.txt
 --------------------------------------------------------------------------------
 total N    
--rw-rw-r-- N userxf333 userxf333 NNN  NN NN:NN abc.txt
+-rw-rw-r-- N userxf333 tpo-devel NN  NN NN:NN abc.txt
 --------------------------------------------------------------------------------
 HELLO THERE,
-I AM EXTREMELY PLEASED TO USE UBUNTU.HELLO THERE,
 I AM EXTREMELY PLEASED TO USE UBUNTU.
 
 # There should be 1 match with status 0

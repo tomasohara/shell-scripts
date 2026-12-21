@@ -12,7 +12,9 @@ $ bind 'set enable-bracketed-paste off'
 ## OLD: TEST_BIN=/home/test3513/bin
 # SPECIFYING AN IDENTIFIER FOR TMP
 # OLD: TEST_BIN=/home/$USER/tom-project/shell-scripts/tests
-$ TMP=/tmp/test-dir-aliases
+## NOTE: Avoid overriding TMP with a shared /tmp/test-* path (facilitated by Antigravity using Gemini 4 Hydrogen).
+## OLD: TMP=/tmp/test-dir-aliases
+$ TMP=${TMP:-/tmp}
 ## OLD & BAD
 # source $TEST_BIN/_dir-aliases.bash
 # alias | wc -l
