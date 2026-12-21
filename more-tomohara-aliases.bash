@@ -105,3 +105,18 @@ function git-blame-plus {
 }
 # bluetooth-indicator(): pull up Ubuntu system tray item for bluetooth
 alias-fn bluetooth-indicator '/usr/lib/x86_64-linux-gnu/indicator-bluetooth/indicator-bluetooth-service & true'
+
+#-------------------------------------------------------------------------------
+# Aliases specifically for testing
+# Previously in tests/aliases-for-testing.bash
+
+# eval-condition(condition): evaluates python-like CONDITION, including
+# special support for stdin global, which contains input to script.
+# note: DURING_ALIAS minimizes tracing (see main.py and debug.py under mezcla)
+# shellcheck disable=SC2139
+{
+    _test_dir="$(dirname "${BASH_SOURCE[0]}")/tests"
+    simple-alias-fn eval-condition "DURING_ALIAS=${DURING_ALIAS:-1} python3 '$_test_dir'/eval_condition.py"
+    simple-alias-fn eval-equals "DURING_ALIAS=${DURING_ALIAS:-1} python3 '$_test_dir'/eval_condition.py --equals"
+    simple-alias-fn eval-not-equals "DURING_ALIAS=${DURING_ALIAS:-1} python3 '$_test_dir'/eval_condition.py --not-equals"
+}
