@@ -182,7 +182,8 @@ jobs:
       - name: Show main supporting software
         if: always()
         run: |
-          shell-scripts
+          ## BAD: shell-scripts
+          ./shell-scripts
           DEBUG_LEVEL=1 mezcla
           ## NOTE: following used for tracing environment settings
           ## TEMP:
