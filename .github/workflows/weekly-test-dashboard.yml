@@ -46,9 +46,16 @@ jobs:
     # note: The tests normally take around 15 minutes, so this avoids a hangup running until the 6-hour limit
     ## NOTE: Timeout facilitated by Claude Code (Fable 5.2); see the cancelled runs from Nov 2026.
     timeout-minutes: 60
-    env:
+    env
       ## DEBUG:
       DEBUG_LEVEL: 6
+      ## NOTE: moved up so can be traced (with obfuscation)
+      SMTP_HOST: ${{ secrets.SMTP_HOST }}
+      SMTP_PORT: ${{ secrets.SMTP_PORT }}
+      SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
+      SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+      SMTP_FROM: ${{ secrets.SMTP_FROM }}
+      SMTP_TO: ${{ secrets.SMTP_TO }}
 
     steps:
       - name: Display Environment
@@ -206,13 +213,6 @@ jobs:
       - name: Send weekly summary email
         ## OLD: if: always() && vars.WEEKLY_TEST_EMAIL_ENABLED == 'true'
         if: always() && (vars.WEEKLY_TEST_EMAIL_ENABLED == 'true' || inputs.send_email == true)
-        env:
-          SMTP_HOST: ${{ secrets.SMTP_HOST }}
-          SMTP_PORT: ${{ secrets.SMTP_PORT }}
-          SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
-          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
-          SMTP_FROM: ${{ secrets.SMTP_FROM }}
-          SMTP_TO: ${{ secrets.SMTP_TO }}
         run: python3 .github/workflows/weekly_test_dashboard_email.py --body-file test-results/weekly-summary.md
 
       - name: Upload dashboard artifacts
