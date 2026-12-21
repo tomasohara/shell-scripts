@@ -182,12 +182,16 @@ jobs:
       - name: Show main supporting software
         if: always()
         run: |
+          set +o errexit                # don't exit upon failure
           ## BAD: shell-scripts
           ./shell-scripts
           DEBUG_LEVEL=1 mezcla
           ## NOTE: following used for tracing environment settings
           ## TEMP:
           DEBUG_LEVEL=6 mezcla
+          ## TEMP2
+          python3 /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/mezcla/mezcla
+          python3 /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/mezcla/debug.py
           
       - name: Generate dashboard summary
         if: always()
