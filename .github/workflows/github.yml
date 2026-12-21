@@ -14,6 +14,10 @@
 # - Cygwin needs to be used for the BatsPP alias tests due to POSIX assumptions.
 #   This requires special support for ignoring CR's (TODO2: rework via 'set -o igncr'):
 #      shell: C:\cygwin\bin\bash.exe --noprofile --norc -o igncr '{0}'
+#...............................................................................
+# TODO:
+# - P2: enable Github Runner debugging via ACTIONS_RUNNER_DEBUG and/or ACTIONS_STEP_DEBUG: see
+#       https://docs.github.com/en/actions/how-tos/monitor-workflows/enable-debug-logging
 #
 ## UPDATE 2026-12-18: add job-level and run-step timeouts (via Antigravity using Gemini 4 Hydrogen)
 ## UPDATE 2026-12-14: cleanup Windows-specific processing

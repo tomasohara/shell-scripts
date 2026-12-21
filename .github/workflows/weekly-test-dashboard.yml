@@ -51,12 +51,15 @@ jobs:
       ## DEBUG:
       DEBUG_LEVEL: 6
       ## NOTE: moved up so can be traced (with obfuscation)
-      SMTP_HOST: ${{ secrets.SMTP_HOST }}
-      SMTP_PORT: ${{ secrets.SMTP_PORT }}
+      ## NOTE: made all but USERNAME/PASSWORD regular repo vars
+      ## BAD: SMTP_HOST: ${{ secrets.SMTP_HOST }}
+      ## BAD: SMTP_PORT: ${{ secrets.SMTP_PORT }}
       SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
       SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
-      SMTP_FROM: ${{ secrets.SMTP_FROM }}
-      SMTP_TO: ${{ secrets.SMTP_TO }}
+      SMTP_HOST: ${{ vars.SMTP_HOST }}
+      SMTP_PORT: ${{ vars.SMTP_PORT }}
+      SMTP_FROM: ${{ vars.SMTP_FROM }}
+      SMTP_TO: ${{ vars.SMTP_TO }}
 
     steps:
       - name: Display Environment
