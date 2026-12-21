@@ -760,7 +760,8 @@ def main():
                 ## OLD: Revised format includes test passed out of test found
                 # print(f"{index + 1}. {name} ({rate}%): threshold={min_score}%")
                 ## BAD: print(f"{index+1}. {t_name} ({t_rate}%; {t_count_ok}/{t_count_total} OK): threshold={min_score}%; {t_count_eval_error} evaluation errors")
-                print(f"{index+1}. {t_name} ({t_rate}%; {t_count_ok}/{t_count_total} OK): threshold={t_min_score}%; {t_count_eval_error} evaluation errors")
+                missed = t_count_total - t_count_ok
+                print(f"{index+1}. {t_name} ({t_rate}%; {t_count_ok}/{t_count_total} OK): threshold={t_min_score}%; missed={missed}; {t_count_eval_error} evaluation errors")
             if not arr:
                 print("n/a")
 
