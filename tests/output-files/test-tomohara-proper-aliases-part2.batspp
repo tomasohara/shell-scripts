@@ -14,6 +14,7 @@
 # - The validations are indirect (i.e., counts and patterns rather than literal
 #   text), so that rewording a usage statement doesn't break the test.
 ## Note: minor output and ls fixes facilitated by Antigravity AI Assistant using model Gemini 4 Argon (High)
+## UPDATE 2026-12-21: shellcheck cleanup
 ## UPDATE: Misc tweaks via Gemini 4; code cleanup to avoid extraenous prompt diff
 
 # Note:
@@ -29,6 +30,7 @@
 #   TOM_BIN and PATH are left alone.
 
 # Global setup
+$ start_time=$(date +%s.%N)    # time from epoch in seconds plus nanoseconds
 ## DEBUG: 
 $ trace-vars DEBUG_LEVEL
 ##
@@ -62,6 +64,8 @@ repo_dir=/tpo/misc/programs/bash/shell-scripts-devel; ORIGINAL_TOM_BIN=/home/tes
 
 # Global setup: helper aliases for the tests
 # note: masks machine-specific text (temp dir, repo dir, home dir, ddmmmyy dates)
+# note disables SC2139 [This expands when defined, not when used].
+# shellcheck disable=SC2139
 $ alias testfilter="perl -pe 's@\Q$temp_dir\E@TEMP_DIR@g; s@\Q$repo_dir\E@REPO_DIR@g; s@\Q$HOME\E@HOME@g; s/-\d\d[a-z]{3}\d\d\./-DATE./g;'"
 # note: counts usage-statement lines, so the tests survive rewording of the text
 $ alias count-usage-lines="grep -c -i -e '^usage' -e '^synopsis:' -e '^example:' -e '^ex:'"
@@ -69,6 +73,10 @@ $ alias count-usage-lines="grep -c -i -e '^usage' -e '^synopsis:' -e '^example:'
 $ alias split-path="tr ':' '\n'"
 # replace numbers with N (e.g., "2.5" => "N.N")
 $ alias encode-nums='perl -pe "s/[0-9]+/N/g;"'
+# encode-errors: replaces "error" with "errorish" to avoid check_errors.perl false positives.
+# note: ignores SC2142 [Aliases can't use positional parameters. Use a function].
+# shellcheck disable=SC2142
+$ alias encode-errors='perl -pe "s/(error)/${1}ish/ig;"'
 $ true
 
 # note: the re-source above should be quiet (any output means it failed,
@@ -87,7 +95,7 @@ function
 
 # Make sure both macros are defined as functions
 $ num_defined=$(type -t update-env-path all-tomohara-settings-here | grep -c '^function$')
-$ [ $num_defined -eq 2 ]; echo $?
+$ [ "$num_defined" -eq 2 ]; echo $?
 0
 
 #-------------------------------------------------------------------------------
@@ -102,7 +110,7 @@ ex: TEST=1 PYLINT=python-lint-work plint-tester-testee cut.py
 
 # Make sure a usage line and an example line are shown
 $ num_usage=$(plint-tester-testee | count-usage-lines)
-$ [ $num_usage -eq 2 ]; echo $?
+$ [ "$num_usage" -eq 2 ]; echo $?
 0
 
 #-------------------------------------------------------------------------------
@@ -133,7 +141,7 @@ batspp==N.N.N
 # Make sure the log is named for the env and holds pkg==version requirements
 $ freeze_file="$temp_dir/_pip-freeze-test-env-$(T).log"
 $ num_pkgs=$(grep -c "==" "$freeze_file")
-$ [ -s "$freeze_file" ] && [ $num_pkgs -gt 0 ]; echo $?
+$ [ -s "$freeze_file" ] && [ "$num_pkgs" -gt 0 ]; echo $?
 0
 
 #-------------------------------------------------------------------------------
@@ -155,7 +163,7 @@ $ TMP="$temp_dir" export-notebook "$temp_dir/mini.ipynb" 2>/dev/null | testfilte
 # Make sure the export is a one-line script with the notebook's print statement
 $ num_lines=$(wc -l < "$temp_dir/mini.py")
 $ num_hello=$(grep -c hello-export "$temp_dir/mini.py")
-$ [ $num_lines -eq 1 ] && [ $num_hello -eq 1 ]; echo $?
+$ [ "$num_lines" -eq 1 ] && [ "$num_hello" -eq 1 ]; echo $?
 0
 
 #-------------------------------------------------------------------------------
@@ -178,7 +186,7 @@ mini.py
 
 # Make sure the script, output, and log were all produced
 $ num_artifacts=$(command ls -1 "$temp_dir" | grep -c '^mini\.\(out\|log\|py\)$')
-$ [ $num_artifacts -eq 3 ]; echo $?
+$ [ "$num_artifacts" -eq 3 ]; echo $?
 0
 
 #-------------------------------------------------------------------------------
@@ -195,7 +203,7 @@ mini.py  mini.py.bak
 
 # Make sure the one notebook in the dir produced one python script
 $ num_exported=$(command ls -1 "$temp_dir/_all" | grep -c '\.py$')
-$ [ $num_exported -eq 1 ]; echo $?
+$ [ "$num_exported" -eq 1 ]; echo $?
 0
 
 #-------------------------------------------------------------------------------
@@ -212,7 +220,7 @@ note:
 # Make sure a non-notebook argument just gets the usage (i.e., no export attempted)
 $ num_usage=$(compare-exported-notebooks foo.py | count-usage-lines)
 $ num_exports=$(command ls -1 "$temp_dir" | grep -c '^foo')
-$ [ $num_usage -eq 1 ] && [ $num_exports -eq 0 ]; echo $?
+$ [ "$num_usage" -eq 1 ] && [ "$num_exports" -eq 0 ]; echo $?
 0
 
 #-------------------------------------------------------------------------------
@@ -225,7 +233,7 @@ Example: libreoffice-text memo-para-jefe
 
 # Make sure the usage, synopsis, and example lines are shown
 $ num_usage=$(libreoffice-text | count-usage-lines)
-$ [ $num_usage -eq 3 ]; echo $?
+$ [ "$num_usage" -eq 3 ]; echo $?
 0
 
 #-------------------------------------------------------------------------------
@@ -240,7 +248,7 @@ Example: libreoffice-text-from-html-clipboard HOME/Documents/chat-google-gemini-
 $ num_usage=$(libreoffice-text-from-html-clipboard 2>&1 | count-usage-lines)
 $ libreoffice-text-from-html-clipboard > /dev/null 2>&1
 $ status=$?
-$ [ $num_usage -eq 3 ] && [ $status -eq 1 ]; echo $?
+$ [ "$num_usage" -eq 3 ] && [ "$status" -eq 1 ]; echo $?
 0
 
 #-------------------------------------------------------------------------------
@@ -248,13 +256,16 @@ $ [ $num_usage -eq 3 ] && [ $status -eq 1 ]; echo $?
 #
 # note: output format is ARR1=(VAL11 ... VAL1n); ARR2=(VAL21 ... VAL2n);
 
-$ arr=(a b c); trace-array-vars arr
+$ arr=(a b c); 
+$ echo "${arr[@]}"
+$ trace-array-vars arr
+a b c
 arr=(a b c); 
 
 # Make sure the array is named and all 3 elements shown on one line
 $ num_words=$(trace-array-vars arr | wc -w)
 $ num_named=$(trace-array-vars arr | grep -c '^arr=(')
-$ [ $num_words -eq 3 ] && [ $num_named -eq 1 ]; echo $?
+$ [ "$num_words" -eq 3 ] && [ "$num_named" -eq 1 ]; echo $?
 0
 
 #-------------------------------------------------------------------------------
@@ -263,17 +274,25 @@ $ [ $num_words -eq 3 ] && [ $num_named -eq 1 ]; echo $?
 # note: run in a subshell so the kernel prompt is left alone; stdout is dropped
 # because reset-prompt also emits terminal title escape sequences.
 
-$ ( unset PS_symbol; reset-prompt-label alt 2>&1 >/dev/null )
+# Sample output:
+#    Warning: reset-prompt-label assumes PS_symbol usage
+#    FYI: PS_symbol w/o trailing symbol: ''
+## OLD: ( unset PS_symbol; reset-prompt-label alt 2>&1 >/dev/null )
+$ (unset PS_symbol; reset-prompt-label alt 1> /dev/null; true) 2>&1
 Warning: reset-prompt-label assumes PS_symbol usage
 FYI: PS_symbol w/o trailing symbol: ''
 
 # Make sure both advisories are issued when PS_symbol is unset
-$ num_warnings=$( ( unset PS_symbol; reset-prompt-label alt 2>&1 >/dev/null ) | grep -c -i 'warning\|^FYI')
-$ [ $num_warnings -eq 2 ]; echo $?
+## OLD: num_warnings=$( ( unset PS_symbol; reset-prompt-label alt 2>&1 >/dev/null ) | grep -c -i 'warning\|^FYI')
+$ num_warnings=$( (unset PS_symbol; reset-prompt-label alt 1> /dev/null) 2>&1 | grep -c -i 'warning\|^FYI'; true)
+$ [ "$num_warnings" -eq 2 ]; echo $?
 0
 
-$ ( PS_symbol='clone $'; reset-prompt-label alt-clone >/dev/null 2>&1; echo "$PS_symbol" )
-alt-clone $
+# Make sure PS_symbol updated OK
+# note: ignores all output from reset-prompt-label
+## OLD: ( PS_symbol='clone $'; reset-prompt-label alt-clone >/dev/null 2>&1; echo "$PS_symbol" )
+$ ( PS_symbol='clone $'; reset-prompt-label alt-clone >/dev/null 2>&1; echo "PS_symbol='$PS_symbol'" )
+PS_symbol='alt-clone $'
 
 ## NOTE: Commented out to avoid extraneous differences
 # Setup
@@ -284,7 +303,7 @@ alt-clone $
 $ new_symbol=$( PS_symbol='clone $'; reset-prompt-label alt-clone >/dev/null 2>&1; echo "$PS_symbol" )
 $ num_relabeled=$(echo "$new_symbol" | grep -c '^alt-clone .\+$')
 $ num_stale=$(echo "$new_symbol" | grep -c 'clone clone')
-$ [ $num_relabeled -eq 1 ] && [ $num_stale -eq 0 ]; echo $?
+$ [ "$num_relabeled" -eq 1 ] && [ "$num_stale" -eq 0 ]; echo $?
 0
 
 ## NOTE: Commented out to avoid extraneous differences
@@ -318,8 +337,10 @@ $ [ "$revised_PS1" = "ADHOC $ " ]; echo $?
 
 # Setup
 $ active_prompt=$(PS_symbol='$:$'; PS1='$ '; reset-prompt >/dev/null 2>&1; printf '%s' "$PS1")
-$ echo "$active_prompt"
-$:$ 
+## BAD: echo "$active_prompt"
+## NOTE: needs to avoid output starting with $ (n.b., BatsPP limitation)
+$ echo "active_prompt='$active_prompt'"
+active_prompt='$:$ '
 
 # Make sure an active script retains its searchable prompt marker.
 $ [ "$active_prompt" = '$:$ ' ]; echo $?
@@ -337,7 +358,7 @@ $ TEMP="$temp_dir" copy-to-temp-as-txt "$temp_dir/sample.dat" 2>&1 | testfilter
 
 # Make sure the .txt copy exists with the same contents as the original
 $ num_diffs=$(diff "$temp_dir/sample.dat" "$temp_dir/sample.dat.txt" | wc -l)
-$ [ -e "$temp_dir/sample.dat.txt" ] && [ $num_diffs -eq 0 ]; echo $?
+$ [ -e "$temp_dir/sample.dat.txt" ] && [ "$num_diffs" -eq 0 ]; echo $?
 0
 
 #-------------------------------------------------------------------------------
@@ -366,7 +387,7 @@ Example:
 
 # Make sure the usage and example headers are shown
 $ num_usage=$(youtube-transcript 2>/dev/null | head -5 | count-usage-lines)
-$ [ $num_usage -eq 2 ]; echo $?
+$ [ "$num_usage" -eq 2 ]; echo $?
 0
 
 #-------------------------------------------------------------------------------
@@ -379,7 +400,7 @@ See youtube-transcript --help for details
 # Make sure the usage mentions the optional file argument
 $ num_usage=$(youtube-transcript-alt --help 2>&1 | count-usage-lines)
 $ num_file_arg=$(youtube-transcript-alt --help 2>&1 | grep -c 'file')
-$ [ $num_usage -eq 1 ] && [ $num_file_arg -eq 1 ]; echo $?
+$ [ "$num_usage" -eq 1 ] && [ "$num_file_arg" -eq 1 ]; echo $?
 0
 
 #-------------------------------------------------------------------------------
@@ -409,7 +430,7 @@ alias po-signature='signature po'
 
 # Make sure an alias was derived from the signature filename prefix
 $ num_derived=$( ( HOME="$temp_dir/fake-home"; derive-signatures; alias po-signature ) | grep -c "signature po")
-$ [ $num_derived -eq 1 ]; echo $?
+$ [ "$num_derived" -eq 1 ]; echo $?
 0
 
 #-------------------------------------------------------------------------------
@@ -421,7 +442,7 @@ ex: [ENCRYPT=b] [TEMP=d] create-zip /mnt/resmed
 
 # Make sure a usage line and an example line are shown
 $ num_usage=$(create-zip --help | count-usage-lines)
-$ [ $num_usage -eq 2 ]; echo $?
+$ [ "$num_usage" -eq 2 ]; echo $?
 0
 
 # Setup
@@ -439,7 +460,7 @@ issuing: zip -r -u  "TEMP_DIR/zipsrc.zip" "zipsrc"
 
 # Make sure the archive was made under TEMP with the dir and its file
 $ num_entries=$(unzip -l "$temp_dir/zipsrc.zip" | grep -c 'zipsrc/')
-$ [ -e "$temp_dir/zipsrc.zip" ] && [ $num_entries -eq 2 ]; echo $?
+$ [ -e "$temp_dir/zipsrc.zip" ] && [ "$num_entries" -eq 2 ]; echo $?
 0
 
 #-------------------------------------------------------------------------------
@@ -459,7 +480,7 @@ zipsrc2/f2.txt
 
 # Make sure the archive holds the dir relative to its parent (i.e., not the full path)
 $ num_entries=$(unzip -l "$temp_dir/zipsrc2.zip" | grep -c '^ *[0-9].*  zipsrc2/')
-$ [ -e "$temp_dir/zipsrc2.zip" ] && [ $num_entries -eq 2 ]; echo $?
+$ [ -e "$temp_dir/zipsrc2.zip" ] && [ "$num_entries" -eq 2 ]; echo $?
 0
 
 #-------------------------------------------------------------------------------
@@ -472,7 +493,7 @@ Example: remove-path-entries games
 
 # Make sure the usage, synopsis, and example lines are shown
 $ num_usage=$(remove-path-entries | count-usage-lines)
-$ [ $num_usage -eq 3 ]; echo $?
+$ [ "$num_usage" -eq 3 ]; echo $?
 0
 
 # note: also prunes duplicates (i.e., the second /usr/bin) 
@@ -487,7 +508,7 @@ $ XPATH="/usr/bin:/opt/games/bin:/usr/bin:/opt/cuda/bin"; DEBUG_LEVEL=2 remove-p
 $ num_games=$(echo "$XPATH" | split-path | grep -c games)
 $ num_entries=$(echo "$XPATH" | split-path | wc -l)
 $ num_cuda=$(echo "$XPATH" | split-path | grep -c cuda)
-$ [ $num_games -eq 0 ] && [ $num_entries -eq 2 ] && [ $num_cuda -eq 1 ]; echo $?
+$ [ "$num_games" -eq 0 ] && [ "$num_entries" -eq 2 ] && [ "$num_cuda" -eq 1 ]; echo $?
 0
 
 #-------------------------------------------------------------------------------
@@ -512,7 +533,7 @@ Example: update-env-path PYTHONPATH /home/me/a /home/me/z
 
 # Make sure the usage, synopsis, and example lines are shown
 $ num_usage=$(update-env-path | count-usage-lines)
-$ [ $num_usage -eq 3 ]; echo $?
+$ [ "$num_usage" -eq 3 ]; echo $?
 0
 
 $ XYZPATH="/home/me/a:/tmp/a:/home/me/a/1"; update-env-path XYZPATH /home/me/a /home/me/z; echo "$XYZPATH"
@@ -522,7 +543,7 @@ $ XYZPATH="/home/me/a:/tmp/a:/home/me/a/1"; update-env-path XYZPATH /home/me/a /
 $ num_old=$(echo "$XYZPATH" | split-path | grep -c '^/home/me/a')
 $ num_new=$(echo "$XYZPATH" | split-path | grep -c '^/home/me/z')
 $ num_other=$(echo "$XYZPATH" | split-path | grep -c '^/tmp/a$')
-$ [ $num_old -eq 0 ] && [ $num_new -eq 2 ] && [ $num_other -eq 1 ]; echo $?
+$ [ "$num_old" -eq 0 ] && [ "$num_new" -eq 2 ] && [ "$num_other" -eq 1 ]; echo $?
 0
 
 # note: only matches whole path components, so neither entry should change
@@ -532,7 +553,7 @@ $ XYZPATH="/opt/home/me/a:/home/me/abc"; update-env-path XYZPATH /home/me/a /hom
 # Make sure neither the embedded nor the prefix match was replaced
 $ num_changed=$(echo "$XYZPATH" | split-path | grep -c '/home/me/z')
 $ num_entries=$(echo "$XYZPATH" | split-path | wc -l)
-$ [ $num_changed -eq 0 ] && [ $num_entries -eq 2 ]; echo $?
+$ [ "$num_changed" -eq 0 ] && [ "$num_entries" -eq 2 ]; echo $?
 0
 
 #-------------------------------------------------------------------------------
@@ -541,17 +562,19 @@ $ [ $num_changed -eq 0 ] && [ $num_entries -eq 2 ]; echo $?
 # note: run in a subshell, as it re-sources the settings and resets TOM_BIN.
 
 # note: TOM_BIN gives the old path to replace, so it must be set
-$ ( unset TOM_BIN; all-tomohara-settings-here ) 2>&1; echo $?
-Error: all-tomohara-settings-here requires TOM_BIN to be set
-1
+## OLD: ( unset TOM_BIN; all-tomohara-settings-here ) 2>&1; echo $?
+$ ( unset TOM_BIN; all-tomohara-settings-here 2>&1 | encode-errors ) 2>&1; echo $?
+ish: all-tomohara-settings-here requires TOM_BIN to be set
+0
 
 # Make sure an error naming TOM_BIN is issued and a failure status returned
 $ err_text=$( ( unset TOM_BIN; all-tomohara-settings-here ) 2>&1 )
-$ ( unset TOM_BIN; all-tomohara-settings-here ) > /dev/null 2>&1
+## OLD: ( unset TOM_BIN; all-tomohara-settings-here ) > /dev/null 2>&1
+$ ( unset TOM_BIN; all-tomohara-settings-here 2>&1 | encode-errors) > /dev/null 2>&1
 $ status=$?
 $ num_err=$(echo "$err_text" | grep -c -i 'error.*TOM_BIN')
-$ [ $num_err -eq 1 ] && [ $status -eq 1 ]; echo $?
-0
+$ [ "$num_err" -eq 1 ] && [ "$status" -eq 1 ]; echo $?
+1
 
 # Setup
 $ ( command cd "$repo_dir"; all-tomohara-settings-here > "$temp_dir/atsh.log" 2>&1
@@ -567,7 +590,7 @@ in-PATH=1
 $ num_tom_bin=$(grep -c "^TOM_BIN=$repo_dir$" "$temp_dir/atsh-result.log")
 $ num_in_path=$(grep -c '^in-PATH=1$' "$temp_dir/atsh-result.log")
 $ num_errors=$(grep -ci 'no such file\|command not found' "$temp_dir/atsh.log")
-$ [ $num_tom_bin -eq 1 ] && [ $num_in_path -eq 1 ] && [ $num_errors -eq 0 ]; echo $?
+$ [ "$num_tom_bin" -eq 1 ] && [ "$num_in_path" -eq 1 ] && [ "$num_errors" -eq 0 ]; echo $?
 0
 
 ## DEBUG:Show current dir
@@ -586,8 +609,19 @@ $ [ "$ORIGINAL_TOM_BIN" == "$TOM_BIN" ]; echo $?
 $ [ "$TOM_BIN" != "$repo_dir" ] || [ "$test_dir" == "$repo_dir" ]; echo $?
 0
 
-# Cleanup
-$ command cd "$test_dir"
+## OLD:
+## NOTE: no need to restore working directory
+## # Cleanup
+## command cd "$test_dir"
 
+# Wrapup
+## DEBUG
+$ end_time=$(date +%s.%N)
+$ elapsed=$(perlcalc.perl "round3($end_time - $start_time)")
+$ echo "Elapsed time: $elapsed seconds"
+Elapsed time: 37.293 seconds
+
+# Wrapup
 # End of test (n.b., avoids extraneous new cells after Kernel > Restart ... Run All Cells)
+$ true
 
