@@ -224,7 +224,8 @@ BASH_EVAL = system.getenv_bool("BASH_EVAL", False,
                                "Evaluate tests via bash rather than bats: provides quicker results and global context")
 BASH_TRACE = system.getenv_bool("BASH_TRACE", False,
                                "Trace commands during test evaluation")
-MAX_ESCAPED_LEN = system.getenv_int("MAX_ESCAPED_LEN", 64,
+## OLD: MAX_ESCAPED_LEN = system.getenv_int("MAX_ESCAPED_LEN", 64,
+MAX_ESCAPED_LEN = system.getenv_int("MAX_ESCAPED_LEN", 128,
                                     "Maximum length for escaped actual vs. expected")
 GLOBAL_TEST_DIR =  system.getenv_bool("GLOBAL_TEST_DIR", False,
                                       "Use single directory for tests")
