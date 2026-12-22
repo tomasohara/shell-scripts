@@ -123,7 +123,8 @@ export LESSBINFMT="*u<%02X>"
 # - See https://docs.python.org/3/library/tempfile.html.
 # - Also see tomohara-aliases.bash, startup-tracing.bash, ~/.bash_profile.
 #
-export "${TEMP:-$HOME/temp}"
+## BAD: export "${TEMP:-$HOME/temp}"
+export TEMP="${TEMP:-$HOME/temp}"
 mkdir -p "$TEMP"
 ## NOTE: just outputs debug trace for TMP and TMPDIR (in support of transition from forced remapping)
 if [ "${TMP:-}" = "/tmp" ]; then startup-trace FYI: consider export TMP="$TEMP/tmp"; fi
