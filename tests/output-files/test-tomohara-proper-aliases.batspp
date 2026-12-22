@@ -23,6 +23,7 @@
 #     zip-from-parent
 
 # Global setup
+$ start_time=$(date +%s.%N)    # time from epoch in seconds plus nanoseconds
 $ TMP=${TMP:-/tmp}
 $ temp_dir="$TMP/test-tomohara-proper-aliases"
 $ rename-with-file-date "$temp_dir" > /dev/null
@@ -36,6 +37,7 @@ $ alias timestamp-as-today='perl -pe "s/$(T)/today/g; s@\\Q$temp_dir\\E@TEMP_DIR
 # Global setup
 # note: ensures run-python-script outputs in temp dir
 $ PYTHON_OUT_DIR="$temp_dir"
+# note: uses reference-variable instead of echo to avoid extraneous output (e.g., system dependent)
 $ reference-variable "$PYTHON_OUT_DIR"
 
 # Global setup: helper aliases for the tests
@@ -260,7 +262,8 @@ $ [[ -e "$temp_dir"/git-sandbox/LICENSE ]]; echo $?
 0
 
 ## TODO2: check for specific cases
-$ extract-matches "remote: (Compressing|Counting|Enumerating|Total)" "$temp_dir"/_clone-git-sandbox-$(T).log | sort -u
+## OLD: extract-matches "remote: (Compressing|Counting|Enumerating|Total)" "$temp_dir"/_clone-git-sandbox-$(T).log | sort -u
+$ extract-matches "remote: (Compressing|Counting|Enumerating|Total)" "$temp_dir"/"_clone-git-sandbox-$(T).log" | sort -u
 Compressing
 Counting
 Enumerating
@@ -271,4 +274,12 @@ Total
 ## # Setup
 ## ## TODO3: Add '# Cleanup' to [simple_]batspp.py comment-indicator flags
 ## command cd "$test_dir"
+
+# End of test (n.b., avoids extraneous new cells after Kernel > Restart ... Run All Cells)
+# Wrapup
+## DEBUG
+$ end_time=$(date +%s.%N)
+$ elapsed=$(perlcalc.perl "round3($end_time - $start_time)")
+$ echo "Elapsed time: $elapsed seconds"
+Elapsed time: 16.944 seconds
 
