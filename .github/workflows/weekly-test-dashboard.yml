@@ -54,7 +54,8 @@ jobs:
       ## NOTE: made all but USERNAME/PASSWORD regular repo vars
       ## BAD: SMTP_HOST: ${{ secrets.SMTP_HOST }}
       ## BAD: SMTP_PORT: ${{ secrets.SMTP_PORT }}
-      SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
+      ## OLD: SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
+      SMTP_USERNAME: ${{ vars.SMTP_USERNAME }}
       SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
       SMTP_HOST: ${{ vars.SMTP_HOST }}
       SMTP_PORT: ${{ vars.SMTP_PORT }}
