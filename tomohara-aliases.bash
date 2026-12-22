@@ -603,13 +603,21 @@ function under-cygwin {
 cond-export LESS "-cFIX-P--Less-- ?f%f:(stdin). ?e(END):?pb(%pb\%) ?m(%i of %m)..%t"
 # Disables full-screen repaints under minimal-installation hosts (e.g., Beowolf nodes)
 if [ "${BAREBONES_HOST:-}" = "1" ]; then export LESS="-cIX-P--Less-- ?f%f:(stdin). ?e(END):?pb(%pb\%) ?m(%i of %m)..%t"; fi
+## TODO2: less-compatible pager
+# note: LESS_PAGER must support -p, etc., whereas PAGER should be more compatible with more.
 export PAGER="${PAGER:-less}"
+export LESS_PAGER="${LESS_PAGER:-less}"
 ## OLD:
 ## cond-export PAGER_CHOPPED "less -S"
 ## cond-export PAGER_NOEXIT "less -+F"
-cond-export PAGER_CHOPPED "$PAGER -S"
-cond-export PAGER_NOEXIT "$PAGER -+F"
-cond-export PAGER_NOEXIT_TAIL "$PAGER_NOEXIT +G"
+## TODO2: PAGER_CHOPPED=>LESS_CHOPPED
+## OLD:
+## cond-export PAGER_CHOPPED "$PAGER -S"
+## cond-export PAGER_NOEXIT "$PAGER -+F"
+## cond-export PAGER_NOEXIT_TAIL "$PAGER_NOEXIT +G"
+cond-export PAGER_CHOPPED "$LESS_PAGER -S"
+cond-export PAGER_NOEXIT "$LESS_PAGER -+F"
+cond-export PAGER_NOEXIT_TAIL "$LESS_NOEXIT +G"
 # less-pattern(pattern, ...): invoke less with PATTERN (and other args) unless empty
 function less-pattern {
     if [ "${1:-}" ]; then less -p "$@"; else less; fi
@@ -1307,7 +1315,8 @@ cond-export MY_GREP_OPTIONS "-n $skip_dirs -s"
             echo "Error: ^ will be intrepretted differently by less (e.g., due to multiple files)" 1>&2
         else
             # NOTE: Only uses pager if more than one screen
-            $EGREP $MY_GREP_OPTIONS "$@" | $PAGER -p"${1:-}";
+            ## OLD: $EGREP $MY_GREP_OPTIONS "$@" | $PAGER -p"${1:-}";
+            $EGREP $MY_GREP_OPTIONS "$@" | $LESS_PAGER -p"${1:-}";
         fi
     }
     alias grepl-='grep-to-less'
