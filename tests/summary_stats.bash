@@ -152,7 +152,9 @@ echo "FYI: Using $BATSPP_OUTPUT for output and $BATSPP_TEMP for temp. files"
 # note: with REMAP_TMP=1 /tmp gets remapped to $TMP/BatsPP-$timestamp
 BATSPP_TMP="$TMP"
 if [ "${REMAP_TMP:-0}" = "1" ]; then
+    # note: BATSPP_TMP is for batspp_report.py and TMP for the notebook tests
     BATSPP_TMP="$BATSPP_TEMP"
+    TMP="$BATSPP_TEMP"
 fi
 
 ## TEMP: Enable flag for deleting aliases in order to force fail some tests
