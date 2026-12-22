@@ -15,6 +15,7 @@
 # - Use DEBUG_LEVEL rather than VERBOSE_TRACING.
 # TODO2: Rename as tomohara-startup-tracing.bash as interwined with the eponymous scripts (tomohara-aliases.bash, etc.)???.
 #
+## UPDATE 2026-12-22: reverts TEMP to $HOME/temp
 ## UPDATE 2026-12-16: makes env var references strict
 ## UPDATE 2026-10-27: reworks STARTUP_TRACING, etc. defaults
 ## UPDATE 2026-10-20: Revise VERBOSE_TRACING interpretation.
@@ -27,10 +28,14 @@ if [ "${STARTUP_TRACING:-}" = "" ]; then STARTUP_TRACING=-1; fi
 if [ "${CONSOLE_TRACING:-}" = "" ]; then CONSOLE_TRACING=-1; fi
 if [ "${VERBOSE_TRACING:-}" = "" ]; then VERBOSE_TRACING=-1; fi
 DEBUG_LEVEL=${DEBUG_LEVEL:-0}
-## OLD:
-## if [ "$TEMP" = "" ]; then TEMP="$TMP"; fi
-## if [ "$TEMP" = "" ]; then TEMP=/tmp; fi
-TEMP="${TEMP:-${TMP:-/tmp}}"
+## BAD: TEMP="${TEMP:-${TMP:-/tmp}}"
+## NOTE: $TEMP default to $HOME/temp to work around chicken-and-egg issue with
+## the bashrc settings (e.g., now invoked before all-tomohara-aliases-etc.bash).
+export TEMP="${TEMP:-$HOME/temp}"
+if [ ! -e "$TEMP" ]; then
+    startup-trace "Warning: creating '$TEMP' for startup script logs"
+    mkdir -p "$TEMP"
+ fi
 
 # startup-trace(msg): trace MSG at DEBUG_LEVEL 5+
 function startup-trace () {
@@ -46,7 +51,6 @@ function startup-trace () {
         set -o xtrace;
         echo TEMP="$TEMP;"
         # Enable full trace if debugging (TODO4: ... $(calc-int 'TL_DETAILED'))
-        ## OLD: if [ "$DEBUG_LEVEL" -ge 4 ]; then
         if [[ ("$DEBUG_LEVEL" -ge 7) || ("${SET_VERBOSE:-}" = "1") ]]; then
             set -o verbose
         fi
@@ -59,7 +63,6 @@ function startup-trace () {
         echo "$* [$HOSTNAME $(date)]" >> "$TEMP/_startup-$USER-$HOSTNAME-$$.log";
     fi; 
     if [ "$CONSOLE_TRACING" = "1" ] || [ "$DEBUG_LEVEL" -ge 5 ]; then
-        ## OLD: echo "$* [$HOSTNAME $(date)]";
         ## TODO3: echo $* ... $redir
         if [ "$STDERR_TRACING" = 1 ]; then
             echo "$* [$HOSTNAME $(date)]" 1>&2;
@@ -77,7 +80,6 @@ function startup-trace-debug { DEBUG_LEVEL=$(min DEBUG_LEVEL 6) startup-trace "$
 ## NOTE: See tomohara-aliases.bash in shell-scripts repo
 
 # conditional-source(filename): source in bash commands from filename if exists
-## OLD: function conditional-source () { if [ -e "$1" ]; then source $1; else echo "Warning: bash script file not found (so not sourced):"; echo "    $1"; fi; }
 # note: filters out shellcheck SC1090 [Can't follow non-constant source.]
 # shellcheck disable=SC1090
 function conditional-source () { if [ -e "$1" ]; then source "$1"; else startup-trace -e "Warning: bash script file not found (so not sourced):\n    $1"; fi; }

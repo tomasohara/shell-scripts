@@ -97,11 +97,13 @@
 ## #
 ## function check-arg () { if [ "$2" == "" ]; then echo "WARNING: missing argument to $1"; fi; }
 
-# Alias for startup-script tracing via startup-trace function
-if [ ! -e "$HOME/temp" ]; then
-   echo "WARNING: creating $HOME/temp for startup script logs"
-   mkdir "$HOME/temp"
-fi
+## OLD:
+## # Alias for startup-script tracing via startup-trace function
+## if [ ! -e "$HOME/temp" ]; then
+##    echo "WARNING: creating $HOME/temp for startup script logs"
+##    mkdir "$HOME/temp"
+## fi
+##
 ## OLD
 ## function startup-trace () { if [ "${STARTUP_TRACING:-}" = "1" ]; then echo $* [$HOST `date`] >> $HOME/temp/.startup-$HOST-$$.log; fi; }
 ## conditional-source $BIN/startup-tracing.bash

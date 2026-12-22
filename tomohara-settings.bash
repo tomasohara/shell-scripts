@@ -18,6 +18,7 @@
 #   etc.
 #   See https://www.gnu.org/software/bash/manual/bash.html#Bash-Variables
 #
+## UPDATE 2026-12-22: reverts TEMP to $HOME/temp
 ## UPDATE 2026-12-16: makes env var references strict
 
 # Ensure OSTYPE is environment variable for script usage
@@ -46,7 +47,6 @@ if [ "$(printenv PATH | $GREP "$TOM_BIN/${OSTYPE_BRIEF}":)" = "" ]; then
 fi
 # TODO: make optional & put append-path later to account for later PERLLIB changes
 append-path "${PERLLIB:-}"
-## OLD (see below): prepend-path "$HOME/python/Mezcla/mezcla"
 append-path "$HOME/python"
 append-path "$TOM_BIN/adhoc"
 append-path "$TOM_BIN/archive"
@@ -56,26 +56,20 @@ append-path-warn "$HOME/.local/bin"
 export PATH="$PATH:."
 
 # Note: ~/lib only used to augment existing library, not pre-empt
-## OLD: export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:$HOME/lib:$HOME/lib/linux
 export LD_LIBRARY_PATH="$LD_LIBRARY_PATH:$HOME/lib:$HOME/lib/$OSTYPE_BRIEF"
 
 # Setup pythonpath to include .. for sake of testing
-## OLD: export PYTHONPATH="$PYTHONPATH:.."
 # note: '.' & '..' put at end to avoid unexpected conflicts with scripts like common.py
 export PYTHONPATH="src:$PYTHONPATH:.:.."
 
 # Define HOST_NICKNAME from ~/.host-nickname if unset or the default
 ## TODO3: document home dir settings file: ~/.host-nickname
 if [[ ("${HOST_NICKNAME:-}" = "") || ("${HOST_NICKNAME:-}" = "tpo-host") ]]; then
-    ## OLD: export HOST_NICKNAME="$(cat ~/.host-nickname 2> /dev/null | grep -v '^#')";
     # shellcheck disable=SC2155
     export HOST_NICKNAME="$(grep -v '^#' ~/.host-nickname 2> /dev/null)";
 fi
 
 # Python stuff
-## OLD: prepend-path "$HOME/python/Mezcla/mezcla"
-## OLD: add-python-path "$HOME/python/Mezcla/mezcla"
-## OLD: add-python-path "$HOME/Mezcla/mezcla"
 # NOTE: Accounts for case-sensitivity differences in mezcla's repo and package dirs;
 # traditionally, ~/Mezcla was the repo; and, ~/mezcla was the package dir.
 if [ "$(under-cygwin)" = "1" ]; then
@@ -85,7 +79,6 @@ else
     # Under case-sensitive Linux & MacOS, ~/Mezcla is the root, and ~/mezcla the package.
     add-python-path "$HOME/Mezcla/mezcla"
 fi
-## OLD: append-path "$HOME/mezcla-tom/examples:$HOME/python/examples:$TOM_BIN/bruno"
 append-path "$HOME/Mezcla/mezcla/examples"
 append-path "$HOME/Mezcla/tools"
 #
@@ -94,18 +87,15 @@ if [ -e "$HOME/mezcla-tom" ]; then add-python-path "$HOME/mezcla-tom"; fi
 #
 # Make sure gradio apps accessible in local net
 # See https://superuser.com/questions/949428/whats-the-difference-between-127-0-0-1-and-0-0-0-0.
-## OLD: export GRADIO_SERVER_NAME=0.0.0.0
 export GRADIO_SERVER_NAME="$HOSTNAME.local"
 #
 # Mezcla stuff
 cond-export BRIEF_USAGE 1               # running w/o args shows usage line
 cond-export TRACE_INVOCATION 1          # trace script invocation argv
 cond-export DISABLE_RECURSIVE_DELETE 1  # don't allow rm -r during cleanup
-## OLD: cond-export SKIP_EXPECTED_ERRORS 1      # skip pytests known to fail (e.g., to filter error messages from check-errors)
 #
 # Testing stuff:
 # pytest options: --vv: doubly verbose; --capture=no: don't capture stderr; -rA: report all
-## OLD: cond-export PYTEST_OPTIONS "-vv --capture=no -rA"
 cond-export PYTEST_OPTS "-vv --capture=no -rA"
 
 # Enable timestamp preservation during git-update alias operations (n.b., stash pop quirk)
@@ -123,23 +113,21 @@ export LESSCHARSET=utf-8
 # Also have it display binary characters  as underline instead of reverse video (i.e., standout)
 export LESSBINFMT="*u<%02X>"
 ## NOTE: disabled to avoid silly MacOS issues which uses old Bash
-## OLD: export SHELL="/bin/bash"
+
 
 # Temp directory overrides (n.b., a little redundant w/ tomohara-aliases.bash).
 # Note:
-# - TEMP: useful temporary files (e.g., testing trace files)
+# - TEMP: useful temporary files (e.g., testing trace files) with default of $HOME/temp for permanence
 # - TMP: arbitrary temporary files (e.g., Unix default)
 # - TMPDIR: alias for TMP (n.b., stricty speaking, the preferred setting)
 # - See https://docs.python.org/3/library/tempfile.html.
-# - Also see tomohara-aliases.bash and ~/.bash_profile.
-## OLD:
-## ## HACK: don't allow /tmp for TMP or TMPDIR (for persistence)
-## if [ "${TMP:-}" = "/tmp" ]; then export TMP="$TEMP/tmp"; fi
-## if [ "${TMPDIR:-}" = "/tmp" ]; then export TMPDIR="$TEMP/tmp"; fi
-## NOTE: just outputs debug trace (in support of transition from forced remapping)
+# - Also see tomohara-aliases.bash, startup-tracing.bash, ~/.bash_profile.
+#
+export "${TEMP:-$HOME/temp}"
+mkdir -p "$TEMP"
+## NOTE: just outputs debug trace for TMP and TMPDIR (in support of transition from forced remapping)
 if [ "${TMP:-}" = "/tmp" ]; then startup-trace FYI: consider export TMP="$TEMP/tmp"; fi
 if [ "${TMPDIR:-}" = "/tmp" ]; then startup-trace FYI: consider export TMPDIR="$TEMP/tmp"; fi
-## OLD: mkdir -p "${TEMP:-}" "${TMP:-}" "${TMPDIR:-}"
 
 # Don't enable default .bashrc settings
 cond-export SKIP_DEFAULT_BASHRC 1
