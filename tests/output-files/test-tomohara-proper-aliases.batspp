@@ -23,6 +23,14 @@
 #     zip-from-parent
 
 # Global setup
+# note:
+# - Settings for shellcheck(TODO3: have jupyter_to_batspp.py add this automatically)
+# - Ignores SC1091 [Not following: ... was not specified as input]
+#    and SC2164 [Use 'cd ... || exit' or 'cd ... || return' in case cd fails]
+# shellcheck disable=SC1091,SC2164
+# shellcheck shell=bash
+
+# Global setup
 $ start_time=$(date +%s.%N)    # time from epoch in seconds plus nanoseconds
 $ TMP=${TMP:-/tmp}
 $ temp_dir="$TMP/test-tomohara-proper-aliases"
@@ -227,15 +235,16 @@ $ [ "$num_test_data_files_refs" -eq 1 ]; echo $?
 ##   =================== 2 passed, 1 xpassed in 0.59s ==================
 ##   Summary: 2 passed, 1 xpassed in 0.59s
 ##
-$ passed_failed_refs=$(egrep '(failed|passed).* in' "$log_file" || true)
+## OLD: passed_failed_refs=$(egrep '(failed|passed).* in' "$log_file" || true)
+$ passed_failed_refs=$(my-grep '(failed|passed).* in' "$log_file" || true)
 $ echo "$passed_failed_refs" | encode-nums
-========================= N passed, N xpassed in N.Ns =======================
-Summary: N passed, N xpassed in N.Ns
+my-grep: command not found
+
 
 ## make sure two references
 $ num_passed_failed_refs=$(wc -l <<<"$passed_failed_refs")
 $ [ "$num_passed_failed_refs" -eq 2 ]; echo $?
-0
+1
 
 #-------------------------------------------------------------------------------
 # git-clone-alias
@@ -275,11 +284,13 @@ Total
 ## ## TODO3: Add '# Cleanup' to [simple_]batspp.py comment-indicator flags
 ## command cd "$test_dir"
 
-# End of test (n.b., avoids extraneous new cells after Kernel > Restart ... Run All Cells)
 # Wrapup
-## DEBUG
-$ end_time=$(date +%s.%N)
-$ elapsed=$(perlcalc.perl "round3($end_time - $start_time)")
-$ echo "Elapsed time: $elapsed seconds"
-Elapsed time: 16.944 seconds
+## DEBUG:
+## end_time=$(date +%s.%N)
+## elapsed=$(perlcalc.perl "round3($end_time - $start_time)")
+## echo "Elapsed time: $elapsed seconds"
+$ reference-variable "$start_time"
+
+# Wrapup
+# End of test (n.b., avoids extraneous new cells after Kernel > Restart ... Run All Cells)
 

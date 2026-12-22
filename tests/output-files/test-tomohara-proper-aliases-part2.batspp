@@ -30,6 +30,14 @@
 #   TOM_BIN and PATH are left alone.
 
 # Global setup
+# note:
+# - Settings for shellcheck (TODO3: have jupyter_to_batspp.py add this automatically)
+# - Ignores SC1091 [Not following: ... was not specified as input]
+#    and SC2164 [Use 'cd ... || exit' or 'cd ... || return' in case cd fails]
+# shellcheck disable=SC1091,SC2164
+# shellcheck shell=bash
+
+# Global setup
 $ start_time=$(date +%s.%N)    # time from epoch in seconds plus nanoseconds
 ## DEBUG: 
 $ trace-vars DEBUG_LEVEL
@@ -135,7 +143,8 @@ $ command cd "$temp_dir"
 ##  aiosignal==1.4.0
 
 ## OLD: pip-freeze test-env 2>/dev/null | testfilter
-$ pip-freeze test-env 2>/dev/null | egrep 'batspp' | encode-nums
+## OLD: pip-freeze test-env 2>/dev/null | egrep 'batspp' | encode-nums
+$ pip-freeze test-env 2>/dev/null | my-egrep 'batspp' | encode-nums
 batspp==N.N.N
 
 # Make sure the log is named for the env and holds pkg==version requirements
@@ -616,12 +625,11 @@ $ [ "$TOM_BIN" != "$repo_dir" ] || [ "$test_dir" == "$repo_dir" ]; echo $?
 
 # Wrapup
 ## DEBUG
-$ end_time=$(date +%s.%N)
-$ elapsed=$(perlcalc.perl "round3($end_time - $start_time)")
-$ echo "Elapsed time: $elapsed seconds"
-Elapsed time: 37.293 seconds
+## end_time=$(date +%s.%N)
+## elapsed=$(perlcalc.perl "round3($end_time - $start_time)")
+## echo "Elapsed time: $elapsed seconds"
+$ reference-variable "$start_time"
 
 # Wrapup
 # End of test (n.b., avoids extraneous new cells after Kernel > Restart ... Run All Cells)
-$ true
 
