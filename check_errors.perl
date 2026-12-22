@@ -144,6 +144,10 @@ while (<>) {
            || /Command exited with non-zero status/i
            || /Command terminated by signal/i
 	   || /unbound variable/
+	   # ex: "mv: target '/tmp/_run-123.batspp': Not a directory"
+	   ## BAD: // /target.*Not a directory/i
+	   ## TODO2: perl sanity checks (e.g., LLM)
+	   || /target.*Not a directory/i
 
            # Perl interpretation errors
            # TODO: Add more examples like not-a-number, which might not be apparent.
