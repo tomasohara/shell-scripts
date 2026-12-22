@@ -1,6 +1,7 @@
 # Test of aliases defined in tomohara-proper-aliases.bash
 # See test-tomohara-proper-aliases-part2.ipynb, etc. for followup (and keep in synch).
 ## Note: minor output fix and TODO3 note facilitated by Antigravity AI Assistant using model Gemini 4 Argon (High)
+## UPDATE 2026-12-21: shellcheck cleanup
 ## UPDATE 2026-12-18 2: fix path, regex escaping, and typos (facilitated by Antigravity using Gemini 4 Hydrogen)
 ## UPDATE 2026-12-18: makes sure runs OK in strict bash eval mode; adds some specific tests
 
@@ -26,11 +27,16 @@ $ TMP=${TMP:-/tmp}
 $ temp_dir="$TMP/test-tomohara-proper-aliases"
 $ rename-with-file-date "$temp_dir" > /dev/null
 $ command mkdir -p "$temp_dir"
-$ test_dir="$PWD"
+## OLD: test_dir="$PWD"
 ## TODO1: fix-alias for pager fallback (e.g., less missing under some runners)
 $ export PAGER=cat
-$ PYTHON_OUT_DIR="$temp_dir"
+## OLD: PYTHON_OUT_DIR="$temp_dir"
 $ alias timestamp-as-today='perl -pe "s/$(T)/today/g; s@\\Q$temp_dir\\E@TEMP_DIR@g;"'
+
+# Global setup
+# note: ensures run-python-script outputs in temp dir
+$ PYTHON_OUT_DIR="$temp_dir"
+$ reference-variable "$PYTHON_OUT_DIR"
 
 # Global setup: helper aliases for the tests
 # replace numbers with N (e.g., "2.5" => "N.N")
@@ -42,6 +48,7 @@ $ true
 
 $ one=1
 $ two=2
+$ reference-variable "$one $two"
 $ trace-vars one two 2>&1
 one=1; two=2; 
 
@@ -100,7 +107,7 @@ note:
 
 # There should be three or more lines with references to Python (currently four)
 $ num_python_refs=$(run-python-script | grep -i -c "python")
-$ [ $num_python_refs -ge 3 ]; echo $?
+$ [ "$num_python_refs" -ge 3 ]; echo $?
 0
 
 $ trace-vars _PSL_ 2>&1
@@ -211,7 +218,7 @@ test_jupyter_to_batspp.py::TestIt::test_valid_notebook
 # make sure test_data_file ran
 ## OLD: num_test_data_files_refs=$(grep -c test_data_file <<<"$tests_that_ran")
 $ num_test_data_files_refs=$(grep -c test_data_file <<<"$tests_that_ran" || true)
-$ [ $num_test_data_files_refs -eq 1 ]; echo $?
+$ [ "$num_test_data_files_refs" -eq 1 ]; echo $?
 0
 
 ## current output for egrep '(failed|passed):
@@ -225,7 +232,7 @@ Summary: N passed, N xpassed in N.Ns
 
 ## make sure two references
 $ num_passed_failed_refs=$(wc -l <<<"$passed_failed_refs")
-$ [ $num_passed_failed_refs -eq 2 ]; echo $?
+$ [ "$num_passed_failed_refs" -eq 2 ]; echo $?
 0
 
 #-------------------------------------------------------------------------------
