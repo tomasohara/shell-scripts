@@ -119,6 +119,7 @@ BATSPP_EXTENSION  = 'batspp'
 SH_EXTENSION  = 'sh'
 TL = debug.TL
 OMIT_PROMPT = system.getenv_bool(
+    ## TODO2: make OMIT_PROMPT default with --just-code
     "OMIT_PROMPT", False,
     desc="Omit $ prompt before commands when just outputting code (i.e., .sh)")
 PRUNE_SETUP_OUTPUT = system.getenv_bool(
@@ -248,11 +249,24 @@ class JupyterToBatspp(Main):
                     has_multiline_stdout = any(
                         len(output.get("text", [])) > 1 for output in stdout_outputs
                     )
-                    if (num_stdout > 1) and (non_sequential or has_multiline_stdout):
+                    ## OLD: if (num_stdout > 1) and (non_sequential or has_multiline_stdout):
+                    ## NOTE: nbconvert produces multi-line output, so just checking partial evaluation
+                    ## TODO3: add test for overlapping output
+                    if (num_stdout > 1) and non_sequential:
                         cell_id = cell.get("id", f"#{c + 1}")
                         system.print_stderr(
-                            f"Warning: cell {c + 1} ({cell_id}) has multiple ({num_stdout}) stdout entries; "
-                            "tip: use [Restart Kernel and Run All Cells] to avoid duplicate stream outputs")
+                            ## OLD:
+                            ## f"Warning: cell {c + 1} ({cell_id}) has multiple ({num_stdout}) stdout entries; "
+                            ## "tip: use [Restart Kernel and Run All Cells] to avoid duplicate stream outputs")
+                            f"Warning: cell {c + 1} ({cell_id}) has multiple ({num_stdout}) stdout entries " +
+                            "and non-sequential order;\n" +
+                            "Tip: use [Restart Kernel and Run All Cells] to avoid duplicate stream outputs; " +
+                            "or use nbconvert (see README).")
+                    if (num_stdout > 1) and has_multiline_stdout:
+                        ## TODO3: see if this can be tightened to exclude output from nbconvert (i.e., just
+                        ## whether this occurs for Jupyter-saved output for which partial evaluation possible)
+                        debug.trace(6, ("FYI: cell {c + 1} ({cell_id}) has multiple ({num_stdout}) stdout entries " +
+                                        "with multiline output."))
                     cell_output = [ensure_new_line(l) for output in cell['outputs']
                                    if (output["output_type"] == "stream") for l in output['text']]
                 except:
