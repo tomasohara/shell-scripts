@@ -164,10 +164,18 @@ jobs:
         run: |
           mkdir -p test-results/batspp-temp
           set -o pipefail
-          BATSPP_OUTPUT="$PWD/test-results/batspp" \
-          BATSPP_TEMP="$PWD/test-results/batspp-temp" \
-          BATSPP_REPORT_OPTS="--txt --kcov --definitions aliases-for-testing.bash" \
-          ## BAD: ./tests/run_tests.bash 2>&1 | tee test-results/test-run.log
+          ##
+          ## BAD:
+          ## BATSPP_OUTPUT="$PWD/test-results/batspp" \
+          ## BATSPP_TEMP="$PWD/test-results/batspp-temp" \
+          ## BATSPP_REPORT_OPTS="--txt --kcov --definitions aliases-for-testing.bash" \
+          ## ## BAD: ./tests/run_tests.bash 2>&1 | tee test-results/test-run.log
+          ## ./tests/run_tests.bash -- 2>&1 | tee test-results/test-run.log
+          ## NOTE: above broke due to comment on continuation line
+          ##
+          export BATSPP_OUTPUT="$PWD/test-results/batspp"
+          export BATSPP_TEMP="$PWD/test-results/batspp-temp"
+          export BATSPP_REPORT_OPTS="--txt --kcov --definitions aliases-for-testing.bash"
           ./tests/run_tests.bash -- 2>&1 | tee test-results/test-run.log
 
       - name: Record tested software versions
