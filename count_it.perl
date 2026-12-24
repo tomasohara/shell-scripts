@@ -9,7 +9,9 @@ eval 'exec perl -Ssw $0 "$@"'
 # NOTE: This is a simple script that turns out to be very useful
 # for a variety of tasks, especially in corpus analysis.
 #
+## UPDATE 2026-12-23: adds -ignore [alias]
 ## UPDATE 19 Sep 26: uses entire match as tag if pattern has no capture group (e.g., lookahead
+## UPDATE: 1 Jul 2026: added $normalize and trim warning
 ## only); and aborts matching for a line if no progress made (e.g., zero-width match).
 ## Changes facilitated by Claude Code using model Sonnet 5.
 ## (See tests/pattern-matching.ipynb for examples.)
@@ -59,16 +61,18 @@ BEGIN {
 # Specify additional diagnostics and strict variable usage, excepting those
 # for command-line arguments (see init_var's in &init).
 use strict "refs";                      # allow string deferencing (for -occurrences support)
-use vars qw/$utf8 $unicode $i $ignore_case $i $ignore_case $foldcase $fold $preserve 
+use vars qw/$utf8 $unicode $i $ignore $i $ignore_case $foldcase $fold $preserve 
             $para $slurp $multi_per_line $one_per_line $freq_first $alpha $compact $cumulative
             $occurrences $occurrence_field $percents $multiple $nonsingletons $min2 $min_freq $trim $unaccent $pattern_file $pattern $locale $chomp/;
-## UPDATE: 1 Jul 2026: added $normalize and trim warning
 use vars qw/$nonsingleton $restore $field $show_zeros $normalize/;
 
 # Check the command-line options
 # Each variable initialized corresponds to -var=value commandline option
 &init_var(*i, &FALSE);                  # ignore case in the pattern matching
-&init_var(*ignore_case, $i);            # alias for -i option
+&init_var(*ignore, $i);                 # alias for -i option
+## OLD: &init_var(*ignore_case, $i);            # alias for -i option
+## TODO3: enable some sort of abbreviation
+&init_var(*ignore_case, ($i || $ignore)); # alias for -i option
 &init_var(*foldcase, $i);               # fold (convert) text to lowercase
 &init_var(*fold, $i);                   # alias for -foldcase
 &init_var(*preserve, ! ($foldcase || $fold));   # preserve the case of text matching pattern
@@ -132,8 +136,8 @@ if (!defined($ARGV[0])) {
         $note .= "-trim removes outer whitespace, -unaccent strips accents, and -normalize does both.\n";
     }
 
-    ## OLD: die "\nusage: $script_name [options] pattern file ...\n\n$options\n\n$example\n$note\n";
-    print STDERR "\nusage: $script_name [options] pattern file ...\n\n$options\n\n$example$note\n";
+    ## OLD: print STDERR "\nusage: $script_name [options] pattern file ...\n\n$options\n\n$example$note\n";
+    print STDERR "\nusage: $script_name [options] pattern file ...\n\n$options\n$example$note\n";
     &exit();
 }
 if ($pattern eq "") {
