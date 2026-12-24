@@ -58,6 +58,8 @@ jobs:
       DEBUG_LEVEL: 6
       ## TEMP (traces python subprocesses)
       SUB_DEBUG_LEVEL: 6
+      # note: temporary directory intentionally outside of /tmp
+      TEMP: $HOME/temp
       ## NOTE: moved up so can be traced (with obfuscation)
       ## NOTE: made all but USERNAME/PASSWORD regular repo vars
       ## BAD: SMTP_HOST: ${{ secrets.SMTP_HOST }}
@@ -181,9 +183,17 @@ jobs:
           ## ./tests/run_tests.bash -- 2>&1 | tee test-results/test-run.log
           ## NOTE: above broke due to comment on continuation line
           ##
-          export BATSPP_OUTPUT="$PWD/test-results/batspp"
-          export BATSPP_TEMP="$PWD/test-results/batspp-temp"
+          ## BAD:
+          ## NOTE: The following lead to recursive copying of the test dir.
+          ## export BATSPP_OUTPUT="$PWD/test-results/batspp"
+          ## export BATSPP_TEMP="$PWD/test-results/batspp-temp"
+          ## export BATSPP_REPORT_OPTS="--txt --kcov --definitions aliases-for-testing.bash"
+          BATSPP_BASE="$TMP/batspp"
+          export BATSPP_OUTPUT="$BATSPP_BASE/out"
+          export BATSPP_TEMP="$BATSPP_BASE/temp"
           export BATSPP_REPORT_OPTS="--txt --kcov --definitions aliases-for-testing.bash"
+          # note: Includes implicit `SOURCE_SETTINGS=1 source ".../all-tomohara-aliases-etc.bash"`
+          # via aliases-for-testing.bash.
           ./tests/run_tests.bash -- 2>&1 | tee test-results/test-run.log
 
       - name: Record tested software versions
