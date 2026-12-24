@@ -106,6 +106,7 @@
 ##      perl -pe 's/^\@test "(.*)"/function $1/;' my-test.bats > my-text.bash
 ## - add examples below to help clarify processing
 ##
+## UPDATE 2026-12-23: adds --version and usage consistency
 ## UPDATE 2026-12-20: rsync option revision and consolidation
 ## UPDATE 2026-12-18#2: adds EVAL_DEBUG_LEVEL
 ## UPDATE 2026-12-18: refines strict-mode error trapping and reworks usage
@@ -166,12 +167,14 @@ from mezcla      import glue_helpers as gh
 #-------------------------------------------------------------------------------
 
 # Command-line labels constants
+## TODO2: use regular spacing (n.b., for eaiser grepping); likewise below
 TESTFILE = 'testfile' # target test path
 OUTPUT   = 'output'   # output BATS test
 VERBOSE  = 'verbose'  # show verbose debug
 SOURCE   = 'source'   # source another file
 JUPYTER  = 'jupyter'  # run jupyter conversion (i.e., ipynb to .batspp)
 FORCE    = 'force'    # run bats even if admin-like user
+VERSION  = 'version'  # show script version
 
 # Contants and environment options
 TL = debug.TL
@@ -416,6 +419,7 @@ class Batspp(Main):
     verbose      = False
     force        = FORCE_RUN
     jupyter      = False
+    show_version = False
 
     # Global States (initialized in setup to avoid duplicate code)
     is_test_file = None
@@ -450,19 +454,27 @@ class Batspp(Main):
         self.jupyter      = self.get_parsed_option(JUPYTER, self.jupyter)
         self.force        = self.get_parsed_option(FORCE, self.force)
         self.verbose      = self.get_parsed_option(VERBOSE, system.getenv_bool("VERBOSE"))
+        self.show_version = self.get_parsed_option(VERSION, self.show_version)
 
+        # Show version if requested
+        if self.show_version:
+            script_dir = gh.form_path(gh.dirname(__file__), ".")
+            print(system.read_file(gh.resolve_path("version.txt", base_dir=script_dir)))
+        
         # Remap stdin to temp file
         if self.testfile == "-":
             ## TODO: self.testfile = gh.create_temp_file(self.read_entire_input())
             self.testfile = gh.write_temp_file("testfile.stdin", self.read_entire_input(),
-                                                temp_dir=TEMP_DIR)
+                                               temp_dir=TEMP_DIR)
         
         debug.trace(T7, (f'batspp - testfile: {self.testfile}, '
                          f'output: {self.output}, '
                          f'source: {self.source}, '
                          f'force: {self.force}, '
                          f'jupyter: {self.jupyter}, '
-                         f'verbose: {self.verbose}'))
+                         f'verbose: {self.verbose}, '
+                         f'version: {self.show_version}'
+                         ))
         debug.trace_object(T8, self, label=f"{self.__class__.__name__} instance")
 
 
@@ -1442,12 +1454,13 @@ def get_app(runtime_args=None, **kwargs):
     app = Batspp(description=__doc__.format(prog=gh.basename(__file__)),
                  use_temp_base_dir=True,
                  ## TEST: positional_arguments=[(FILENAME, 'test file path')],
-                 positional_arguments=[(TESTFILE, 'test file path', "-", "?")],
-                 boolean_options=[(VERBOSE, 'show verbose debug'),
+                 positional_arguments=[(TESTFILE, 'Test file path', "-", "?")],
+                 boolean_options=[(VERBOSE, 'Show verbose debug'),
+                                  (VERSION, 'Show script version'),
                                   (FORCE, 'Run even under admin-like account'),
                                   (JUPYTER, 'Convert jupyter file to batspp')],
-                 text_options=[(OUTPUT, 'target output .bats filepath'),
-                               (SOURCE, 'file to be sourced')],
+                 text_options=[(OUTPUT, 'Target output .bats filepath'),
+                               (SOURCE, 'File to be sourced')],
                  # note: enable run_main_step and skip FILENAME
                  manual_input=True,
                  skip_input=True,
