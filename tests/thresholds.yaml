@@ -30,11 +30,11 @@ trace-file-manipulation.ipynb: 35
 trace-unix-alias.ipynb: 32.5
 # EXPERIMENTAL: trace-python-commands.ipynb: 32.5
 trace-python-commands.ipynb: 27.5
-download-and-test-tomohara-aliases.ipynb: 30.0
+## OLD: download-and-test-tomohara-aliases.ipynb: 30.0
 command-override-cp-mv.ipynb: 30.0
 alias-trace-misc-commands.ipynb: 30.0
 json-related-alias.ipynb: 30.0
-test-tomohara-aliases-access.ipynb: 30.0
+## OLD: test-tomohara-aliases-access.ipynb: 30.0
 alt-simple-alias-test.ipynb: 30.0
 more-tomohara-aliases-test.ipynb: 30.0
 trace-setup-sorting-wrappers.ipynb: 30.0
@@ -47,7 +47,7 @@ trace-linux-admin-alias-NOBATSPP.ipynb: 0
 sudocommentstest-NOBATSPP.ipynb: 0
 perl-script-NOBATSPP.ipynb: 0
 testing-support-script-tests.ipynb: 40
-README.ipynb: 60
+## OLD: README.ipynb: 60
 #
 # low thresholds for work-in-progress tests
 ## OLD:
@@ -59,7 +59,10 @@ README.ipynb: 60
 #
 # High thresholds for critical aliases
 test-tomohara-proper-aliases.ipynb: 75
+test-tomohara-proper-aliases-part2.ipynb: 75
 tar-aliases-tests.ipynb: 80
+testing-tips.ipynb: 70
+README.ipynb: 90
 #
 # temporary no-threshold setting for new tests
 # n/a
