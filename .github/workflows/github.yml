@@ -43,6 +43,10 @@ jobs:
     # note: Cap overall runner job (including setup/dependency install) at 60 minutes instead of the 6-hour default
     timeout-minutes: 60
     env:
+      ## DEBUG:
+      DEBUG_LEVEL: 6
+      ## TEMP (traces python subprocesses)
+      SUB_DEBUG_LEVEL: 6
       # note: optional repo variable for Github user with test repo (default in summary_stats.bash)
       TEST_REPO_USER: ${{ vars.TEST_REPO_USER }}
 
