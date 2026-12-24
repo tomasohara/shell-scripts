@@ -652,7 +652,18 @@ trace "start of main settings"
 # Path settings
 # TODO: define a function for removing duplicates from the PATH while
 # preserving the order
-function show-path-dir () { (echo "${1}:"; printenv "${1:-}" | perl -pe "s/:/\n/g;") | $PAGER; }
+## OLD: function show-path-dir () { (echo "${1}:"; printenv "${1:-}" | perl -pe "s/:/\n/g;") | $PAGER; }
+function show-path-dir () {
+    (echo "${1}:";
+     printenv "${1:-}" | perl -ne '
+             chomp;
+             my %seen;
+             # note: retains empty path specs (i.e., limit=-1)
+             for my $p (split /:/, $_, -1) {
+                 print "$p\n" unless $seen{$p}++;
+             }'
+     ) | $PAGER;
+}
 # show-path(): show PATH entries one per line
 # show-lib-path(): shows LD_LIBRARY_PATH entries one per line
 alias show-path='show-path-dir PATH'
