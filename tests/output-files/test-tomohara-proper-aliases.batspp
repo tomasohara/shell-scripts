@@ -1,6 +1,7 @@
 # Test of aliases defined in tomohara-proper-aliases.bash
 # See test-tomohara-proper-aliases-part2.ipynb, etc. for followup (and keep in synch).
 ## Note: minor output fix and TODO3 note facilitated by Antigravity AI Assistant using model Gemini 4 Argon (High)
+## UPDATE 2026-12-22: shellcheck tweaks
 ## UPDATE 2026-12-21: shellcheck cleanup
 ## UPDATE 2026-12-18 2: fix path, regex escaping, and typos (facilitated by Antigravity using Gemini 4 Hydrogen)
 ## UPDATE 2026-12-18: makes sure runs OK in strict bash eval mode; adds some specific tests
@@ -236,15 +237,15 @@ $ [ "$num_test_data_files_refs" -eq 1 ]; echo $?
 ##   Summary: 2 passed, 1 xpassed in 0.59s
 ##
 ## OLD: passed_failed_refs=$(egrep '(failed|passed).* in' "$log_file" || true)
-$ passed_failed_refs=$(my-grep '(failed|passed).* in' "$log_file" || true)
+$ passed_failed_refs=$(my-egrep '(failed|passed).* in' "$log_file" || true)
 $ echo "$passed_failed_refs" | encode-nums
-my-grep: command not found
-
+========================= N passed, N xpassed in N.Ns =======================
+Summary: N passed, N xpassed in N.Ns
 
 ## make sure two references
 $ num_passed_failed_refs=$(wc -l <<<"$passed_failed_refs")
 $ [ "$num_passed_failed_refs" -eq 2 ]; echo $?
-1
+0
 
 #-------------------------------------------------------------------------------
 # git-clone-alias
