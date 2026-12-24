@@ -106,6 +106,7 @@
 ##      perl -pe 's/^\@test "(.*)"/function $1/;' my-test.bats > my-text.bash
 ## - add examples below to help clarify processing
 ##
+## UPDATE 2026-12-23: makes BASH_EVAL the default
 ## UPDATE 2026-12-23: adds --version and usage consistency
 ## UPDATE 2026-12-20: rsync option revision and consolidation
 ## UPDATE 2026-12-18#2: adds EVAL_DEBUG_LEVEL
@@ -223,8 +224,16 @@ OMIT_MISC = system.getenv_bool("OMIT_MISC", False,
                                "Omit miscellaenous/obsolete bats stuff such as diagnostic code in test")
 TEST_FILE = system.getenv_bool("TEST_FILE", False,
                                "Treat input as example-based test file, not a bash script")
-BASH_EVAL = system.getenv_bool("BASH_EVAL", False,
-                               "Evaluate tests via bash rather than bats: provides quicker results and global context")
+BATS_EVAL = system.getenv_bool(
+    "BATS_EVAL", False,
+    description="Evaluate tests via bats rather than bash")
+## OLD:
+## BASH_EVAL = system.getenv_bool("BASH_EVAL", False,
+##                                "Evaluate tests via bash rather than bats: provides quicker results and global context")
+BASH_EVAL = system.getenv_bool(
+    "BASH_EVAL", not BATS_EVAL,
+    "Evaluate tests via bash rather than bats: provides quicker results and global context")
+debug.assertion(debug.xor(BATS_EVAL, BASH_EVAL))
 BASH_TRACE = system.getenv_bool("BASH_TRACE", False,
                                "Trace commands during test evaluation")
 ## OLD: MAX_ESCAPED_LEN = system.getenv_int("MAX_ESCAPED_LEN", 64,
