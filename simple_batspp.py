@@ -456,17 +456,18 @@ class Batspp(Main):
         self.verbose      = self.get_parsed_option(VERBOSE, system.getenv_bool("VERBOSE"))
         self.show_version = self.get_parsed_option(VERSION, self.show_version)
 
-        # Show version if requested
-        if self.show_version:
-            script_dir = gh.form_path(gh.dirname(__file__), ".")
-            print(system.read_file(gh.resolve_path("version.txt", base_dir=script_dir)))
-        
-        # Remap stdin to temp file
-        if self.testfile == "-":
-            ## TODO: self.testfile = gh.create_temp_file(self.read_entire_input())
-            self.testfile = gh.write_temp_file("testfile.stdin", self.read_entire_input(),
-                                               temp_dir=TEMP_DIR)
-        
+        ## BAD:
+        ## # Show version if requested
+        ## if self.show_version:
+        ##     script_dir = gh.form_path(gh.dirname(__file__), ".")
+        ##     print(system.read_file(gh.resolve_path("version.txt", base_dir=script_dir)))
+        ##
+        ## # Remap stdin to temp file
+        ## if self.testfile == "-":
+        ##     ## TODO: self.testfile = gh.create_temp_file(self.read_entire_input())
+        ##     self.testfile = gh.write_temp_file("testfile.stdin", self.read_entire_input(),
+        ##                                        temp_dir=TEMP_DIR)
+
         debug.trace(T7, (f'batspp - testfile: {self.testfile}, '
                          f'output: {self.output}, '
                          f'source: {self.source}, '
@@ -482,6 +483,24 @@ class Batspp(Main):
         """Process main script"""
         # TODO4: remove temp files unless debugging
         debug.trace(T7, f"{self.__class__.__name__}.run_main_step()")
+        if self.show_version:
+            script_dir = gh.form_path(gh.dirname(__file__), ".")
+            print(system.read_file(gh.resolve_path("version.txt", base_dir=script_dir)))
+        else:
+            self._run_batspp()
+
+
+    def _run_batspp(self):
+        """Process the input and run the generated Bats script"""
+        # TODO4: remove temp files unless debugging
+        ## OLD: debug.trace(T7, f"{self.__class__.__name__}.run_main_step()")
+        debug.trace(T7, f"{self.__class__.__name__}._run_batspp()")
+
+        # Remap stdin to temp file
+        if self.testfile == "-":
+            ## TODO: self.testfile = gh.create_temp_file(self.read_entire_input())
+            self.testfile = gh.write_temp_file("testfile.stdin", self.read_entire_input(),
+                                               temp_dir=TEMP_DIR)
 
         # Optionally convert Jupyter notebook (.ipynb) to BatsPP file (.batspp)
         if self.jupyter:
