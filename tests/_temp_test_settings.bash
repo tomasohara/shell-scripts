@@ -40,7 +40,9 @@ if [ "${GITHUB_ACTIONS:-}" == "true" ]; then
     echo "FYI: Enabling settings for Github Runner: USE_SSH_AUTH, etc."
     export ARCHIVE_OUTPUT=1  # create tar archive under docker
     export USE_SSH_AUTH=1    # use ssh for git
-    export DEBUG_LEVEL=5     # set verbose debug tracing
+    ## OLD: export DEBUG_LEVEL=5     # set verbose debug tracing
+    # ensure verbose debug tracing
+    (( DEBUG_LEVEL < 5 )) && echo export DEBUG_LEVEL=5
     # note: sanity check with alias for GITHUB_ACTIONS
     [ "${CI:-}" == "" ] && echo "Warning: CI not set"
 fi
