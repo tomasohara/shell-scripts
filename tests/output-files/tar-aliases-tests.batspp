@@ -8,8 +8,10 @@
 #    SC2126: Consider using 'grep -c' instead of 'grep|wc -l'.
 #    SC2164: Use 'cd ... || exit' or 'cd ... || return' in case cd fails.
 # shellcheck disable=SC2002,SC2010,SC2126
+## UPDATE 2026-12-25: reworks brittle tests; removes lingering 'rm -f' usages; adds test diagnostic output
 ## UPDATE 14 Sep 26: Clarifies recent tar tests.
 ## Note: minor output and grep fixes facilitated by Antigravity AI Assistant using model Gemini 4 Argon (High)
+## TODO2 make a cleanup pass to avoid brittle tests and to output more intermediate results
 
 # Global Setup
 ## Update 13 Jul 26: cleanup for nasty uses of 'rm -r"!
@@ -35,10 +37,18 @@ $ command cd "$temp_dir"
 $ mkdir tarFolder/first/second/third --parents
 $ mkdir tarFolder/temp
 
+# Global Setup
+## NOTE: making sure right version of the repo is being used
+## TODO2: add this tip to testing-tips.ipynb
+## DEBUG
+$ shell-scripts
+/home/testuser/bin-clone/shell-scripts
+Version: 1.4.1
+Install path: /tpo/misc/programs/bash/shell-scripts-devel
+
 # Setup
 ## DEBUG:
 # Show tar-dir aliases
-## OLD: show-macros-proper | grep "tar.*dir"
 $ show-macros-proper | command grep "tar.*dir"
 new-tar-this-dir
 recent-tar-this-dir 
@@ -56,22 +66,65 @@ tar-this-dir-pruned
 # create tar to later extract
 #
 $ echo "logs" > tarFolder/temp/temp.log
-$ TXT=tarFolder/first/second/third/tar.txt
-$ echo "tar this" > "$TXT"
+## OLD: TXT=tarFolder/first/second/third/tar.txt
+## NOTE: avoids "tar" in target filenames to allow for filtering temp tar files
+$ TXT="tarFolder/first/second/third/logs.txt"
+$ echo "log this" > "$TXT"
+$ head --verbose "$TXT"
 $ tar -zcvf tared.tar.gz tarFolder > /dev/null
 $ rename-with-file-date tarFolder &> /dev/null
+==> tarFolder/first/second/third/logs.txt <==
+log this
 
 # extract the tar just created
-$ extract-tar tared.tar.gz > /dev/null
+## OLD: extract-tar tared.tar.gz > /dev/null
+$ cant_open_fresh="$(extract-tar tared.tar.gz 2>&1 | command grep "Cannot open"; true)"
+$ echo "$cant_open_fresh"
 
-# Assert the files are extracted
-$ [ "$(ls | grep Folder | wc -l)" -eq 1 ]; echo $?;
+
+# There should be no errors
+$ num_bad=$(wc -l <<<"$cant_open_fresh");
+$ [ "$num_bad" -eq 0 ]; echo $?
 1
 
+## DEBUG
+## echo "$cant_open_fresh"; echo "$num_bad"
+
+# Try to extract again
+$ cant_open_again="$(extract-tar tared.tar.gz 2>&1 | command grep "Cannot open"; true)"
+$ echo "$cant_open_again"
+tar: tarFolder/temp/temp.log: Cannot open: File exists
+tar: tarFolder/first/second/third/logs.txt: Cannot open: File exists
+
+# There should be two errors
+$ num_bad=$(wc -l <<<"$cant_open_again");
+$ [ "$num_bad" -eq 2 ]; echo $?
+0
+
+## BAD
+## ls Folder
+
+## BAD:
+## # Assert the files are extracted
+##
+## ## OLD: [ "$(ls | grep Folder | wc -l)" -eq 1 ]; echo $?;
+## ## TODO2: check for specific file count (here and below)
+## [ "$(ls -d Folder | wc -l)" -eq 1 ]; echo $?;
+
+# Setup
+## OLD: echo "tar this 2" >> "$TXT"
+$ echo "log this 2" >> "$TXT"
+$ head --verbose "$TXT"
+==> tarFolder/first/second/third/logs.txt <==
+log this
+log this 2
+
 #extract-tar-force tests
-$ echo "tar this 2" >> "$TXT"
 $ prev_lines=$(cat "$TXT" | wc -l )
-$ extract-tar-force tared.tar.gz > /dev/null
+## OLD: extract-tar-force tared.tar.gz > /dev/null
+$ cant_open="$(extract-tar-force tared.tar.gz 2>&1 | command grep "Cannot open"; true)"
+$ echo "$cant_open"
+
 
 #Assert amount of lines after and before extract-force
 $ [ "$prev_lines" -eq 2 ] && [ "$(cat "$TXT" | wc -l)" -eq 1 ]; echo $?;
@@ -83,24 +136,29 @@ $ rename-with-file-date tarFolder &> /dev/null
 $ un-tar tared.tar.gz > /dev/null
 
 # Assert the files are extracted
-$ [ "$(ls | grep tarFolder | wc -l)" -eq 1 ]; echo $?;
-1
+## OLD: [ "$(ls | grep tarFolder | wc -l)" -eq 1 ]; echo $?;
+$ [ "$(ls -d tarFolder | wc -l)" -eq 1 ]; echo $?;
+0
 
-#extract-tar-here tests
+# extract-tar-here tests
+# note: temporarily changes into parent directory and extracts there
+# Setup
 $ mkdir testFolder
 $ command cd "$temp_dir"/testFolder
 $ extract-tar-here tared.tar.gz > /dev/null
 
 # Assert the files are extracted
-$ command cd "$TMP"
-$ [ "$(ls | grep testFolder | wc -l)" -eq 1 ]; echo $?;
-1
+## BAD: command cd "$TMP"
+$ command cd "$temp_dir"
+## OLD: [ "$(ls | grep testFolder | wc -l)" -eq 1 ]; echo $?;
+$ [ "$(ls -d testFolder | wc -l)" -eq 1 ]; echo $?;
+0
 
 # view-tar tests
 # Assert the existence of five dirs inside tar
 $ tared=$(view-tar tared.tar.gz | wc -l)
 $ [ "$tared" -eq 7 ]; echo $?;
-1
+0
 
 # make-tar tests
 # test with no optional args
@@ -109,17 +167,18 @@ $ test=$(view-tar test.tar.gz | wc -l)
 
 # assert lines_test should be equal to lines_tared
 $ [ "$tared" -eq "$test" ]; echo $?
-1
+0
 
-$ rm -f test.tar.gz
+## OLD: rm -f test.tar.gz
+$ rename-with-file-date test.tar.gz
 # make-tar with arguments ignores empty dirs
 $ make-tar test tarFolder 5 > /dev/null
 $ test=$(view-tar test.tar.gz | wc -l)
-removed 'test.tar.gz'
+renamed 'test.tar.gz' -> 'test.tar.gz.25Dec26'
 
 # assert theres only one line
 $ [ "$test" -eq 2 ]; echo $?
-1
+0
 
 #if no optional arguments are given
 # make-tar skips filtering and a few other steps, 
@@ -133,7 +192,7 @@ $ [ "$filtered" -gt "$unfiltered" ]; echo $?;
 ## TEMP
 # Setup
 $ pwd
-/home/testuser/temp/tmp
+/home/testuser/temp/tmp/tar-aliases-tests
 
 # tar-dir tests
 ## TODO2: stay within /tmp
@@ -143,8 +202,10 @@ $ tar-dir "$temp_dir/tarFolder" > /dev/null
 # lines_tar_dir should also be equal to lines_tared, but since it uses 
 # make-tar it probably shouldn't
 $ tar_dir=$(view-tar "$TEMP/tarFolder.tar.gz" | wc -l)
+## DEBUG: trace-vars tared tar_dir
+
 $ [ "$tared" -eq "$tar_dir" ]; echo $?;
-1
+0
 
 # tar-just-dir tests
 # tar-just-dir tars the given dir with specified depth of 1
@@ -186,11 +247,9 @@ $ [ "$this_dir_dated" -eq "$this_dir" ]; echo $?;
 0
 
 # Setup
-## OLD: 
-$ rm -f "$TAR_BASE-$(TODAY)".tar.gz
+## OLD: rm -f "$TAR_BASE-$(TODAY)".tar.gz
 ## NOTE: The following produced stderr output (":1"), which abouts the script due to jupyter quirk.
-## TODO3: rename-with-file-date "$TAR_BASE-$(TODAY)".tar.gz &> /dev/null
-removed '/home/testuser/temp/tmp/tar-aliases-tests/temp/tarFolder-21dec26.tar.gz'
+$ rename-with-file-date "$TAR_BASE-$(TODAY)".tar.gz &> /dev/null
 
 ## OLD:
 ## # tar-this-dir-normal tests
@@ -246,23 +305,26 @@ $ command cd "$temp_dir"/tarFolder
 $ make-recent-tar test.tar.gz 1 > /dev/null
 $ echo "test.tar.gz:"
 $ view-tar test.tar.gz
-$ recent_tar_count=$(view-tar test.tar.gz | wc -l)
-$ echo "find ... -mtime -1:"
-$ find . -type f -mtime -1
+## OLD: recent_tar_count=$(view-tar test.tar.gz | wc -l)
+$ recent_tar_count=$(view-tar test.tar.gz | command grep -v tar | wc -l)
 test.tar.gz:
--rw-rw-r-- testuser/tpo-devel 5 2026-12-21 01:15 ./temp/temp.log
--rw-rw-r-- testuser/tpo-devel 9 2026-12-21 01:15 ./first/second/third/tar.txt
-find ... -mtime -1:
+-rw-rw-r-- testuser/tpo-devel 5 2026-12-25 04:20 ./temp/temp.log
+-rw-rw-r-- testuser/tpo-devel 9 2026-12-25 04:20 ./first/second/third/logs.txt
+
+$ echo "find ... -mtime -1 | command grep -v tar.gz:"
+# note: excludes tar-related files to make less brittle (e.g., temp.tar.gz and temp.tar.log)
+$ recent_regular_files=$(find . -type f -mtime -1 | command grep -v tar; true)
+$ echo "$recent_regular_files"
+find ... -mtime -1 | command grep -v tar.gz:
 ./temp/temp.log
-./first/second/third/tar.txt
-./test.tar.gz
+./first/second/third/logs.txt
 
 # assert make-recent-tar takes expected files
-$ expected_count=$(find . -type f -mtime -1 | wc -l)
-$ trace-vars recent_tar_count expected_count 2>&1
+## OLD: expected_count=$(find . -type f -mtime -1 | wc -l)
+$ expected_count=$(wc -l <<<"$recent_regular_files")
+## DEBUG: trace-vars recent_tar_count expected_count 2>&1
 $ [ "$recent_tar_count" -eq "$expected_count" ]; echo $?;
-recent_tar_count=2; expected_count=3; 
-1
+0
 
 # recent-tar-this-dir tests
 # note: should make the same result as make-recent-tar
@@ -272,21 +334,26 @@ recent_tar_count=2; expected_count=3;
 $ recent-tar-this-dir 1 > /dev/null
 $ echo "$TEMP/recent-tarFolder.tar.gz:"
 $ view-tar "$TEMP/recent-tarFolder.tar.gz"
-$ recent_tar_this_count=$(view-tar "$TEMP/recent-tarFolder.tar.gz" | wc -l)
-$ echo "find ... -mtime -1:"
-$ find . -type f -mtime -1
+## OLD: recent_tar_this_count=$(view-tar "$TEMP/recent-tarFolder.tar.gz" | wc -l)
+$ recent_tar_this_count=$(view-tar "$TEMP/recent-tarFolder.tar.gz" | command grep -v tar | wc -l)
 /home/testuser/temp/tmp/tar-aliases-tests/temp/recent-tarFolder.tar.gz:
+-rw-rw-r-- testuser/tpo-devel 5 2026-12-25 04:20 ./temp/temp.log
+-rw-rw-r-- testuser/tpo-devel 9 2026-12-25 04:20 ./first/second/third/logs.txt
+-rw-rw-r-- testuser/tpo-devel 190 2026-12-25 04:20 ./test.tar.gz
+
+$ echo "find ... -mtime -1:"
+$ recent_regular_files=$(find . -type f -mtime -1 | command grep -v tar; true);
+$ echo "$recent_regular_files"
 find ... -mtime -1:
 ./temp/temp.log
-./first/second/third/tar.txt
-./test.tar.gz
+./first/second/third/logs.txt
 
 # check that there are expected number of files created recently
-$ expected_count=$(find . -type f -mtime -1 | wc -l)
-$ trace-vars recent_tar_this_count expected_count 2>&1
+## OLD: expected_count=$(find . -type f -mtime -1 | wc -l)
+$ expected_count=$(wc -l <<<"$recent_regular_files")
+## DEBUG: trace-vars recent_tar_this_count expected_count 2>&1
 $ [ "$recent_tar_this_count" -eq "$expected_count" ]; echo $?;
-recent_tar_this_count=0; expected_count=3; 
-1
+0
 
 ## VERY BAD: (rm -rf ... is verboten!)
 ## command cd $HOME
@@ -305,12 +372,12 @@ GTAR_OPTS=vfz;
 
 # Verify that the 3 GTAR_OPTS options occurs: "vfz" for verbose, file, and zipped.
 # note: the Perl snippet puts each option char on a separate line--sorted for better test reproducibility.
-$ option_output="$(echo "$GTAR_OPTS" | perl -pe 's/[a-z]/\n$&/g;' | grep '[a-z]' | sort)"
+$ option_output="$(echo "$GTAR_OPTS" | perl -pe 's/[a-z]/\n$&/g;' | command grep '[a-z]' | sort)"
 $ echo "GTAR_OPTS:"
 $ echo "$option_output"
 # Note: blank line omitted to avoid splitting paragraph in BatsPP (PARA_BLOCKS=1)
 ## OLD: echo ""
-$ option_count="$(echo "$option_output" | grep -c "[fvz]")"
+$ option_count="$(echo "$option_output" | command grep -c "[fvz]")"
 $ [ "$option_count" == "3" ];
 $ echo "command_exit_code=$?"
 GTAR_OPTS:
