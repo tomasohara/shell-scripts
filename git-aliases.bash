@@ -154,6 +154,7 @@
 # TODO3:
 # - Fix issues noted under docs/claude-git-alias-quirks-nov2026.txt.
 #
+## UPDATE 2026-12-24: adds spaces after filename in templates (to avoid concatenation)
 ## UPDATE 2026-12-17: makes env var references strict
 ## UPDATE 2026-10-25: adds dynamic env. lookup for GIT_DRY and GIT_NO_CONFIRM.
 ## UPDATE 09 Aug 26: tags long-standing issues: see "quirk/bug"
@@ -883,8 +884,9 @@ function git-checkin-template-aux {
 function git-checkin-single-template {
     git-checkin-template-aux
     echo "# To check in one file (ideally with main differences noted):"
-    echo "mod_file=\$(head -1 < \"\$diff_list_file\"); git-difftool-plus \"\$mod_file\""
-    echo "echo GIT_MESSAGE=\\\"...\\\" git-update-commit-push \"\$mod_file\""
+    ## OLD: echo "mod_file=\$(head -1 < \"\$diff_list_file\"); git-difftool-plus \"\$mod_file\""
+    # note: includes space at end of line to avoid inadvertent filename concatenation
+    echo "echo GIT_MESSAGE=\\\"...\\\" git-update-commit-push \"\$mod_file\" "
 }
 #    
 function git-checkin-multiple-template {
@@ -963,7 +965,9 @@ function alt-invoke-next-single-checkin {
         true
     fi
     # note: Uses single quote to avoid interpolating variable references (e.g., $- or ${TRACE:-})'.
-    local prompt="GIT_MESSAGE='...' git-update-commit-push \"$mod_file\""
+    ## OLD: local prompt="GIT_MESSAGE='...' git-update-commit-push \"$mod_file\""
+    # note: includes space at end of line to avoid inadvertent filename concatenation
+    local prompt="GIT_MESSAGE='...' git-update-commit-push \"$mod_file\" "
     local command
     echo-plus "TODO: modify the GIT_MESSAGE (escaping $'s, etc.) and verify read OK in commit confirmation."
     local OLD_GIT_MESSAGE=${GIT_MESSAGE:-}
@@ -1235,7 +1239,9 @@ function git-misc-alias-usage() {
     echo '   old="TODO-filename"; gzip "$old"; git-rm-alias "$old"; GIT_MESSAGE="compressed" git-update-commit-push "$old" "$old.gz"'
     echo ""
     echo "To check in all tracked files with changes (¡examinar primero!):"
-    echo "   GIT_MESSAGE='...' git-update-commit-push \$(git-files-changed)"
+    ## OLD: echo "   GIT_MESSAGE='...' git-update-commit-push \$(git-files-changed)"
+    # note: includes space at end of line to avoid inadvertent filename concatenation
+    echo "   GIT_MESSAGE='...' git-update-commit-push \$(git-files-changed) "
     echo ""
     echo "Environment variables:"
     echo "   GIT_AUTO_NEXT GIT_FORCE GIT_LOG_DIR GIT_MESSAGE GIT_NO_CONFIRM GIT_SKIP_ADD GIT_SKIP_PUSH GIT_TEST_MESSAGE GIT_TOKEN GIT_USER PRESERVE_GIT_STASH"
