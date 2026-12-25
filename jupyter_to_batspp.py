@@ -265,8 +265,12 @@ class JupyterToBatspp(Main):
                     if (num_stdout > 1) and has_multiline_stdout:
                         ## TODO3: see if this can be tightened to exclude output from nbconvert (i.e., just
                         ## whether this occurs for Jupyter-saved output for which partial evaluation possible)
-                        debug.trace(6, ("FYI: cell {c + 1} ({cell_id}) has multiple ({num_stdout}) stdout entries " +
-                                        "with multiline output."))
+                        ## BAD: missing f-string prefix (and cell_id only set for warning above)
+                        ## debug.trace(6, ("FYI: cell {c + 1} ({cell_id}) has multiple ({num_stdout}) stdout entries " +
+                        ##                 "with multiline output."))
+                        ## NOTE: fix facilitated by Claude Code using Opus 5.5
+                        debug.trace(6, (f"FYI: cell {c + 1} ({cell.get('id', f'#{c + 1}')}) has multiple " +
+                                        f"({num_stdout}) stdout entries with multiline output"))
                     cell_output = [ensure_new_line(l) for output in cell['outputs']
                                    if (output["output_type"] == "stream") for l in output['text']]
                 except:
