@@ -17,6 +17,7 @@
 #   as if the current directory changes (e.g., in summary_stats.bash).
 # - Use `jupyter console` to invoke a CLI verson of Jupyter (i.e., not ipython).
 #
+## UPDATE 2026-12-25: processes test files in sorted order
 ## UPDATE 2026-12-19: fix repo-root execution paths (facilitated by Antigravity using Gemini 4 Hydrogen)
 ## UPDATE 2026-12-18: allows for running from repo dir
 ## UPDATE 2026-10-15: treats evaluation errors as failures if STOP_ON_FAILURE
@@ -295,7 +296,10 @@ def main():
     test_path = system.real_path(TEST_DIR or tests_dir)
     # note: script should either run in ./tests dir or define TEST_DIR
     ## OLD: debug.assertion(test_path.endswith("tests"))
-    files = msy.read_directory(test_path)
+    # note: sorted so that test files are processed in lexicographic order
+    ## OLD: files = msy.read_directory(test_path)
+    ## NOTE: change facilitated by Claude Code using Opus 5.5
+    files = sorted(msy.read_directory(test_path))
 
     # 0.1) CHECKING IF THE DIRECTORY EXISTS
     if not ESSENTIAL_DIRS_present:
