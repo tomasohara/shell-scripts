@@ -146,14 +146,17 @@
 ## # Show user groups
 ## (whoami; groups)
 
-# Warn if user not in operators group
-# note: This is a precaution to avoid inadvertant loss of files due to a buggy test.
-## OLD: is_operator=$(groups | grep -c operator)
-## NOTE: uses (grep ... || true) to avoid error with pipefail
-$ is_operator=$(groups | grep -c operator || true)
-$ if [ $is_operator -eq 0 ]; then
-$     echo "*** Warning: should be run as operator ***" 1>&2
-$ fi
+## NOTE: removes operator group membership requirement to minimize environment setup
+##
+## OLD
+## # Warn if user not in operators group
+## # note: This is a precaution to avoid inadvertant loss of files due to a buggy test.
+## ## OLD: is_operator=$(groups | grep -c operator)
+## ## NOTE: uses (grep ... || true) to avoid error with pipefail
+## is_operator=$(groups | grep -c operator || true)
+## if [ $is_operator -eq 0 ]; then
+##     echo "*** Warning: should be run as operator ***" 1>&2
+## fi
 
 # Abort if user in admin-like group unless FORCE_RUN env var set
 # Note: The bash kernel restarts, so this just blocks run-all-cells usage.
