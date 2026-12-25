@@ -2194,7 +2194,7 @@ function reset-tar-opts { GTAR_OPTS="vfz"; }
 # make-recent-tar(tar-file-name, days-old): create tar of current dir as TAR-FILE-NAME including up to DAYS-OLD files
 ## PREVIOUS: function make-recent-tar () { (find . -type f -mtime -"${2:-}" | $GTAR "c${GTAR_OPTS}T" "${1:-}" -; ) 2>&1 | $PAGER; ls-relative "${1:-}"; }
 function make-recent-tar {
-    if missing-options "$@"; then
+    if missing-options "$@" || [ "${2:-}" == "" ]; then
         function-usage --args "tar-file-name num-days" --synopsis "make recent tar in TAR-FILE-NAME for files up to NUM-DAYS old" --note "Generate gzipped tar archive in TAR-FILE-NAME of current dir for files up to DAYS-OLD" --example "my-tar.gz 3"
         return
     fi
@@ -2226,7 +2226,8 @@ alias make-full-tar='make-tar'
 # TODO: handle filenames with embedded spaces
 ## PREVIOUS: alias recent-tar-this-dir='make-recent-tar $TEMP/recent-$(basename "${PWD:-}")'
 ## OLD: alias-fn recent-tar-this-dir 'make-recent-tar "$TEMP/recent-$(basename "${PWD:-}").tar.gz"'
-function recent-tar-this-dir { make-recent-tar "$TEMP/recent-$(basename "${PWD:-}").tar.gz"; }
+## BAD: function recent-tar-this-dir { make-recent-tar "$TEMP/recent-$(basename "${PWD:-}").tar.gz"; }
+function recent-tar-this-dir { make-recent-tar "$TEMP/recent-$(basename "${PWD:-}").tar.gz" "$@"; }
 function sort-tar-archive() { ($GTAR "t${GTAR_OPTS}" "$@" | sort --key=3 -rn) 2>&1 | $PAGER; }
 #
 # TODO: tar-this-dir-there???
@@ -3727,7 +3728,9 @@ function add-python-path () {
     local parent_path
     if [ ! -e "$package_path" ]; then
         ## TODO3: upgrade to an error
-        echo "Warning: path not found in ${FUNCNAME[0]}, so not resolving parent: $package_path"
+        ## BAD: echo "Warning: path not found in ${FUNCNAME[0]}, so not resolving parent: $package_path"
+        ## NOTE: uses stderr so doesn't disrupt Github Actions
+        echo "Warning: path not found in ${FUNCNAME[0]}, so not resolving parent: $package_path" 1>&2
         parent_path="$package_path/.."
     else
         parent_path=$(realpath "$package_path/..")
