@@ -69,8 +69,12 @@ $ [ "$DEBUG_LEVEL" -lt 4 ]; echo "$?"
 $ TMP=${TMP:-/tmp}
 ## BAD: if [ "$DEBUG_LEVEL" -lt 4 ]; then TMP=/tmp/dir-aliases-test-revised; fi
 ## TODO3: use temp_dir for better clarity (e.g., keeping TMP as /home/testuser/temp/tmp)
-$ if [ "$DEBUG_LEVEL" -lt 4 ]; then TMP=$TMP/dir-aliases-test-revised; fi
-$ mkdir --parents "$TMP"
+## OLD: 
+## if [ "$DEBUG_LEVEL" -lt 4 ]; then TMP=$TMP/dir-aliases-test-revised; fi
+## mkdir --parents "$TMP"
+$ temp_dir="$TMP/dir-aliases-test-revised"
+$ rename-with-file-date "$temp_dir" >& /dev/null
+$ mkdir --parents "$temp_dir"
 
 ## DEBUG:
 ## echo $TMP
@@ -121,13 +125,15 @@ $ [ "$dir_functions" -gt 40 ]; echo "$?"
 ## TMP=${TMP:-/tmp}
 ## if [ "$DEBUG_LEVEL" -lt 4 ]; then TMP=/tmp/test-grep-commands; fi
 ## OLD: temp_dir=$TMP/test-7919
-$ temp_dir=$TMP/dir-aliases-test-revised
+## OLD: temp_dir=$TMP/dir-aliases-test-revised
 #
 # Move existing file out of way
-$ rename-with-file-date "$temp_dir" > /dev/null
+## OLD: rename-with-file-date "$temp_dir" > /dev/null
 #
-# Create dir and make current
-$ command mkdir -p "$temp_dir"
+## OLD:
+## # Create dir and make current
+## command mkdir -p "$temp_dir"
+##
 # TODO: /bin/rm -rvf "$temp_dir"
 ## BAD:
 ## cd "$temp_dir"
