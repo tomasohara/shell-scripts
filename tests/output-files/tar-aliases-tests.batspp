@@ -46,6 +46,9 @@ $ shell-scripts
 Version: 1.4.1
 Install path: /tpo/misc/programs/bash/shell-scripts-devel
 
+# Global setup
+$ alias encode-nums='perl -pe "s/\d/N/g;"'
+
 # Setup
 ## DEBUG:
 # Show tar-dir aliases
@@ -170,11 +173,10 @@ $ [ "$tared" -eq "$test" ]; echo $?
 0
 
 ## OLD: rm -f test.tar.gz
-$ rename-with-file-date test.tar.gz
+$ rename-with-file-date test.tar.gz &> /dev/null
 # make-tar with arguments ignores empty dirs
 $ make-tar test tarFolder 5 > /dev/null
 $ test=$(view-tar test.tar.gz | wc -l)
-renamed 'test.tar.gz' -> 'test.tar.gz.25Dec26'
 
 # assert theres only one line
 $ [ "$test" -eq 2 ]; echo $?
@@ -301,15 +303,20 @@ $ [ "$tarFolder_plain_dated" -eq "$tarFolder_plain" ] && [ "$tarFolder_temp_date
 # note: `make-recent-tar - 0` is for files that have been just created, otherwise 
 # it specifies less than how many days old the files can be, ignoring folders.
 # Setup
+# Sample output:
+#   test.tar.gz:
+#   -rw-rw-r-- testuser/tpo-devel 5 2026-12-25 14:42 ./temp/temp.log
+#   -rw-rw-r-- testuser/tpo-devel 9 2026-12-25 14:42 ./first/second/third/logs.txt
 $ command cd "$temp_dir"/tarFolder
 $ make-recent-tar test.tar.gz 1 > /dev/null
 $ echo "test.tar.gz:"
-$ view-tar test.tar.gz
+## OLD view-tar test.tar.gz
+$ view-tar test.tar.gz | encode-nums
 ## OLD: recent_tar_count=$(view-tar test.tar.gz | wc -l)
 $ recent_tar_count=$(view-tar test.tar.gz | command grep -v tar | wc -l)
 test.tar.gz:
--rw-rw-r-- testuser/tpo-devel 5 2026-12-25 04:20 ./temp/temp.log
--rw-rw-r-- testuser/tpo-devel 9 2026-12-25 04:20 ./first/second/third/logs.txt
+-rw-rw-r-- testuser/tpo-devel N NNNN-NN-NN NN:NN ./temp/temp.log
+-rw-rw-r-- testuser/tpo-devel N NNNN-NN-NN NN:NN ./first/second/third/logs.txt
 
 $ echo "find ... -mtime -1 | command grep -v tar.gz:"
 # note: excludes tar-related files to make less brittle (e.g., temp.tar.gz and temp.tar.log)
@@ -330,16 +337,22 @@ $ [ "$recent_tar_count" -eq "$expected_count" ]; echo $?;
 # note: should make the same result as make-recent-tar
 # Setup
 # make-recent-tar now includes .tar.gz in the file name
+# Sample output:
+#   /home/testuser/temp/tmp/tar-aliases-tests/temp/recent-tarFolder.tar.gz:
+#   -rw-rw-r-- testuser/tpo-devel 5 2026-12-25 14:42 ./temp/temp.log
+#   -rw-rw-r-- testuser/tpo-devel 9 2026-12-25 14:42 ./first/second/third/logs.txt
+#   -rw-rw-r-- testuser/tpo-devel 191 2026-12-25 14:42 ./test.tar.gz
 ## OLD: rm -f test.tar.gz
 $ recent-tar-this-dir 1 > /dev/null
 $ echo "$TEMP/recent-tarFolder.tar.gz:"
-$ view-tar "$TEMP/recent-tarFolder.tar.gz"
+## OLD: view-tar "$TEMP/recent-tarFolder.tar.gz"
+$ view-tar "$TEMP/recent-tarFolder.tar.gz" | encode-nums
 ## OLD: recent_tar_this_count=$(view-tar "$TEMP/recent-tarFolder.tar.gz" | wc -l)
 $ recent_tar_this_count=$(view-tar "$TEMP/recent-tarFolder.tar.gz" | command grep -v tar | wc -l)
 /home/testuser/temp/tmp/tar-aliases-tests/temp/recent-tarFolder.tar.gz:
--rw-rw-r-- testuser/tpo-devel 5 2026-12-25 04:20 ./temp/temp.log
--rw-rw-r-- testuser/tpo-devel 9 2026-12-25 04:20 ./first/second/third/logs.txt
--rw-rw-r-- testuser/tpo-devel 190 2026-12-25 04:20 ./test.tar.gz
+-rw-rw-r-- testuser/tpo-devel N NNNN-NN-NN NN:NN ./temp/temp.log
+-rw-rw-r-- testuser/tpo-devel N NNNN-NN-NN NN:NN ./first/second/third/logs.txt
+-rw-rw-r-- testuser/tpo-devel NNN NNNN-NN-NN NN:NN ./test.tar.gz
 
 $ echo "find ... -mtime -1:"
 $ recent_regular_files=$(find . -type f -mtime -1 | command grep -v tar; true);
@@ -387,4 +400,5 @@ z
 command_exit_code=0
 
 # End of test (n.b., avoids extraneous new cells after Kernel > Restart ... Run All Cells)
+
 
