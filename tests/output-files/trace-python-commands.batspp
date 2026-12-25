@@ -11,18 +11,22 @@
 # - See the new "poster child" json-related-alias.ipynb for other examples.
 # - Use operators group for testing user and run that account (e.g., testuser).
 
-# Setup
-# Show user groups
-$ (whoami; groups)
-testuser
-testuser audio backup operator users ollama docker tpo-devel
+## OLD
+## NOTE: dropped for sake of maintenance and since operator check no longer applied
+##
+## # Setup
+## # Show user groups
+## (whoami; groups)
 
-# Warn if user not in operators group
-# note: The bash kernel restarts, 
-$ is_operator=$(groups | grep -c operator)
-$ if [ $is_operator -eq 0 ]; then
-$     echo "*** Warning: should be run as operator ***" 1>&2
-$ fi
+## NOTE: removes operator group membership requirement to minimize environment setup
+##
+## OLD
+## # Warn if user not in operators group
+## # note: The bash kernel restarts, 
+## is_operator=$(groups | grep -c operator)
+## if [ $is_operator -eq 0 ]; then
+##     echo "*** Warning: should be run as operator ***" 1>&2
+## fi
 
 # Setup
 # Abort if user in admin-like group unless FORCE_RUN env var set
@@ -105,7 +109,7 @@ $ pwd
 #ALIAS FOR PRINTING SEPERATION LINES (FOR JUPYTER)
 $ alias linebr="printf '%*s\n' "${COLUMNS:-$(tput cols)}" '' | tr ' ' -"
 /home/testuser/bin-clone
-renamed '/home/testuser/temp/tmp/trace-python-commands' -> '/home/testuser/temp/tmp/trace-python-commands.21Dec26'
+renamed '/home/testuser/temp/tmp/trace-python-commands' -> '/home/testuser/temp/tmp/trace-python-commands.24Dec26'
 /home/testuser/temp/tmp/trace-python-commands
 
 # Global Setup
