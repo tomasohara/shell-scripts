@@ -4,6 +4,7 @@
 #
 # Note: Added with assistance from GitHub Copilot CLI using GPT-5.6 Terra.
 #
+## UPDATE 2026-12-25: limits multiple-stdout warning to non-sequential evaluation (as with jupyter_to_batspp.py)
 ## UPDATE 2026-12-14: clarifies stdout segment quirks
 ## UPDATE 2026-10-15: fixup to use preferred output-files
 ## Note: Multiple stdout warning facilitated by Antigravity AI Assistant using model Gemini 4 Argon (High)
@@ -123,13 +124,22 @@ class NotebookPostprocessor:
                     len(output.get("text", [])) > 1 for output in stdout_outputs
                 )
                 if (num_stdout > 1):
-                    debug.trace(5, f"FYI: {num_stdout} stdout specs for cell {cell_num}")
+                    ## OLD: debug.trace(5, f"FYI: {num_stdout} stdout specs for cell {cell_num}")
+                    debug.trace(5, f"FYI: {num_stdout} stdout specs for cell {cell_num}; {has_multiline_stdout=}")
                     num_extra_stdouts += num_stdout
-                if (num_stdout > 1) and (non_sequential or has_multiline_stdout):
+                ## OLD: if (num_stdout > 1) and (non_sequential or has_multiline_stdout):
+                ## NOTE: nbconvert produces multi-line output, so just checking partial evaluation
+                ## (as with jupyter_to_batspp.py); change facilitated by Claude Code using Opus 5.5
+                if (num_stdout > 1) and non_sequential:
                     cell_id = cell.get("id", f"#{cell_num}")
                     system.print_stderr(
-                        f"Warning: cell {cell_num} ({cell_id}) has multiple ({num_stdout}) stdout entries; "
-                        "tip: use [Restart Kernel and Run All Cells] to avoid duplicate stream outputs")
+                        ## OLD:
+                        ## f"Warning: cell {cell_num} ({cell_id}) has multiple ({num_stdout}) stdout entries; "
+                        ## "tip: use [Restart Kernel and Run All Cells] to avoid duplicate stream outputs")
+                        f"Warning: cell {cell_num} ({cell_id}) has multiple ({num_stdout}) stdout entries " +
+                        "and non-sequential order;\n" +
+                        "Tip: use [Restart Kernel and Run All Cells] to avoid duplicate stream outputs; " +
+                        "or use nbconvert (see README).")
         if num_extra_stdouts:
             debug.trace(4, f"FYI: {num_extra_stdouts} multiple-stdout specs in notebook")  
 
