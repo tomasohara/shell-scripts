@@ -70,8 +70,7 @@ $ TMP=${TMP:-/tmp}
 ## OLD: temp_dir=$TMP/657398
 $ temp_dir=$TMP/testing-tips
 #
-## DEBUG:
-$ trace-vars TMP temp_dir
+## DEBUG: trace-vars TMP temp_dir
 #
 # Move existing file out of way
 $ rename-with-file-date "$temp_dir" > /dev/null
@@ -80,7 +79,6 @@ $ rename-with-file-date "$temp_dir" > /dev/null
 $ mkdir -p "$temp_dir"
 $ command cd "$temp_dir"
 $ command pwd
-TMP=/home/testuser/temp/tmp; temp_dir=/home/testuser/temp/tmp/testing-tips; 
 /home/testuser/temp/tmp/testing-tips
 
 # Global setup
@@ -155,4 +153,5 @@ $ [ "$num_sleeping" -eq 1 ]; echo $?
 $ kill-sleep >| $temp_dir/kill-sleep-$$.log 2>&1
 
 # End of test (n.b., avoids extraneous new cells after Kernel > Restart ... Run All Cells)
+
 
