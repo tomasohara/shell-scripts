@@ -48,7 +48,12 @@
 # Use the GitHub Actions runner image with Ubuntu
 # See https://github.com/catthehacker/docker_images
 ARG UBUNTU_VERSION="22.04"
-FROM catthehacker/ubuntu:act-${UBUNTU_VERSION}
+## OLD: FROM catthehacker/ubuntu:act-${UBUNTU_VERSION}
+FROM catthehacker/ubuntu:runner-${UBUNTU_VERSION}
+## NOTE: via https://github.com/catthehacker/docker_images
+##     /linux/ubuntu/act - image used in github.com/nektos/act as medium size image retaining compatibility with most actions while maintaining small size
+##     ...
+##     /linux/ubuntu/runner - ghcr.io/catthehacker/ubuntu:act-* but with runner as user instead of root
 # Make the version visible within the build stage (n.b., ARG's before FROM are otherwise out of scope)
 ## NOTE: Fix facilitated by Claude Code (Sonnet 5.5).
 ARG UBUNTU_VERSION
