@@ -58,6 +58,9 @@ FROM catthehacker/ubuntu:runner-${UBUNTU_VERSION}
 ## NOTE: Fix facilitated by Claude Code (Sonnet 5.5).
 ARG UBUNTU_VERSION
 
+# The runner image defaults to the non-root runner account; use root for image setup.
+USER root
+
 # Set default debug level (n.b., use docker build --build-arg "arg1=v1" to override)
 # Also optionally set the regex of tests to run.
 # Note: can be overriden via _temp-user-docker.env
@@ -170,6 +173,9 @@ RUN if [ "$DEBUG_LEVEL" -ge 5 ]; then                           \
     echo "Top directories by disk usage:";                      \
     du --block-size=1K / 2>&1 | sort -rn | head -20;         	\
 fi
+
+# Run tests as the non-root runner account.
+USER runner
 
 # Enable github access
 # Note: This is not secure, but scrappycito only has access to
