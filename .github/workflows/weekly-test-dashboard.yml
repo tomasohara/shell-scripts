@@ -55,11 +55,14 @@ jobs:
     ## BAD: env
     env:
       ## DEBUG:
-      DEBUG_LEVEL: 6
+      ## DEBUG_LEVEL: 6
       ## TEMP (traces python subprocesses)
-      SUB_DEBUG_LEVEL: 6
+      ## SUB_DEBUG_LEVEL: 6
       # note: temporary directory intentionally outside of /tmp
       TEMP: $HOME/temp
+      #
+      TMP: /tmp
+      ##
       ## NOTE: moved up so can be traced (with obfuscation)
       ## NOTE: made all but USERNAME/PASSWORD regular repo vars
       ## BAD: SMTP_HOST: ${{ secrets.SMTP_HOST }}
@@ -130,6 +133,8 @@ jobs:
           ## BAD: sudo apt-get install --yes --fix-missing tcsh libegl1 kcov
           sudo apt-get install --yes --fix-missing tcsh libegl1 || echo "Package installation failed: tcsh libegl1" >> "$issues_log"
           required_packages="$(sed 's/ \#.*//' required-packages.txt | grep -v '^#')"
+          # note: ignore SC2086 [Double quote to prevent globbing and word splitting]
+          # shellcheck disable=SC2086
           sudo apt-get install --yes --fix-missing $required_packages || echo "Package installation failed for required-packages.txt" >> "$issues_log"
           # Pinpoint the packages that are not usable
           for package in tcsh libegl1 $required_packages; do
