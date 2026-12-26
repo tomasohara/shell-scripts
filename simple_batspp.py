@@ -106,6 +106,7 @@
 ##      perl -pe 's/^\@test "(.*)"/function $1/;' my-test.bats > my-text.bash
 ## - add examples below to help clarify processing
 ##
+## UPDATE 2026-12-25: warns about tests with non-zero $? status (facilitated by Claude Code using Opus 5.5)
 ## UPDATE 2026-12-23: makes BASH_EVAL the default
 ## UPDATE 2026-12-23: adds --version and usage consistency
 ## UPDATE 2026-12-20: rsync option revision and consolidation
@@ -269,6 +270,12 @@ FILTER_SHELLCHECK = system.getenv_bool("FILTER_SHELLCHECK", False,
                                        description="Add shellcheck warning filters")
 OLD_ACTUAL_EVAL = system.getenv_bool("OLD_ACTUAL_EVAL", False,
                                      description="Use actual output evaluation via implicit subshell")
+OMIT_WARNINGS = system.getenv_bool(
+    "OMIT_WARNINGS", False,
+    description="Omit warnings about extracted code")
+WARN_NONZERO_STATUS = system.getenv_bool(
+    "WARN_NONZERO_STATUS", not OMIT_WARNINGS,
+    description="Warn about tests with non-zero expected status (e.g., 1 for '...; echo $?')")
 # Flags
 USE_INDENT_PATTERN = system.getenv_bool("USE_INDENT_PATTERN", False,
                                         "Use old regex for indentation")
@@ -893,6 +900,24 @@ class CustomTestsToBats:
         debug.assertion(not my_re.search(r"^\$", expected, flags=re.MULTILINE),
                         f"The expected output shouldn't have $ prompt at start of line: {expected!r}")
         (actual, expected) = self.merge_continuation(actual, expected)
+
+        # Warn if expected output indicates failed status (e.g., failed assertion captured as output)
+        # note: Checks for actual ending in 'echo $?' and expected ending in a non-zero number.
+        # Test should be written to capture success and thus the test condition now differs,
+        # such as due to notebook update in a different environment (or an alias change).
+        ## NOTE: change facilitated by Claude Code using Opus 5.5
+        check_status = (WARN_NONZERO_STATUS
+                        # "$ [ $c -ge 2 ]; echo $?
+                        and my_re.search(r'\becho\s+"?\$\?"?\s*;?\s*$', actual.rstrip())
+                        # "1"
+                        and my_re.search(r'(?:^|\n)\s*([1-9]\d*)\s*$', expected))
+        if check_status:
+            status = my_re.group(1)
+            # note: shows just the status command (i.e., last line sans prompt)
+            status_command = my_re.sub(r"^\s*\$\s*", "", actual.strip().splitlines()[-1])
+            system.print_stderr(
+                f"Warning: test {self._test_id} expects non-zero status ({status}): {gh.elide(status_command)!r};\n" +
+                "Tip: verify that the output wasn't captured from a failure (or use WARN_NONZERO_STATUS=0)")
 
         # Ignore if just comments
         if IGNORE_ALL_COMMENTS:
