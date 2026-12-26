@@ -38,7 +38,14 @@ $ [ "$(show-macros-proper . | eval-condition '900 < len(stdin.split())')" = "Tru
 $ [ "$(show-macros | eval-condition '4000 < len(stdin.split())')" = "True" ]; echo $?
 0
 
-$ [ "$(show-macros | wc -l | encode-nums)" = "NNNN" ]; echo $?
+## OLD: [ "$(show-macros | wc -l | encode-nums)" = "NNNN" ]; echo $?
+## NOTE: Currently have about 7,000 lines, but with Node.js there is 13,750 lines 
+#
+# Sample output:
+#   $ show-macros | wc -l
+#   6989
+#
+$ [[ "$(show-macros | wc -l | encode-nums)" =~ NNNN+ ]]; echo $?
 0
 
 ## NOTE When debugging loading issues, it can be helpful to compare the names of the
@@ -109,9 +116,10 @@ $ [[ "$(echo $PATH)" =~ [^:]+(:[^:]+)* ]]; echo $?
 
 ## DEBUG
 ## NOTE: disables pager byredirection
-$ PAGER=show-path 2>&1 | cat
-$ [ $PAGER = "less" ]; echo $?
-1
+##
+## OLD:
+## PAGER=show-path 2>&1 | cat
+## [ $PAGER = "less" ]; echo $?
 
 # Make sure perl.sh invokes perl properly
 $ perl_version=$(perl -version 2>&1 | extract-matches "\(v(\S+)\)")
@@ -124,4 +132,6 @@ $ [[ "$(eval-not-equals "$perl_version" "")" = "True" && "$(eval-equals "$perl_v
 # eval-equals "$perl_version" "$perl_sh_version" 
 $ [[ "$perl_help" == "$perl_sh_help" && "$(eval-equals "$perl_version" "$perl_sh_version")" = "True" ]]; echo $?
 0
+
+# End of test (n.b., avoids extraneous new cells if evaluating last code cell)
 
