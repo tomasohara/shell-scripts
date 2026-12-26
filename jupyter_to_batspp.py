@@ -76,6 +76,7 @@
 # - Used when testing aliases: see tests/batspp_report.py.
 # - Keep trace level 6 or higher for non-error output.
 #
+## UPDATE 2026-12-25: normalizes the output
 ## UPDATE 2026-12-19: ensure --just-code omits cell output even when RETAIN_SETUP_OUTPUT is True (facilitated by Antigravity using Gemini 4 Hydrogen)
 ## UPDATE 13 Sep 26: Adds OMIT_PROMPT (for .sh output).
 ## Note: Multiple stdout warning facilitated by Antigravity AI Assistant using model Gemini 4 Argon (High)
@@ -124,7 +125,7 @@ OMIT_PROMPT = system.getenv_bool(
     desc="Omit $ prompt before commands when just outputting code (i.e., .sh)")
 PRUNE_SETUP_OUTPUT = system.getenv_bool(
     "PRUNE_SETUP_OUTPUT", False,
-    desc="Omit output for setup blocks (n.b., now handling via simple_batspp.py)")
+    desc="Omit output for setup blocks (n.b., now handled via simple_batspp.py)")
 RETAIN_SETUP_OUTPUT = not PRUNE_SETUP_OUTPUT
 
 class JupyterToBatspp(Main):
@@ -293,6 +294,9 @@ class JupyterToBatspp(Main):
             # Add blank line between cells
             batspp_content += '\n'
 
+        # Normalize the content:
+        # replace multiple newlines at end with single one
+        batspp_content = my_re.sub(r'\n\n+$', r'\n', batspp_content)
         debug.trace(7, f'derived batspp content: {batspp_content!r}')
 
         # Set Batspp filename
