@@ -113,6 +113,9 @@ if [ "${SOURCE_SETTINGS:-0}" = "1" ]; then
 fi
 source "$source_dir/more-tomohara-aliases.bash"
 source "$source_dir/tomohara-proper-aliases.bash"
+if [[ ("${TOMOHARA_SETTINGS:-0}" == "1") || (${USER:-} =~ t.*o.*hara) ]]; then
+   source "$source_dir/inglourious-tomohara-bashterds.bash"
+fi
 ##
 ## TEST: removes aliases and functions for use in testing aliases (see tests/summary_stats.bash)
 ##
