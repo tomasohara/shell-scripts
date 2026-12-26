@@ -2010,7 +2010,8 @@ if [[ ! $($GTAR --version) =~ GNU ]]; then
     echo "Warning: GNU tar not available" 1>&2
 fi
 ## TODO2: simple-alias-fn gtar '$GTAR'
-function gtar { $GTAR; }
+## BAD: function gtar { $GTAR; }
+function gtar { command $GTAR "$@"; }
 #
 # ls-relative(file): show pathname of FILE relative to $HOME (e.g., ~/xfer/do_setup.bash)
 function ls-relative () { $LS -d "${1:-}" | perl -pe "s@$HOME@~@;"; }
