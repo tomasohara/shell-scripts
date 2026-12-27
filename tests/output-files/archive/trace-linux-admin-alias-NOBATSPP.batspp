@@ -11,7 +11,7 @@
 ## TODO: PS1="> "
 ## NOTE: The Jupyter bash kernel requires that PS1 not be modified as they customize it. 
 $ echo $PS1
-PROMPT_OZCQIKBEHUIQ\[\]>
+PROMPT_NIBHKTGZGBBZ\[\]>
 
 ## BAD (SUPER BAD)
 # # Delete all aliases and function
@@ -55,7 +55,7 @@ $ alias | wc -l
 # Count functions
 $ typeset -f | egrep '^\w+' | wc -l
 545
-762
+966
 
 ## BAD
 # # Alias are defined as some of them require sudo
@@ -179,9 +179,10 @@ $ cat "abc.txt"
 abc.1.txt
 --------------------------------------------------------------------------------
 total N    
--rw-rw-r-- N userxf333 tpo-devel NN  NN NN:NN abc.txt
+-rw-rw-r-- N userxf333 tpo-devel NNN  NN NN:NN abc.txt
 --------------------------------------------------------------------------------
 HELLO THERE,
+I AM EXTREMELY PLEASED TO USE UBUNTU.HELLO THERE,
 I AM EXTREMELY PLEASED TO USE UBUNTU.
 
 # There should be 1 match with status 0
@@ -235,7 +236,7 @@ NNNN NNNN
 #
 # Make sure time after is longer
 $ [ $time_before -le $time_after ]; echo $?
-0
+1
 
 ## fix-sudoer-home-permission gives a warning if no sudo user present
 ## OLD: fix-sudoer-home-permission
