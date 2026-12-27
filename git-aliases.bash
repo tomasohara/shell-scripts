@@ -154,6 +154,7 @@
 # TODO3:
 # - Fix issues noted under docs/claude-git-alias-quirks-nov2026.txt.
 #
+## UPDATE 2026-12-26: refines git-move-to-dir; makes parameter references strict; fixes echo-plus
 ## UPDATE 2026-12-24: adds spaces after filename in templates (to avoid concatenation)
 ## UPDATE 2026-12-17: makes env var references strict
 ## UPDATE 2026-10-25: adds dynamic env. lookup for GIT_DRY and GIT_NO_CONFIRM.
@@ -192,9 +193,15 @@ function git {
 # however, as it might lead to evaluation issues due to interpolation or eval,
 # plain echo should be used instead (e.g., git-checkin-single-template and supporting macros).
 # note: via Codex 5.3
+#
+# note: integral time in seconds and nanoseconds with implicit decimal
+# TODO2: use decimal and add helper function
+last_time_ns=$(date +%s%N)
+#
 function echo-plus {
     local now_ns diff_ns sec nsec diff
-    declare -f last_time_ns
+    ## BAD: declare -f last_time_ns
+    declare -g last_time_ns
     local use_git_time_diff="${GIT_TIME_DIFF:-0}"
     ## DEBUG: trace-vars use_git_time_diff
 
@@ -228,7 +235,7 @@ function echo-plus {
 #    https://unix.stackexchange.com/questions/293940/how-can-i-make-press-any-key-to-continue
 # TODO3?: use /dev/tty to prevent silent pass through (see pause-for-enter in tomohara-aliases.bash)
 function git-pause-for-enter () {
-    local message="$1"
+    local message="${1:-}"
     ## TODO2: add "enter or ^C" to user message
     if [ "$message" = "" ]; then message="Press enter to continue"; fi
     # Maldito shellcheck: SC2162 [read without -r will mangle backslashes].
@@ -258,7 +265,7 @@ function quiet-unalias-alias {
 # intended as replacement for 'alias name=command' usages.
 # It takes the alias name and a command, appending "$@" to the command.
 function alias-function {
-    local alias="$1"
+    local alias="${1:-}"
     shift
     local command="$*"
     eval "function $alias { $command" '"$@"' "; }"
@@ -310,7 +317,7 @@ function get-temp-log-name {
 # note: returns non-zero status code upon likely error (using heuristics in check_errors.perl)
 function git-alias-review-log {
     local status=0
-    local log="$1"
+    local log="${1:-}"
     local errors
     errors=$(get-log-errors "$log")
     if [ "$errors" != "" ]; then
@@ -457,8 +464,8 @@ function git-update-verified {
 }
 
 function git-rename-file {    # Rename file OLD to NEW and update index
-    local old_file="$1"
-    local new_file="$2"
+    local old_file="${1:-}"
+    local new_file="${2:-}"
     
     invoke-git-command mv "$old_file" "$new_file"
     git-commit-and-push "$new_file"
@@ -469,14 +476,23 @@ function git-rename-file {    # Rename file OLD to NEW and update index
 
 # git-move-to-dir(dir, file1, file2, ...)
 function git-move-to-dir {    # Move files to specified directory
-    local dir="$1"
+    if [ "${2:-}" = "" ]; then
+        echo "usage: ${FUNCNAME[0]} dir file1 ..."
+        echo "example: ${FUNCNAME[0]} old script1.sh script2.sh"
+        return
+    fi    
+    local dir="${1:-}"
     shift
     local file
+    local changes=()
     for file in "$@"; do
         invoke-git-command mv "$file" "$dir"
-        # TODO2: cut down on extraneous confirmations
-        git-commit-and-push "$dir/$file"
+        ## OLD:
+        ## # TODO2: cut down on extraneous confirmations
+        ## git-commit-and-push "$dir/$file"
+        changes+=("$dir/$file")
     done
+    git-commit-and-push "${changes[@]}"
 }
 
 # sets globals for user, password (or token), etc. by sourcing external file
@@ -582,7 +598,7 @@ alias git-update-commit-push-all='git-update-commit-push *'
 # run git COMMAND with output saved to command-specific temp file
 #
 function invoke-git-command {
-    local command="$1"
+    local command="${1:-}"
     shift
     local log
     log=$(get-temp-log-name "$command")
@@ -645,8 +661,8 @@ function git-reset-file {
     log=$(get-temp-log-name "revert");
     ## TODO:
     ## local reset_options=""
-    ## if [ "$1" = "--hard" ]; then
-    ##     reset_options="$1";
+    ## if [ "${1:-}" = "--hard" ]; then
+    ##     reset_options="${1:-}";
     ##     shift
     ##     git-pause-for-enter $'Warning: reset --hard changes the both index and working tree!\nPress enter to proceed'
     ## fi
@@ -698,7 +714,7 @@ alias git-revert-file-alias='git-reset-file'
 #     Use 'git restore --staged' to mark conflict as resolved and unstage
 function git-restore-file-helper {
     local log;
-    local option="$1"
+    local option="${1:-}"
     shift
     log=$(get-temp-log-name "restore");
     if [ "$option" = "--both" ]; then
@@ -793,7 +809,7 @@ function git-diff-plus {
         ## TODO:
         ## local f_escape
         ## f_escape="$(echo "$f" | perl -pe 's/@/\\@/g;')"
-        git diff "${git_args[@]}" -- "$f" | escape-at-sign | perl -pe 'while(s@^(diff|\-\-\-|\+\+\+)(.*) ([ab])/@$1$2 $3: @g) {}' | unescape-at-sign >> "$log" 2>&1
+        git diff "${git_args[@]}" -- "$f" | escape-at-sign | perl -pe 'while(s@^(diff|\-\-\-|\+\+\+)(.*) ([ab])/@${1}${2} ${3}: @g) {}' | unescape-at-sign >> "$log" 2>&1
     done
     IFS="${OLDIFS:-}"                       # restore inter-field separator
     #
@@ -916,7 +932,7 @@ function invoke-next-single-checkin {
 # This is used for git-next-checkin with an empty filename.
 function alt-invoke-next-single-checkin {
     # If unspecified, determine file to check in, based on next modified file
-    local mod_file="$1"
+    local mod_file="${1:-}"
     if [ "$mod_file" = "" ]; then
         mod_file="$(git-diff-list | head -1)";
         if [ "$mod_file" = "" ]; then
@@ -996,7 +1012,7 @@ function alt-invoke-next-single-checkin {
 }
 #
 # invoke-alt-checkin(filename): run alternative template-based checkin for filename
-function invoke-alt-checkin { alt-invoke-next-single-checkin "$1"; }
+function invoke-alt-checkin { alt-invoke-next-single-checkin "${1:-}"; }
 
 # Various miscellaneous aliases
 alias git-template=git-alias-usage
@@ -1007,7 +1023,7 @@ function git-root-alias {
     # Under Windows, convert c:/xyz => /c/xyz, etc.
     if [[ ${OS:-} =~ Windows.* ]]; then
         ## OLD" root=$(echo "$root" | perl -pe 's@([a-z]):@/\1@i;')
-        root=$(echo -n "$root" | escape-at-sign | perl -pe 's@([a-z]):@/$1@i;' | unescape-at-sign)
+        root=$(echo -n "$root" | escape-at-sign | perl -pe 's@([a-z]):@/${1}@i;' | unescape-at-sign)
     fi
     echo-plus "$root"
 }
@@ -1045,7 +1061,7 @@ function git-branch-files-changed {
 # TODO:
 # NOTE: maldito git is too polymorphic, making it difficult to limit and easy to mess thing up!
 function git-checkout-branch {
-    local branch="$1"
+    local branch="${1:-}"
     local log
     log=$(realpath "$(get-temp-log-name 'checkout-branch')")
     # TODO2: define helper function for usage
@@ -1054,7 +1070,7 @@ function git-checkout-branch {
         echo-plus "note: available branches:"
         # TODO: get maldito git to cooperate better (e.g., plain text option)!
         # shellcheck disable=SC2016
-        PAGER="" git branch --all | ${PERL:-} extract_matches.perl -replacement='    $1' 'remotes/origin/(\S+)$'
+        PAGER="" git branch --all | ${PERL:-} extract_matches.perl -replacement='    ${1}:' 'remotes/origin/(\S+)$'
         return
     fi
     local branch_ref
@@ -1128,7 +1144,7 @@ function git-ls-tree-relative {
 # see https://stackoverflow.com/questions/6990484/how-to-checkout-in-git-by-date
 # ex: git-checkout-from 2026-01-01
 function git-checkout-from {
-    local timestamp="$1";
+    local timestamp="${1:-}";
     if [ "$timestamp" = "" ]; then
         echo-plus "usage: ${FUNCNAME[0]} timestamp"
         echo-plus "example: ${FUNCNAME[0]} 2025-12-31"
