@@ -3116,7 +3116,8 @@ function uncompress-dir() {
     find "${1:-}" \( -not -type l \) \( -not -name \*.tar.gz \) -exec gunzip -vf {} \; >| "$log_file" 2>&1; $PAGER "$log_file";
 }
 alias compress-this-dir='compress-dir $PWD'
-alias ununcompress-this-dir='uncompress-dir $PWD'
+## BAD: alias ununcompress-this-dir='uncompress-dir $PWD'
+alias uncompress-this-dir='uncompress-dir $PWD'
 
 # count-exts(): tabulate the file extensions in current directory
 # count-exts-all(): likewise including cases with no extension (e.g., 'it')
