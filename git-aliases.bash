@@ -1070,7 +1070,8 @@ function git-checkout-branch {
         echo-plus "note: available branches:"
         # TODO: get maldito git to cooperate better (e.g., plain text option)!
         # shellcheck disable=SC2016
-        PAGER="" git branch --all | ${PERL:-} extract_matches.perl -replacement='    ${1}:' 'remotes/origin/(\S+)$'
+        PAGER="" git branch --all | ${PERL:-} extract_matches.perl -replacement='    ${1}' 'remotes/origin/(\S+)$'
+        ## BAD: PAGER="" git branch --all | ${PERL:-} extract_matches.perl -replacement='    ${1}:' 'remotes/origin/(\S+)$'
         return
     fi
     local branch_ref
