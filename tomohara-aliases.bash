@@ -38,7 +38,7 @@
 # - Misc. old code flagged with '## MISC' (e.g., old but potentially useful).
 # - Exceptionally idiosyncratic aliases are flagged with '## TOM-IDIOSYNCRATIC'. (These
 #   should be considered as experimental.)
-# - See extra-tomohara-aliases.bash for aliases for adhoc aliases (e.g., not
+# - See more-tomohara-aliases.bash, etc. for aliases for adhoc aliases (e.g., not
 #   used on a regular basis and/or special purpose).
 # - This gets invoked from $HOME/.bashrc.local.
 # - from bash manual:
@@ -98,9 +98,10 @@
 # - Directly-related scripts:
 #   all-tomohara-aliases-etc.bash do_setup.bash more-tomohara-aliases.bash tomohara-proper-aliases.bash tomohara-settings.bash
 # - Supporting scripts:
-#   set_xterm_title.bash startup-tracing.bash
+#   kill_em.bash ps_mine.bash set_xterm_title.bash startup-tracing.bash
 # - Supplemental scripts:
-#   anaconda-aliases.bash git-aliases.bash kill_em.bash ps_mine.bash
+#   anaconda-aliases.bash git-aliases.bash inglourious-tomohara-bashterds.bash 
+## UPDATE 2026-12-26: idiosyncratic cleanup
 ## UPDATE 2026-12-18#2: reworks parameter access with substitutions to be strict
 ## UPDATE 2026-12-18: fixes run-app and tweaks egrep aliases
 ## UPDATE 2026-12-17#2: fix for  parameter-reference cleanup
@@ -262,8 +263,12 @@ function deprecated-alias-fn {
     local command="${2:-}"
     eval "function $alias { echo 'Warning: deprecated alias: $alias' 1>&2; $command" '"$@"' "; }"
 }
+
 #................................................................................
 # General environment settings
+#
+# note: See tomohara-settings.bash for more.
+#
 ## TOM-IDIOSYNCRATIC
 
 cond-export DEBUG_LEVEL 3
@@ -3262,10 +3267,11 @@ alias em-docs='em-dir ~/Documents'
 # TODO: add tomasohara alias for the aliases as well
 alias ed-setup='em-dir "$TOM_BIN/tomohara-aliases.bash"'
 alias em-setup=ed-setup
-alias ed-past-info='em-dir ~/organizer/past-info.txt'
-alias em-past-info=ed-past-info
-alias ed-tomas='start.sh ~/organizer/tomas.odt'
-alias em-tomas=ed-tomas
+## OLD:
+## alias ed-past-info='em-dir ~/organizer/past-info.txt'
+## alias em-past-info=ed-past-info
+## alias ed-tomas='start.sh ~/organizer/tomas.odt'
+## alias em-tomas=ed-tomas
 
 # Truncate text wider than current terminal window
 # TODO: add truncation indicator (e.g., Unicode character for ...)
@@ -4172,22 +4178,23 @@ function nvidia-smi-loop {
 }
 alias nvidia-loop=nvidia-smi-loop
 
-# Multilingual
-# TODO: put other common ones from do_setup.sh here
-
-# Notes:
-# - Aliases for emacs-qd-trans-sp.sh, which opens an Emacs terminal for running ye olde Quick-N-dirty Spanish word translator.
-# - ed-trans-sp is used for consistency with recent aliases for editing info (ed-past-info for past-info.odt and ed-tomas for tomas.odt.
-# - TODO: rename ed-tomas, as doc generalized to be a Spanish cheatsheet.
-# - TODO: * Add hook(s) into Google and/or Bing translators!
-## OLD: alias emacs-qd-trans-sp='pushd ${MULTILINGUAL_DIR:-"$TOM_DIR/multilingual"}; ./emacs-qd-trans-sp.sh; popd'
-function emacs-qd-trans-sp {
-    pushd "${MULTILINGUAL_DIR:-"$TOM_DIR/multilingual"}" || unexpected-error
-    ./emacs-qd-trans-sp.sh;
-    popd || unexpected-error
-}
-alias em-trans-sp=emacs-qd-trans-sp
-alias ed-trans-sp=em-trans-sp
+## OLD:
+## # Multilingual
+## # TODO: put other common ones from do_setup.sh here
+## 
+## # Notes:
+## # - Aliases for emacs-qd-trans-sp.sh, which opens an Emacs terminal for running ye olde Quick-N-dirty Spanish word translator.
+## # - ed-trans-sp is used for consistency with recent aliases for editing info (ed-past-info for past-info.odt and ed-tomas for tomas.odt.
+## # - TODO: rename ed-tomas, as doc generalized to be a Spanish cheatsheet.
+## # - TODO: * Add hook(s) into Google and/or Bing translators!
+## ## OLD: alias emacs-qd-trans-sp='pushd ${MULTILINGUAL_DIR:-"$TOM_DIR/multilingual"}; ./emacs-qd-trans-sp.sh; popd'
+## function emacs-qd-trans-sp {
+##     pushd "${MULTILINGUAL_DIR:-"$TOM_DIR/multilingual"}" || unexpected-error
+##     ./emacs-qd-trans-sp.sh;
+##     popd || unexpected-error
+## }
+## alias em-trans-sp=emacs-qd-trans-sp
+## alias ed-trans-sp=em-trans-sp
 
 #-------------------------------------------------------------------------------
 # WordNet related
@@ -4305,6 +4312,7 @@ function max {
 
 #------------------------------------------------------------------------
 # End processing
+## TODO4: standardize initialization/cleanup comments and tracing
 
 # Set xterm title based on current directory
 ## TODO3: move elsewhere (e.g., all-tomohara-aliases-etc.bash) to avoid chicken and egg problem with path (e.g, for set_xterm_title.bash)
@@ -4312,5 +4320,9 @@ if [[ ("${TERM:-}" = "xterm") || ("${TERM:-}" = "cygwin") ]]; then set-title-to-
 
 #------------------------------------------------------------------------
 # Optional end tracing
-trace 'out tomohara-aliases.bash'
-## DEBUG: echo 'out tomohara-aliases.bash'
+
+## OLD:
+## trace 'out tomohara-aliases.bash'
+## ## DEBUG: echo 'out tomohara-aliases.bash'
+##
+startup-trace-debug out "${BASH_SOURCE[0]}"
