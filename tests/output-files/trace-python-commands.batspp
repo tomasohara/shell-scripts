@@ -1,5 +1,7 @@
 # Test python related aliases
 #
+## UPDATE 2026-12-27: removed extraneous output
+##
 ## NOTE: I fixed most of the tests and left old versions as OLD or BAD--Tom
 ## TODO2: cleanup up the test (e.g., remove old comments)
 ## TODO1: split multi-part tests that use linebr: see curl example at end for details
@@ -97,20 +99,21 @@ $ echo $BIN_DIR
 ## temp_dir=$TMP/test-7766
 ##
 $ TMP=${TMP:-/tmp}
+## OLD:
+## temp_dir=$TMP/trace-python-commands
+## rename-with-file-date "$temp_dir"
 $ temp_dir=$TMP/trace-python-commands
-$ rename-with-file-date "$temp_dir"
+$ rename-with-file-date "$temp_dir" > /dev/null
 $ mkdir -p "$temp_dir"
 ## BAD: # TODO: /bin/rm -rvf "$temp_dir"
 ## NOTE: do not use rm without explicit base to avoid inadvertent deletions!
 ## ALSO: in addition, tests can be reworked so that deletion not needed (e.g., using distinct subdir)
 ## OLD: cd "$temp_dir"
 $ command cd "$temp_dir"
-$ pwd
+## DEBUG: pwd
 #ALIAS FOR PRINTING SEPERATION LINES (FOR JUPYTER)
 $ alias linebr="printf '%*s\n' "${COLUMNS:-$(tput cols)}" '' | tr ' ' -"
 /home/testuser/bin-clone
-renamed '/home/testuser/temp/tmp/trace-python-commands' -> '/home/testuser/temp/tmp/trace-python-commands.24Dec26'
-/home/testuser/temp/tmp/trace-python-commands
 
 # Global Setup
 $ alias testuser="sed -r "s/"$USER"+/userxf333/g""
@@ -351,7 +354,6 @@ THIS IS THE TAIL.
 ## NOTE: garbage due to xterm title escapes
 $ command ipython --version | testuser | testnum
 ## OLD: linebr
-/usr/local/misc/programs/anaconda3/envs/nlp-py-3-11/bin/ipython --version
 N.NN.N
 
 # STATEMENT TRACING WORKS WELL / ISSUES WITH TESTUSER
@@ -595,13 +597,15 @@ $ [ "$(url-path $BIN_DIR/tests/batspp_report.py | perl-grep -c "file:///.*/tests
 $ [[ "$PWD" = *"/tmp/"* ]]; echo $?
 0
 
-## OLD: Use of trash_dir is removed
-# if [[ "$PWD" = *"/tmp/"* ]]; then
-#     command mv -f * "$trash_dir"
-#     echo "Successfully moved to trash"
-# else
-#     echo "Warning: Current directory not in TMP"
-# fi
+## OLD:
+## Use of trash_dir is removed
+##
+## if [[ "$PWD" = *"/tmp/"* ]]; then
+##     command mv -f * "$trash_dir"
+##     echo "Successfully moved to trash"
+## else
+##     echo "Warning: Current directory not in TMP"
+## fi
 # Wrapup
 $ echo "End"
 End
