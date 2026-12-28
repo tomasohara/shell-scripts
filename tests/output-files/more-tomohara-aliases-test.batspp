@@ -3,6 +3,7 @@
 # TODO3: just test definitions from more-tomohara-aliases.bash:
 #    check-grammar derive-ngram-frequency git-blame-plus json-to-yaml parse-text remove-extension remove-extension yaml-to-json
 #
+## UPDATE 2026-12-27: removed extraneous tests
 ## UPDATE: 2026-12-19 attempt at resurrecting the tests
 
 # Global Setup
@@ -11,10 +12,14 @@
 $ alias testnum="sed -r "s/[0-9][0-9]*/N/g""
 $ alias testuser="sed -r "s/"$USER"+/userxf333/g""
 
+# Setup
+## TODO2: remove since not used in test
+## DEBUG
 $ command cd "$TOM_BIN/tests"
 $ basename $PWD
 tests
 
+# Global Setup
 # Setup temp. dir
 # note: variable not used in rm as a precaution
 # BAD: /bin/rm -rf "/tmp/test-dir-15485863"
@@ -70,22 +75,30 @@ $ umask ug=rwx,o=r
 # echo > mno
 # dir | perl -pe "s/ (\d+) [\w ]{2,8}/ \1 username /; s/\w\w\w \d+ \d\d:\d\d/mon \1 hh:mm/;";
 
-$ mkdir abc def
-$ touch ghi jkl
-$ echo > mno
+## OLD:
+## NOTE: dropped since not related to an alias or script test
+## mkdir abc def
+## touch ghi jkl
+## echo > mno
 
+## OLD:
 # dir | perl -pe "s/ (\d+) [\w ]{2,8}/ \1 username /; s/\w\w\w \d+ \d\d:\d\d/mon \1 hh:mm/;"
 ## BAD:
 ## mkdir abc def
 ## touch ghi jkl
 ## printf '\n' > mno
-$ dir | perl -pe "s/ (\d+) [\w ]{2,8}/ \1 username /; s/\w\w\w \d+ \d\d:\d\d/mon \1 hh:mm/;" > dir_perl.out
+##
+## OLD: dir | perl -pe "s/ (\d+) [\w ]{2,8}/ \1 username /; s/\w\w\w \d+ \d\d:\d\d/mon \1 hh:mm/;" > dir_perl.out
 
 ## OLD: set +o verbose
 ## BAD: printf '\n' > mno
 ## BAD: dir | perl -pe "s/ (\d+) [\w ]{2,8}/ \1 username /; s/\w\w\w \d+ \d\d:\d\d/mon \1 hh:mm/;" > dir_perl.out
-$ cat dir_perl.out | head -n 4 | tail -n 1 | testnum
--rw-rw-r--     N username     N mon  hh:mm mno
+##
+## OLD:
+## NOTE: dropped since not related to an alias (or script)
+## cat dir_perl.out | head -n 4 | tail -n 1 | testnum
+## Sample output:
+##    -rw-rw-r--    N username     N mon  hh:mm mno
 
 ## OLD:
 ## echo "Error: Important macro(s) not covered (e.g., basename-with-dir)" 1>&2
