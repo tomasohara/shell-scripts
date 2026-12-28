@@ -6,6 +6,7 @@
 #
 ## NOTE: Initial dashboard reporting facilitated by GitHub Copilot (GPT-5.6 Terra).
 ## UPDATE 2026-11-15: Guard missing paths and add --dispatch.
+## UPDATE 2026-12-28: Count Python tests listed with tests/ prefix (facilitated by Claude Code using Opus 5.6).
 ## UPDATE 2026-11-30: Flag dependency installation issues (facilitated by Claude Code using Fable 5.2).
 
 """
@@ -37,8 +38,10 @@ from mezcla.main import Main
 
 
 TL = debug.TL
+# note: The optional tests/ prefix is not part of the name, so that a file listed both ways is counted once
 PYTHON_RESULT = re.compile(
-    r"^(?:FYI|Warning|Error): (?P<name>test_[^ ]+\.py) "
+    ## BAD: r"^(?:FYI|Warning|Error): (?P<name>test_[^ ]+\.py) "
+    r"^(?:FYI|Warning|Error): (?:tests/)?(?P<name>test_[^ ]+\.py) "
     r"(?P<failed>\d+) of (?P<total>\d+) tests failed:")
 ALIAS_RESULT = re.compile(
     r"^Success Score: (?P<passed>\d+) out of (?P<total>\d+) \((?P<rate>[\d.]+)%\)$")

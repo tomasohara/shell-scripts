@@ -99,6 +99,22 @@ class TestIt(TestWrapper):
         assert False, "TODO: Implement"
         return
 
+    @pytest.mark.xfail                   # TODO: remove xfail
+    def test_04_python_log_counts(self):
+        """Make sure Python results counted with or without tests/ prefix, but just once per file"""
+        ## NOTE: Test facilitated by Claude Code using Opus 5.6.
+        debug.trace(4, f"TestIt.test_04_python_log_counts(); self={self}")
+        log_path = Path(self.temp_file + ".log")
+        log_path.write_text(
+            "Warning: tests/test_count_it.py 18 of 23 tests failed: 78.26%; success (21.74%); threshold=50.0%.\n"
+            "Warning: tests/test_check_errors.py 1 of 7 tests failed: 14.29%; success (85.71%); threshold=50.0%.\n"
+            "Warning: test_check_errors.py 1 of 7 tests failed: 14.29%; success (85.71%); threshold=40%.\n",
+            encoding="utf-8")
+        assert THE_MODULE.parse_python_log(log_path) == {
+            "test_count_it.py": {"failed": 18, "total": 23},
+            "test_check_errors.py": {"failed": 1, "total": 7}}
+        return
+
 #------------------------------------------------------------------------
 
 if __name__ == '__main__':

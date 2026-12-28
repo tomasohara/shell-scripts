@@ -231,6 +231,10 @@ jobs:
       - name: Generate dashboard summary
         if: always()
         run: |
+          # Link the alias results to where the dashboard and artifact steps expect them
+          # note: done after the tests to avoid recursive copying of the test dir
+          ## NOTE: Link facilitated by Claude Code (Opus 5.6); see BATSPP_OUTPUT in test step above.
+          ln -sfn "$TMP/batspp/out" test-results/batspp
           previous_arg=()
           comparison_run_arg=()
           if [ -f previous-dashboard/weekly-summary.json ]; then
