@@ -165,7 +165,6 @@
 #................................................................................
 # Constants
 
-## OLD: egrep="grep --extended-regexp"
 function egrep-wrapper { grep --extended-regexp "$@"; }
 PERL="perl -Ssw"     # S: find in path; s: enable switches; w: show warnings
 
@@ -332,12 +331,7 @@ function git-alias-review-log {
 
 # git-is-repo-accessible(): returns true if current directory is a fully accessible git repo
 function git-is-repo-accessible {
-    ## OLD: git rev-parse --is-inside-work-tree >/dev/null 2>&1
     ## TODO3: add option to invoke-git-command to ignore output
-    ## OLD:
-    ## local log
-    ## log=$(get-temp-log-name "git-is-repo-accessible")
-    ## invoke-git-command rev-parse --is-inside-work-tree >> "$log" 2>&1
     invoke-git-command rev-parse --is-inside-work-tree
 }
 
@@ -387,7 +381,6 @@ function git-update-plus {
             if [ "${PWD:-}" != "$root_dir" ]; then
                 echo-plus "Temporarily changing working directory to root: $root_dir"
                 restore_dir="${PWD:-}"
-                ## OLD: cd "$(git-root-alias)"
                 cd "$(git-root-alias)" || unexpected-error
             fi
 
@@ -428,7 +421,6 @@ function git-update-plus {
             # Restore working directory
             if [ "$restore_dir" != "" ]; then
                 echo-plus "Restoring working directory: $restore_dir"
-                ## OLD: cd "$restore_dir"
                 cd "$restore_dir" || unexpected-error
             fi
         else
@@ -487,9 +479,6 @@ function git-move-to-dir {    # Move files to specified directory
     local changes=()
     for file in "$@"; do
         invoke-git-command mv "$file" "$dir"
-        ## OLD:
-        ## # TODO2: cut down on extraneous confirmations
-        ## git-commit-and-push "$dir/$file"
         changes+=("$dir/$file")
     done
     git-commit-and-push "${changes[@]}"
@@ -741,7 +730,6 @@ alias git-restore-staged-alias="git-restore-file-helper --staged"
 alias git-restore-both-alias="git-restore-file-helper --both"
 
 # git-revert-commit(commit): effectively undoes COMMIT(s) by issuing new commits
-## OLD: alias git-revert-commit-alias='git-command revert'
 function git-revert-commit-alias {
     git-pause-for-enter "Warning: this can lead to file deletion (TODO: clarify)"
     git-command revert
@@ -900,7 +888,6 @@ function git-checkin-template-aux {
 function git-checkin-single-template {
     git-checkin-template-aux
     echo "# To check in one file (ideally with main differences noted):"
-    ## OLD: echo "mod_file=\$(head -1 < \"\$diff_list_file\"); git-difftool-plus \"\$mod_file\""
     # note: includes space at end of line to avoid inadvertent filename concatenation
     echo "echo GIT_MESSAGE=\\\"...\\\" git-update-commit-push \"\$mod_file\" "
 }
@@ -953,7 +940,6 @@ function alt-invoke-next-single-checkin {
     # TODO: position cursor at start of ... (instead of pause)
     local is_text
     ## TODO: fix problem identifying scripts with UTF-8 as text (e.g., common.perl reported as data by file command)
-    ## OLD: is_text=$(file "$mod_file" | $egrep -i ':.*(text|JSON|UTF-8)')
     is_text=$(file "$mod_file" | egrep-wrapper -i ':.*(text|JSON|UTF-8)')
     ## HACK: add special case exceptions
     if [ "$is_text" = "" ]; then
@@ -965,7 +951,6 @@ function alt-invoke-next-single-checkin {
         else
             # Show brief excerpt of diff excluding meta-data
             echo "$mod_file diff excerpt:"
-            ## OLD: git diff -- "$mod_file" | egrep -v '\-\-\-|\+\+\+' | grep -1 '^[-+]' | indent-text | head
             git diff -- "$mod_file" | egrep-wrapper -v '\-\-\-|\+\+\+' | grep -1 '^[-+]' | indent-text | head
 
             # note: pauses a little so that user can update cursor before focus shifts
@@ -981,7 +966,6 @@ function alt-invoke-next-single-checkin {
         true
     fi
     # note: Uses single quote to avoid interpolating variable references (e.g., $- or ${TRACE:-})'.
-    ## OLD: local prompt="GIT_MESSAGE='...' git-update-commit-push \"$mod_file\""
     # note: includes space at end of line to avoid inadvertent filename concatenation
     local prompt="GIT_MESSAGE='...' git-update-commit-push \"$mod_file\" "
     local command
@@ -1027,7 +1011,6 @@ function git-root-alias {
     fi
     echo-plus "$root"
 }
-## OLD: alias git-cd-root-alias='cd $(git-root-alias)'
 function git-cd-root-alias { cd "$(git-root-alias)" || unexpected-error; }
 alias git-invoke-next-single-checkin=invoke-next-single-checkin
 ## BAD:
@@ -1082,7 +1065,6 @@ function git-checkout-branch {
         echo-plus "issuing: git stash"
         git stash >> "$log" 2>&1
         # note: uses -- after branch to avoid ambiguity in case also a file [confounded git!]
-        ## OLD: git-command checkout "$branch" --  >> "$log" 2>&1
         git-command checkout "$branch" --
         echo-plus "issuing: git stash pop"
         git stash pop >> "$log" 2>&1
@@ -1110,7 +1092,6 @@ function git-conflicts-alias {
     local restore_dir="${PWD:-}"
     git-cd-root-alias
     git ls-tree -r --full-tree --name-only HEAD | xargs -I '{}' grep --with-filename --directories=skip '^<<<<<<<' {};
-    ## OLD: cd "$restore_dir"
     cd "$restore_dir" || unexpected-error
 }
 
@@ -1129,12 +1110,10 @@ function git-toggle-push {
 # note: relative-listing support via POE Assistant
 function git-ls-tree-relative {
     local tree_ish="${1:-HEAD}"
-    ## OLD: local depth=$(git rev-parse --show-prefix | tr -cd '/' | wc -c);
     local depth
     depth=$(git rev-parse --show-prefix | tr -cd '/' | wc -c);
     local up=""
     if [[ $depth -gt 0 ]]; then
-        ## OLD: local up=$(printf '../%.0s' $(seq 1 "$depth"));
         up=$(printf '../%.0s' $(seq 1 "$depth"));
     fi
     ## DEBUG: trace-vars tree_ish depth up
@@ -1152,7 +1131,6 @@ function git-checkout-from {
         echo-plus "note: Use git-checkout-branch to go from detached-head state back to normal."
         return
     fi
-    ## OLD: local branch=$(git-current-branch)
     local branch
     branch=$(git-current-branch)
     ## TODO2: make sure before-timespec usage OK
@@ -1256,12 +1234,11 @@ function git-misc-alias-usage() {
     echo '   old="TODO-filename"; gzip "$old"; git-rm-alias "$old"; GIT_MESSAGE="compressed" git-update-commit-push "$old" "$old.gz"'
     echo ""
     echo "To check in all tracked files with changes (¡examinar primero!):"
-    ## OLD: echo "   GIT_MESSAGE='...' git-update-commit-push \$(git-files-changed)"
     # note: includes space at end of line to avoid inadvertent filename concatenation
     echo "   GIT_MESSAGE='...' git-update-commit-push \$(git-files-changed) "
     echo ""
     echo "Environment variables:"
-    echo "   GIT_AUTO_NEXT GIT_FORCE GIT_LOG_DIR GIT_MESSAGE GIT_NO_CONFIRM GIT_SKIP_ADD GIT_SKIP_PUSH GIT_TEST_MESSAGE GIT_TOKEN GIT_USER PRESERVE_GIT_STASH"
+    echo "   GIT_AUTO_NEXT GIT_DRY GIT_FORCE GIT_LOG_DIR GIT_MESSAGE GIT_NO_CONFIRM GIT_SKIP_ADD GIT_SKIP_PUSH GIT_TEST_MESSAGE GIT_TOKEN GIT_USER PRESERVE_GIT_STASH"
     echo ""
     echo "Source code grepping:"
     #
