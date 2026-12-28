@@ -40,11 +40,7 @@ $ mkdir tarFolder/temp
 # Global Setup
 ## NOTE: making sure right version of the repo is being used
 ## TODO2: add this tip to testing-tips.ipynb
-## DEBUG
-$ shell-scripts
-/home/testuser/bin-clone/shell-scripts
-Version: 1.4.1
-Install path: /tpo/misc/programs/bash/shell-scripts-devel
+## DEBUG: shell-scripts
 
 # Global setup
 $ alias encode-nums='perl -pe "s/\d/N/g;"'
@@ -74,7 +70,9 @@ $ echo "logs" > tarFolder/temp/temp.log
 $ TXT="tarFolder/first/second/third/logs.txt"
 $ echo "log this" > "$TXT"
 $ head --verbose "$TXT"
-$ tar -zcvf tared.tar.gz tarFolder > /dev/null
+## OLD: tar -zcvf tared.tar.gz tarFolder > /dev/null
+## NOTE: options: -z use --gzip; -c create; -v verbose, and -f file 
+$ make-tar tared tarFolder > /dev/null
 $ rename-with-file-date tarFolder &> /dev/null
 ==> tarFolder/first/second/third/logs.txt <==
 log this
@@ -86,12 +84,15 @@ $ echo "$cant_open_fresh"
 
 
 # There should be no errors
-$ num_bad=$(wc -l <<<"$cant_open_fresh");
-$ [ "$num_bad" -eq 0 ]; echo $?
-1
+## BAD:
+## num_bad_fresh=$(wc -l <<<"$cant_open_fresh");
+## [ "$num_bad_fresh" -eq 0 ]; echo $?
+$ [ "$cant_open_fresh" == "" ]; echo $?
+0
 
+## OLD:
 ## DEBUG
-## echo "$cant_open_fresh"; echo "$num_bad"
+## trace-vars cant_open_fresh num_bad_fresh 2>&1
 
 # Try to extract again
 $ cant_open_again="$(extract-tar tared.tar.gz 2>&1 | command grep "Cannot open"; true)"
@@ -100,9 +101,13 @@ tar: tarFolder/temp/temp.log: Cannot open: File exists
 tar: tarFolder/first/second/third/logs.txt: Cannot open: File exists
 
 # There should be two errors
-$ num_bad=$(wc -l <<<"$cant_open_again");
-$ [ "$num_bad" -eq 2 ]; echo $?
+$ num_bad_again=$(wc -l <<<"$cant_open_again");
+$ [ "$num_bad_again" -eq 2 ]; echo $?
 0
+
+## DEBUG:
+$ trace-vars cant_open_again num_bad_again 2>&1
+cant_open_again=tar: tarFolder/temp/temp.log: Cannot open: File exists tar: tarFolder/first/second/third/logs.txt: Cannot open: File exists; num_bad_again=2; 
 
 ## BAD
 ## ls Folder
