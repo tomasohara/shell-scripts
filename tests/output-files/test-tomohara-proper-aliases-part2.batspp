@@ -14,6 +14,8 @@
 # - The validations are indirect (i.e., counts and patterns rather than literal
 #   text), so that rewording a usage statement doesn't break the test.
 ## Note: minor output and ls fixes facilitated by Antigravity AI Assistant using model Gemini 4 Argon (High)
+## UPDATE 2026-12-22#2: notebook JSON fix
+## UPDATE 2026-12-22: shellcheck tweaks
 ## UPDATE 2026-12-21: shellcheck cleanup
 ## UPDATE: Misc tweaks via Gemini 4; code cleanup to avoid extraenous prompt diff
 
@@ -40,7 +42,7 @@
 # Global setup
 $ start_time=$(date +%s.%N)    # time from epoch in seconds plus nanoseconds
 ## DEBUG: 
-$ trace-vars DEBUG_LEVEL
+$ trace-vars DEBUG_LEVEL 2>&1
 ##
 # Warn if DEBUG_LEVEL >= 4: this leads to extraneous output (e.g., when sourcing files).
 $ if [ "$DEBUG_LEVEL" -ge 4 ]; then echo "Warning: notebook should be run with DEBUG_LEVEL <= 3"; fi
@@ -67,7 +69,7 @@ $ true
 # Global setup
 $ ORIGINAL_TOM_BIN="${TOM_BIN:-}"
 ## DEBUG:
-$ trace-vars repo_dir ORIGINAL_TOM_BIN
+$ trace-vars repo_dir ORIGINAL_TOM_BIN 2>&1
 repo_dir=/tpo/misc/programs/bash/shell-scripts-devel; ORIGINAL_TOM_BIN=/home/testuser/bin-clone; 
 
 # Global setup: helper aliases for the tests
