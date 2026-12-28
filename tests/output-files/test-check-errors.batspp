@@ -1,3 +1,6 @@
+# Tests for check_errors.perl
+#
+
 ## Bracketed Paste is disabled to prevent characters after output
 ## Example: 
 ## $ echo 'Hi'
@@ -85,11 +88,16 @@ $ pip3 install mezcla &> /dev/null && echo $?;
 
 ## NEW
 # pip3 show mezcla | grep -q "tomasohara@gmail.com" && echo "True" || echo "False"
-$ [ -n "$(pip3 show mezcla | grep "Name: mezcla")" ]; echo $?
-[33mDEPRECATION: Loading egg at /tpo/misc/env/anaconda3/nlp-py-3-11/lib/python3.11/site-packages/Mezcla-1.4.0.8-py3.11.egg is deprecated. pip 24.3 will enforce this behaviour change. A possible replacement is to use pip for package installation.. Discussion can be found at https://github.com/pypa/pip/issues/12330[0m[33m
-[0m[33mDEPRECATION: Loading egg at /tpo/misc/env/anaconda3/nlp-py-3-11/lib/python3.11/site-packages/eldar-0.0.9-py3.11.egg is deprecated. pip 24.3 will enforce this behaviour change. A possible replacement is to use pip for package installation.. Discussion can be found at https://github.com/pypa/pip/issues/12330[0m[33m
-[0m[33mDEPRECATION: Loading egg at /tpo/misc/env/anaconda3/nlp-py-3-11/lib/python3.11/site-packages/medical_named_entity_recognition-0.2-py3.11.egg is deprecated. pip 24.3 will enforce this behaviour change. A possible replacement is to use pip for package installation.. Discussion can be found at https://github.com/pypa/pip/issues/12330[0m[33m
-[0m1
+## OLD: [ -n "$(pip3 show mezcla | grep "Name: mezcla")" ]; echo $?
+#
+# Sample output:
+#   DEPRECATION: Loading egg at /tpo/misc/env/anaconda3/nlp-py-3-11/lib/python3.11/site-packages/Mezcla-1.4.0.8-py3.11.egg is deprecated....
+#   Name: Mezcla
+#   Version: 1.4.0.8
+#   Summary: Package with core modules from https://github.com/tomasohara/misc-utility
+#
+$ [ -n "$(pip3 show mezcla 2>&1 | grep -i "Name: Mezcla")" ]; echo $?
+0
 
 ## BAD
 # check_errors.py
