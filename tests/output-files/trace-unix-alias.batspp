@@ -1,9 +1,14 @@
+# General unix alias tests
+#
+## UPDATE 2026-12-27: reworked compression tests; made output be more consistent
+##
 ## SETUP (OPTIONAL - USE IF REQUIRED)
 ## Bracketed Paste is disabled to prevent characters after output
 ## Example: 
 ## $ echo 'Hii'
 ## | Hi?2004l
 # bind 'set enable-bracketed-paste off'
+#
 ## UPDATE 2026-11-20: encoding tweaks (e.g., multiple space into one)
 ## Note: stderr, xtrace, and ls fixes facilitated by Antigravity AI Assistant using model Gemini 4 Argon (High)
 
@@ -27,9 +32,8 @@
 ## non_ascii_count=$(echo -n "$PS1" | grep -c -v '[ -~]')
 ## echo $non_ascii_count
 
-$ [ "$non_ascii_count" -eq 0 ]; echo $?
-bash: [: : integer expression expected
-2
+## OLD:
+## [ "$non_ascii_count" -eq 0 ]; echo $?
 
 ## OLD: For debug
 # alias | wc -l
@@ -46,13 +50,14 @@ $ TMP=${TMP:-/tmp}
 ## if [ "$DEBUG_LEVEL" -lt 4 ]; then 
 ##     TMP=/tmp/trace-unix-alias
 ## fi
-$ temp_dir=$TMP/test-unix-alias
-$ rename-with-file-date "$temp_dir" 2> /dev/null
+## OLD: temp_dir=$TMP/test-unix-alias
+$ temp_dir="$TMP/test-unix-alias"
+## OLD: rename-with-file-date "$temp_dir" 2> /dev/null
+$ rename-with-file-date "$temp_dir" > /dev/null
 ## OLD: trash_dir=$TMP/"_temp-trash-$(date "+%Y%m%d%H%M%S")"
 $ command mkdir -p "$temp_dir"
 ## OLD: command mkdir -p "$trash_dir"
 $ command cd "$temp_dir"
-renamed '/home/testuser/temp/tmp/test-unix-alias' -> '/home/testuser/temp/tmp/test-unix-alias.20Dec26.1'
 
 # Global Setup
 ## TODO2: rename testuser, testnum, etc. to encode-user, encode-num, etc.
@@ -64,6 +69,7 @@ $ alias encode-month='perl -pe "s/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov
 $ alias encode-weekday='perl -pe "s/\b(sun|mon|tue|wed|thur|fri|sat)\b/weekday/ig;"'
 $ alias encode-spaces='perl -pe "s/  +/ /g;"'
 $ alias encode-trace='perl -pe "s/^\++/+/";'
+$ alias encode-hostname='perl -pe "s/$HOSTNAME/hostname/g;"'
 
 ## OLD
 ## Count aliases proper
@@ -201,17 +207,27 @@ VERSION_ID="N.N"
 ## OLD: system-status | testnum | testuser | tail -n +2 | awk '!($8="")'
 ## TODO2: add specific check (e.g., generic.*Ubuntu.*Mem.*Swap.*load.*USER)
 # Note: strips uptime report line as an expedient (since format varies between 'N min' and 'N:N')
-## TODO3: test load average inclusion separately
+## NOTE: tests load average inclusion separately
 ## OLD: system-status | testnum | testuser | encode-month | encode-weekday | encode-spaces | egrep -v 'pts|tty'
-$ system-status | testnum | testuser | encode-month | encode-weekday | encode-spaces | egrep -v 'pts|tty|load.average'
-Linux tpo-vivo N.N.N-N-generic #N~N.N.N-Ubuntu SMP PREEMPT_DYNAMIC weekday month N N:N:N UTC N xN_N xN_N xN_N GNU/Linux
+## OLD: system-status | testnum | testuser | encode-month | encode-weekday | encode-spaces | egrep -v 'pts|tty|load.average'
+## NOTE: tests user section separately
+$ system-status | encode-hostname | testnum | testuser | encode-month | encode-weekday | encode-spaces | egrep -v 'load.average|pts|sshd|tty'
+Linux hostname N.N.N-N-generic #N~N.N.N-Ubuntu SMP PREEMPT_DYNAMIC weekday month N N:N:N UTC N xN_N xN_N xN_N GNU/Linux
  total used free shared buff/cache available
 Mem: N N N N N N
 Swap: N N N
 USER TTY FROM LOGIN@ IDLE JCPU PCPU WHAT
-userxf333 N.N.N.N NDecN N:Nm N.Ns ? sshd: userxf333 
-ai-user N.N.N.N NDecN N:Nm N.Ns N.Ns sshd: ai-user [
 
+
+# Make sure load average shown
+$ num_load=$(system-status | command grep -c load.average; true)
+$ [ "$num_load" -ge 1 ]; echo $?
+0
+
+# Make sure user shown
+$ num_this_user=$(system-status | extract-matches -slurp 'USER\s+TTY\s+FROM[^\n]+\n(.*)' | grep -c "$USER"; true)
+$ [ "$num_this_user" -ge 1 ]; echo $?
+0
 
 $ apropos-command time | command grep asctime | wc -l | testnum
 N
@@ -377,16 +393,37 @@ $ cp tf2.txt testfolder/
 hidad.txt  himom.txt  testfolder  tf1.txt  tf2.txt  tf3.txt
 'tf2.txt' -> 'testfolder/tf2.txt'
 
+# Count compressed files in current directory
+$ alias count-compressed='ls | command grep '\.gz' | wc -l; true'
+
+# Test compressing current dir with five regular files
 ## TODO3: compress-dir? 
-$ compress-this-dir ./testfolder | { [ $(wc -l < /dev/stdin) -ne 0 ] && echo "NotZero" || echo "Zero"; }
-NotZero
+## BAD: compress-this-dir ./testfolder | { [ $(wc -l < /dev/stdin) -ne 0 ] && echo "NotZero" || echo "Zero"; }
+$ before_compressed=$(count-compressed)
+$ compress-this-dir > /dev/null
+$ after_compressed=$(count-compressed)
+$ trace-vars before_compressed after_compressed 2>&1
+before_compressed=0; after_compressed=5; 
+
+$ [[ ("$before_compressed" -eq 0) && ($after_compressed -ge 5) ]]; echo $?
+0
 
 ## OLD: command ls
+## NOTE ls -C is used to force columns
 $ command ls -C
 hidad.txt.gz  himom.txt.gz  testfolder	tf1.txt.gz  tf2.txt.gz	tf3.txt.gz
 
-$ ununcompress-this-dir ./testfolder | { [ $(wc -l < /dev/stdin) -ne 0 ] && echo "NotZero" || echo "Zero"; }
-NotZero
+# Test uncompressing current dir with five regular files
+## TODO2: rework NonZero using `echo $?`
+## BAD: ununcompress-this-dir ./testfolder | { [ $(wc -l < /dev/stdin) -ne 0 ] && echo "NotZero" || echo "Zero"; }
+$ before_uncompressed=$(count-compressed)
+$ uncompress-this-dir > /dev/null
+$ after_uncompressed=$(count-compressed)
+$ trace-vars before_uncompressed after_uncompressed 2>&1
+before_uncompressed=5; after_uncompressed=0; 
+
+$ [[ ("$before_uncompressed" -ge 5) && ($after_uncompressed -eq 0) ]]; echo $?
+0
 
 ## OLD: command ls
 $ command ls -C
@@ -405,13 +442,15 @@ $ count-exts | testnum
 
 ## cmd-usage (HELP REQUIRED | HALTS PROCESS)
 
-## OLD: No use of trash_dir
-# if [[ "$PWD" = *"/tmp/"* ]]; then
-#     command mv -f * "$trash_dir"
-#     echo "Successfully moved to trash"
-# else
-#     echo "Warning: Current directory not in TMP"
-# fi
+## OLD:
+## No use of trash_dir
+## if [[ "$PWD" = *"/tmp/"* ]]; then
+##     command mv -f * "$trash_dir"
+##     echo "Successfully moved to trash"
+## else
+##     echo "Warning: Current directory not in TMP"
+## fi
+##
 # Wrapup
 $ echo "Done"
 Done
