@@ -46,7 +46,8 @@ $ TMP=${TMP:-/tmp}
 ## NOTE: Avoid overriding TMP with a shared /tmp/test-* path (facilitated by Antigravity using Gemini 4 Hydrogen).
 ## OLD: if [ "$DEBUG_LEVEL" -lt 4 ]; then TMP=/tmp/test-grep-commands; fi
 $ temp_dir=$TMP/alias-html-test
-$ rename-with-file-date "$temp_dir"
+## OLD: rename-with-file-date "$temp_dir"
+$ rename-with-file-date "$temp_dir" > /dev/null
 $ command mkdir -p "$temp_dir"
 $ command cd "$temp_dir"
 ## OLD

@@ -122,9 +122,7 @@ $ [[ $GREP_GU_1 == 1 && $GREP_GU_2 == 1 && $GREP_GU_3 == 0 && $GREP_GU_4 == 1 ]]
 # grepl- "sensitive" testgrep1 testgrep2 testgrep3 testgrep4 | wc -l
 ## TODO3: fix grepl- when PAGER=cat (passes -p pattern to PAGER, causing 'cat: invalid option -- p' on stderr)
 $ [ "$(grepl- "sensitive" testgrep1 testgrep2 testgrep3 testgrep4 | wc -l)" -eq 3 ]; echo $?
-cat: invalid option -- 'p'
-Try 'cat --help' for more information.
-1
+0
 
 ## Halts test
 # show-line-context testgrep3

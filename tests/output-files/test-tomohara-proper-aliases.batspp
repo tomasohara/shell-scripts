@@ -293,5 +293,5 @@ Total
 $ reference-variable "$start_time"
 
 # Wrapup
-# End of test (n.b., avoids extraneous new cells after Kernel > Restart ... Run All Cells)
+# End of test (n.b., avoids extraneous new cell if evaluating last code cell)
 

@@ -154,4 +154,3 @@ $ kill-sleep >| $temp_dir/kill-sleep-$$.log 2>&1
 
 # End of test (n.b., avoids extraneous new cells after Kernel > Restart ... Run All Cells)
 
-

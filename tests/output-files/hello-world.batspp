@@ -1,13 +1,11 @@
 # The hello world of Bats-pp tests
 
-
 ## OLD: echo 'Hello world' | wc -l
 
 $ echo 'Hello world' | grep -ic hello.world
 1
 
-
 ## Wrapup
-$ echo "Seconds since epoch: $(date +%s.%3N)"
-Seconds since epoch: 1797833147.692
+## OLD: echo "Seconds since epoch: $(date +%s.%3N)"
+## NOTE: Uses no command (to avoid extraneous output).
 

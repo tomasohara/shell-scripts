@@ -275,6 +275,5 @@ $ glob-subdirs | sort
 test-7919-a
 test-7919-b
 
-# End of test (n.b., avoids extraneous new cells after Kernel > Restart ... Run All Cells)
-
+# End of test (n.b., avoids extraneous new cells if evaluating last code cell)
 
