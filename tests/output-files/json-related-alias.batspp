@@ -1,4 +1,6 @@
 # Tests for JSON aliases
+#
+## UPDATE: reworked intersection setup; made output more consistent
 
 # NOTE: Work-in-progress revision to testing paradigm.
 # *** Remember to "Keep It Simple, Sam" (i.e., KISS principle). 
@@ -40,7 +42,7 @@
 ## Example: 
 # $ echo 'Hi'
 # | Hi?2004l
-$ bind 'set enable-bracketed-paste off'
+## OLD: bind 'set enable-bracketed-paste off'
 
 ## TEST:  Make sure simple prompt used (e.g., no escapes that might contaminate output)
 ## PS1="$ "
@@ -70,7 +72,8 @@ $ TMP=${TMP:-/tmp}
 ## OLD: if [ "$DEBUG_LEVEL" -lt 4 ]; then TMP=/tmp/test-json-alias; fi
 ## temp_dir=$TMP/test-$$
 $ temp_dir=$TMP/json-related-alias
-$ rename-with-file-date "$temp_dir"
+## OLD: rename-with-file-date "$temp_dir"
+$ rename-with-file-date "$temp_dir" > /dev/null
 $ command mkdir -p "$temp_dir"
 $ command cd "$temp_dir"
 ## OLD
@@ -80,7 +83,6 @@ $ command cd "$temp_dir"
 # pwd
 #ALIAS FOR PRINTING SEPERATION LINES (FOR JUPYTER)
 $ alias linebr="printf '%*s\n' "${COLUMNS:-$(tput cols)}" '' | tr ' ' -"
-renamed '/home/testuser/temp/tmp/json-related-alias' -> '/home/testuser/temp/tmp/json-related-alias.21Dec26.1'
 
 ## Moved contents from Global Setup that creates output (leads to Assertion failed)
 ## OLD: Moved all contents to above cell
@@ -197,17 +199,20 @@ $ [ $count_z_before_a_sorted -eq 0 ]; echo $?
 ## printf "This is Line B.\n1 3 5 7 9" > file_b.txt
 
 # Output text for testing intersection, etc.
+# Setup
 # TEMP: Uses clobber to avoid use of rm
 ## OLD
 ## printf "This is Line A.\n1 2 3 4 5" >| "$temp_dir"/file_a.txt
 ## printf "This is Line B.\n1 3 5 7 9" >| "$temp_dir"/file_b.txt
 $ printf "This is Line A.\n1 2 3 4 5\n" >| "$temp_dir"/_file_a.txt_
 $ printf "This is Line B.\n1 3 5 7 9\n" >| "$temp_dir"/_file_b.txt_
-$ head ./_file_a.txt_ ./_file_b.txt_
+## BAD: head ./_file_a.txt_ ./_file_b.txt_
+## NOTE: output separately to avoid blank line between
+$ head --verbose ./_file_a.txt_
+$ head --verbose ./_file_b.txt_
 ==> ./_file_a.txt_ <==
 This is Line A.
 1 2 3 4 5
-
 ==> ./_file_b.txt_ <==
 This is Line B.
 1 3 5 7 9
@@ -300,8 +305,7 @@ $ [ $num_chars_backup -gt $num_chars_final ]; echo $?
 0
 
 ## DEBUG
-$ command pwd
-/home/testuser/temp/tmp/json-related-alias
+## command pwd
 
 ## OLD: pwd
 ## BAD: rm -rf ./* > /dev/null
