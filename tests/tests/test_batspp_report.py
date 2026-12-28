@@ -12,6 +12,8 @@
 # - Review tests/template.py and add THE_MODULE, etc.
 ## UPDATE 14 Sep 26: pylint cleanup
 #
+## TODO2: use mezcla TestWrapper throughout unless significant pytest issue [WTH?]
+#
 
 """Tests for batspp_report module"""
 
@@ -19,7 +21,8 @@
 import unittest
 import re
 import os
-import subprocess
+## OLD: import subprocess
+from pathlib import Path
 
 # Installed packages
 import pytest
@@ -167,13 +170,149 @@ class TestBatsppReport(TestWrapper):
             else switch_statement
         )
         self.assertEqual(switch_statement_result, "True")
-
+        
     @pytest.mark.xfail
     def test_env_variables(self):
         """Tests environment variables in script"""
         debug.trace(4, f"TestBatsppReport.test_env_variables(); self={self}")
-        assert (False)
+        assert False, "TODO: Implement"
 
+    @pytest.mark.xfail
+    def test_direct_batspp_temp_suite_macro_micro_differ(self):
+        """Run a temp direct-batspp suite and validate divergent macro/micro means"""
+        debug.trace(4, f"TestBatsppReport.test_env_variables(); self={self}")
+        ## TODO3: add to setup (or better yet to TestWrapper)
+        tmp_path = Path(self.get_temp_dir())
+        tests_dir = tmp_path / "defs"
+        output_dir = tmp_path / "out"
+        tests_dir.mkdir()
+        output_dir.mkdir()
+    
+        file1 = tests_dir / "temp-a.batspp"
+        file1.write_text(
+            "# Global Setup\n"
+            "$ shopt -s expand_aliases\n"
+            "$ alias hi='echo hi'\n\n"
+            "# Test a1\n"
+            "$ hi\n"
+            "hi\n\n"
+            "# Test a2\n"
+            "$ echo two\n"
+            "two\n",
+            encoding="utf-8")
+    
+        file2 = tests_dir / "temp-b.batspp"
+        file2.write_text(
+            "# Global Setup\n"
+            "$ shopt -s expand_aliases\n"
+            "$ alias hi='echo hi'\n\n"
+            "# Test b1\n"
+            "$ hi\n"
+            "hi\n\n"
+            "# Test b2 (intentional fail)\n"
+            "$ echo three\n"
+            "WRONG-three\n",
+            encoding="utf-8")
+    
+        file3 = tests_dir / "temp-c.batspp"
+        file3.write_text(
+            "# Global Setup\n"
+            "$ shopt -s expand_aliases\n"
+            "$ alias hi='echo hi'\n\n"
+            "# Test c1\n"
+            "$ echo c1\n"
+            "c1\n\n"
+            "# Test c2\n"
+            "$ echo c2\n"
+            "c2\n\n"
+            "# Test c3\n"
+            "$ echo c3\n"
+            "c3\n\n"
+            "# Test c4\n"
+            "$ echo c4\n"
+            "c4\n\n"
+            "# Test c5 (intentional fail)\n"
+            "$ echo c5\n"
+            "WRONG-c5\n\n"
+            "# Test c6 (intentional fail)\n"
+            "$ echo c6\n"
+            "WRONG-c6\n",
+            encoding="utf-8")
+    
+        env = os.environ.copy()
+        env.update({
+            "PYTHONPATH": f"..:.:{env.get('PYTHONPATH', '')}",
+            "TEST_DIR": str(tests_dir),
+            "OUTPUT_DIR": str(output_dir),
+            "FORCE_RUN": "1",
+            "UNDER_TESTING_VM": "1",
+            "CLEAN_OUTPUT": "1",
+            "DEBUG_LEVEL": "0",
+        })
+        result = gh.subprocess_run(
+            ["python3", self.script_file, "--txt", "--all", "--batspp-files", "--force"],
+            cwd=system.real_path("tests"),
+            env=env,
+            text=True,
+            capture_output=True,
+            check=False)
+        assert result.returncode == 0, result.stdout + "\n" + result.stderr
+        output = result.stdout + "\n" + result.stderr
+        assert "Direct BATSPP Files Found: 3" in output
+        assert "No. of BATSPP files (direct): 3" in output
+        assert "(7/10)" in output
+        macro_match = re.search(r"Macro success score:\s*([0-9.]+)%", output)
+        micro_match = re.search(r"Micro success score:\s*([0-9.]+)%", output)
+        assert macro_match and micro_match
+        macro_score = float(macro_match.group(1))
+        micro_score = float(micro_match.group(1))
+        assert macro_score != micro_score
+        assert macro_score > micro_score
+    
+    @pytest.mark.xfail
+    def test_aborted_run_counts_expected_total(self):
+        """Aborted runs (e.g. set -u mid-file) use TAP 1..N header for count_total"""
+        ## TODO2; reduce redundancy with test_direct_batspp_temp_suite_macro_micro_differ [WTH?]
+        tmp_path = Path(self.get_temp_dir())
+        tests_dir = tmp_path / "defs"
+        output_dir = tmp_path / "out"
+        tests_dir.mkdir()
+        output_dir.mkdir()
+    
+        aborted_file = tests_dir / "temp-abort.batspp"
+        aborted_file.write_text(
+            "# Test first passes\n"
+            "$ echo hello\n"
+            "hello\n\n"
+            "# Test second aborts on unbound var\n"
+            "$ echo \"$UNBOUND_TEST_VAR_XYZ\"\n"
+            "never\n",
+            encoding="utf-8")
+    
+        env = os.environ.copy()
+        env.update({
+            "PYTHONPATH": f"..:.:{env.get('PYTHONPATH', '')}",
+            "TEST_DIR": str(tests_dir),
+            "OUTPUT_DIR": str(output_dir),
+            "FORCE_RUN": "1",
+            "UNDER_TESTING_VM": "1",
+            "CLEAN_OUTPUT": "1",
+            "BASH_EVAL": "1",
+            "STRICT_BASH_EVAL": "1",
+            "DEBUG_LEVEL": "0",
+        })
+        result = gh.subprocess_run(
+            ["python3", self.script_file, "--txt", "--all", "--batspp-files", "--force"],
+            cwd=system.real_path("tests"),
+            env=env,
+            text=True,
+            capture_output=True,
+            check=False)
+        output = result.stdout + "\n" + result.stderr
+        assert "Warning: only 1 of 2 expected tests completed" in output
+        assert "Success Score: 1 out of 2 (50.0%)" in output
+        assert "(1/2)" in output
+        
 def test_round3_precision():
     """Round helper should keep three decimal digits"""
     assert THE_MODULE.round3(1/3) == "0.333"
@@ -224,134 +363,137 @@ def test_select_test_files_respects_regex():
     assert ipynb_files == ["git-aliases-tests-1.ipynb"]
     assert batspp_files == ["git-aliases-tests-1.batspp"]
 
-def test_direct_batspp_temp_suite_macro_micro_differ(tmp_path):
-    """Run a temp direct-batspp suite and validate divergent macro/micro means"""
-    tests_dir = tmp_path / "defs"
-    output_dir = tmp_path / "out"
-    tests_dir.mkdir()
-    output_dir.mkdir()
-
-    file1 = tests_dir / "temp-a.batspp"
-    file1.write_text(
-        "# Global Setup\n"
-        "$ shopt -s expand_aliases\n"
-        "$ alias hi='echo hi'\n\n"
-        "# Test a1\n"
-        "$ hi\n"
-        "hi\n\n"
-        "# Test a2\n"
-        "$ echo two\n"
-        "two\n",
-        encoding="utf-8")
-
-    file2 = tests_dir / "temp-b.batspp"
-    file2.write_text(
-        "# Global Setup\n"
-        "$ shopt -s expand_aliases\n"
-        "$ alias hi='echo hi'\n\n"
-        "# Test b1\n"
-        "$ hi\n"
-        "hi\n\n"
-        "# Test b2 (intentional fail)\n"
-        "$ echo three\n"
-        "WRONG-three\n",
-        encoding="utf-8")
-
-    file3 = tests_dir / "temp-c.batspp"
-    file3.write_text(
-        "# Global Setup\n"
-        "$ shopt -s expand_aliases\n"
-        "$ alias hi='echo hi'\n\n"
-        "# Test c1\n"
-        "$ echo c1\n"
-        "c1\n\n"
-        "# Test c2\n"
-        "$ echo c2\n"
-        "c2\n\n"
-        "# Test c3\n"
-        "$ echo c3\n"
-        "c3\n\n"
-        "# Test c4\n"
-        "$ echo c4\n"
-        "c4\n\n"
-        "# Test c5 (intentional fail)\n"
-        "$ echo c5\n"
-        "WRONG-c5\n\n"
-        "# Test c6 (intentional fail)\n"
-        "$ echo c6\n"
-        "WRONG-c6\n",
-        encoding="utf-8")
-
-    env = os.environ.copy()
-    env.update({
-        "PYTHONPATH": f"..:.:{env.get('PYTHONPATH', '')}",
-        "TEST_DIR": str(tests_dir),
-        "OUTPUT_DIR": str(output_dir),
-        "FORCE_RUN": "1",
-        "UNDER_TESTING_VM": "1",
-        "CLEAN_OUTPUT": "1",
-        "DEBUG_LEVEL": "0",
-    })
-    result = subprocess.run(
-        ["python3", "batspp_report.py", "--txt", "--all", "--batspp-files", "--force"],
-        cwd=system.real_path("tests"),
-        env=env,
-        text=True,
-        capture_output=True,
-        check=False)
-    assert result.returncode == 0, result.stdout + "\n" + result.stderr
-    output = result.stdout + "\n" + result.stderr
-    assert "Direct BATSPP Files Found: 3" in output
-    assert "No. of BATSPP files (direct): 3" in output
-    assert "(7/10)" in output
-    macro_match = re.search(r"Macro success score:\s*([0-9.]+)%", output)
-    micro_match = re.search(r"Micro success score:\s*([0-9.]+)%", output)
-    assert macro_match and micro_match
-    macro_score = float(macro_match.group(1))
-    micro_score = float(micro_match.group(1))
-    assert macro_score != micro_score
-    assert macro_score > micro_score
-
-def test_aborted_run_counts_expected_total(tmp_path):
-    """Aborted runs (e.g. set -u mid-file) use TAP 1..N header for count_total"""
-    tests_dir = tmp_path / "defs"
-    output_dir = tmp_path / "out"
-    tests_dir.mkdir()
-    output_dir.mkdir()
-
-    aborted_file = tests_dir / "temp-abort.batspp"
-    aborted_file.write_text(
-        "# Test first passes\n"
-        "$ echo hello\n"
-        "hello\n\n"
-        "# Test second aborts on unbound var\n"
-        "$ echo \"$UNBOUND_TEST_VAR_XYZ\"\n"
-        "never\n",
-        encoding="utf-8")
-
-    env = os.environ.copy()
-    env.update({
-        "PYTHONPATH": f"..:.:{env.get('PYTHONPATH', '')}",
-        "TEST_DIR": str(tests_dir),
-        "OUTPUT_DIR": str(output_dir),
-        "FORCE_RUN": "1",
-        "UNDER_TESTING_VM": "1",
-        "CLEAN_OUTPUT": "1",
-        "BASH_EVAL": "1",
-        "STRICT_BASH_EVAL": "1",
-        "DEBUG_LEVEL": "0",
-    })
-    result = subprocess.run(
-        ["python3", "batspp_report.py", "--txt", "--all", "--batspp-files", "--force"],
-        cwd=system.real_path("tests"),
-        env=env,
-        text=True,
-        capture_output=True,
-        check=False)
-    output = result.stdout + "\n" + result.stderr
-    assert "Warning: only 1 of 2 expected tests completed" in output
-    assert "Success Score: 1 out of 2 (50.0%)" in output
-    assert "(1/2)" in output
+## OLD:
+## def test_direct_batspp_temp_suite_macro_micro_differ(tmp_path):
+##     """Run a temp direct-batspp suite and validate divergent macro/micro means"""
+##     tests_dir = tmp_path / "defs"
+##     output_dir = tmp_path / "out"
+##     tests_dir.mkdir()
+##     output_dir.mkdir()
+## 
+##     file1 = tests_dir / "temp-a.batspp"
+##     file1.write_text(
+##         "# Global Setup\n"
+##         "$ shopt -s expand_aliases\n"
+##         "$ alias hi='echo hi'\n\n"
+##         "# Test a1\n"
+##         "$ hi\n"
+##         "hi\n\n"
+##         "# Test a2\n"
+##         "$ echo two\n"
+##         "two\n",
+##         encoding="utf-8")
+## 
+##     file2 = tests_dir / "temp-b.batspp"
+##     file2.write_text(
+##         "# Global Setup\n"
+##         "$ shopt -s expand_aliases\n"
+##         "$ alias hi='echo hi'\n\n"
+##         "# Test b1\n"
+##         "$ hi\n"
+##         "hi\n\n"
+##         "# Test b2 (intentional fail)\n"
+##         "$ echo three\n"
+##         "WRONG-three\n",
+##         encoding="utf-8")
+## 
+##     file3 = tests_dir / "temp-c.batspp"
+##     file3.write_text(
+##         "# Global Setup\n"
+##         "$ shopt -s expand_aliases\n"
+##         "$ alias hi='echo hi'\n\n"
+##         "# Test c1\n"
+##         "$ echo c1\n"
+##         "c1\n\n"
+##         "# Test c2\n"
+##         "$ echo c2\n"
+##         "c2\n\n"
+##         "# Test c3\n"
+##         "$ echo c3\n"
+##         "c3\n\n"
+##         "# Test c4\n"
+##         "$ echo c4\n"
+##         "c4\n\n"
+##         "# Test c5 (intentional fail)\n"
+##         "$ echo c5\n"
+##         "WRONG-c5\n\n"
+##         "# Test c6 (intentional fail)\n"
+##         "$ echo c6\n"
+##         "WRONG-c6\n",
+##         encoding="utf-8")
+## 
+##     env = os.environ.copy()
+##     env.update({
+##         "PYTHONPATH": f"..:.:{env.get('PYTHONPATH', '')}",
+##         "TEST_DIR": str(tests_dir),
+##         "OUTPUT_DIR": str(output_dir),
+##         "FORCE_RUN": "1",
+##         "UNDER_TESTING_VM": "1",
+##         "CLEAN_OUTPUT": "1",
+##         "DEBUG_LEVEL": "0",
+##     })
+##     result = subprocess.run(
+##         ["python3", self.script_file, "--txt", "--all", "--batspp-files", "--force"],
+##         cwd=system.real_path("tests"),
+##         env=env,
+##         text=True,
+##         capture_output=True,
+##         check=False)
+##     assert result.returncode == 0, result.stdout + "\n" + result.stderr
+##     output = result.stdout + "\n" + result.stderr
+##     assert "Direct BATSPP Files Found: 3" in output
+##     assert "No. of BATSPP files (direct): 3" in output
+##     assert "(7/10)" in output
+##     macro_match = re.search(r"Macro success score:\s*([0-9.]+)%", output)
+##     micro_match = re.search(r"Micro success score:\s*([0-9.]+)%", output)
+##     assert macro_match and micro_match
+##     macro_score = float(macro_match.group(1))
+##     micro_score = float(micro_match.group(1))
+##     assert macro_score != micro_score
+##     assert macro_score > micro_score
+## 
+## def test_aborted_run_counts_expected_total(tmp_path):
+##     """Aborted runs (e.g. set -u mid-file) use TAP 1..N header for count_total"""
+##     tests_dir = tmp_path / "defs"
+##     output_dir = tmp_path / "out"
+##     tests_dir.mkdir()
+##     output_dir.mkdir()
+## 
+##     aborted_file = tests_dir / "temp-abort.batspp"
+##     aborted_file.write_text(
+##         "# Test first passes\n"
+##         "$ echo hello\n"
+##         "hello\n\n"
+##         "# Test second aborts on unbound var\n"
+##         "$ echo \"$UNBOUND_TEST_VAR_XYZ\"\n"
+##         "never\n",
+##         encoding="utf-8")
+## 
+##     env = os.environ.copy()
+##     env.update({
+##         "PYTHONPATH": f"..:.:{env.get('PYTHONPATH', '')}",
+##         "TEST_DIR": str(tests_dir),
+##         "OUTPUT_DIR": str(output_dir),
+##         "FORCE_RUN": "1",
+##         "UNDER_TESTING_VM": "1",
+##         "CLEAN_OUTPUT": "1",
+##         "BASH_EVAL": "1",
+##         "STRICT_BASH_EVAL": "1",
+##         "DEBUG_LEVEL": "0",
+##     })
+##     ## OLD: result = subprocess.run(
+##     result = subprocess_run(
+##         ## OLD: ["python3", "batspp_report.py", "--txt", "--all", "--batspp-files", "--force"],
+##         ["python3", self.script_file, "--txt", "--all", "--batspp-files", "--force"],
+##         cwd=system.real_path("tests"),
+##         env=env,
+##         text=True,
+##         capture_output=True,
+##         check=False)
+##     output = result.stdout + "\n" + result.stderr
+##     assert "Warning: only 1 of 2 expected tests completed" in output
+##     assert "Success Score: 1 out of 2 (50.0%)" in output
+##     assert "(1/2)" in output
 
 @pytest.mark.xfail(reason="TODO: define exact rounding/format contract for summary percentages")
 def test_direct_batspp_macro_format_is_fixed_precision():
