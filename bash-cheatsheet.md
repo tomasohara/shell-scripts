@@ -502,5 +502,6 @@ note: Stuff from old template.bash
 # - name of current function: "${FUNCNAME[0]}"; in general: call stack array
 # - value=${value@L}                    # make lowercase
 # - tricks with parens for subshell (e.g., `(sleep 10 &)` to hide process ID)
+# - BASH_EVAL: bashrc-like initialization for when running a script
 #
 ```
