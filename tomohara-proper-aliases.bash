@@ -819,13 +819,22 @@ function tabify {
 # TODO2: fix bug with trailing whitespace being ignored
 function trace-vars {
     local var
+    local value
     for var in "$@"; do
         ## TODO3: get old eval/echo approach to work in general
         ## # shellcheck disable=SC2027,SC2046
         ## echo -n "$var="$(eval echo "\$$var")"; "
         ## TODO: value="$(eval "echo \$$var")"
         ## NOTE: See https://stackoverflow.com/questions/11065077/the-eval-command-in-bash-and-its-typical-uses
-        echo -n "$var=$(eval echo "\${$var}"); " 1>&2
+        ## OLD: echo -n "$var=$(eval echo "\${$var}"); " 1>&2
+        # note: uses single quotes around values if needed (via Gemini)
+        ## OLD: printf '%s=%s; ' "$var" "${!var@Q}" >&2
+        value="${!var-}"
+        if [[ $value =~ ^[a-zA-Z0-9_./:-]+$ ]]; then
+            printf '%s=%s; ' "$var" "$value" >&2
+        else
+            printf '%s=%s; ' "$var" "${value@Q}" >&2
+        fi
     done
     echo 1>&2
 }
@@ -839,6 +848,10 @@ function trace-array-vars {
         echo -n "$var=("$(eval echo "\${$var[@]}")"); "
     done
     echo
+}
+# trace-vars-export: add "export" before "var=value;" output
+function trace-vars-export {
+    trace-vars "$@" 2>&1 | perl -pe 's/(^|(; ))(\w+)=/${2}export ${3}=/g;' 1>&2
 }
 
 # remote-prompt([prompt="_nickname[0]", suffix-"@']): set prompt to _N@ where N is first letter of host nickname
