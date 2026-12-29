@@ -10,6 +10,7 @@
 ## NOTE: Initial version facilitated by Claude Code using model Fable 5.2 (based on tests/template.py).
 ## TODO2: add tests for the result parsing proper (e.g., parse_python_log and parse_alias_reports)
 #
+## TODO1: merge with alternative under tests/tests
 
 """Tests for weekly_dashboard module"""
 
