@@ -214,7 +214,8 @@ class BatsppToJupyter:
 
         # Initialize with the first line
         is_source = self.is_source_line(test_lines[0])
-        current_group = [test_lines[0]]
+        ## BAD: current_group = [test_lines[0]]
+        current_group = [self.remove_prompt_sign(test_lines[0])]
 
         for line in test_lines[1:]:
             line_is_source = self.is_source_line(line)
@@ -250,13 +251,21 @@ class BatsppToJupyter:
         output_path = self.return_output_path()
         test_lines = gh.read_lines(batspp_path)
         nb = nbformat.v4.new_notebook()
+        # The bash_kernel package registers its kernel with Jupyter as "bash".
+        nb.metadata.kernelspec = {
+            "name": "bash", "display_name": "Bash", "language": "bash",
+        }
 
         b2j_dict = self.create_batspp_to_jupyter_dict(test_lines)
         cell_count = self.return_cell_count(b2j_dict)
 
         if self.is_equal_length_dict(b2j_dict):
             for index in range(cell_count):
-                self.add_cell_contents(notebook=nb, source=b2j_dict[SOURCE][index], output=b2j_dict[OUTPUT][index])
+                # Restore the line breaks stripped by read_lines so a comment
+                # cannot swallow the following shell commands.
+                ## BAD: self.add_cell_contents(notebook=nb, source=b2j_dict[SOURCE][index], output=b2j_dict[OUTPUT][index])
+                source = "\n".join(b2j_dict[SOURCE][index])
+                self.add_cell_contents(notebook=nb, source=source, output=b2j_dict[OUTPUT][index])
             nbformat.write(nb, output_path)
 
         print(self.msg_success_convert(batspp_path, output_path))
