@@ -122,7 +122,7 @@ $ [ "$num_python_refs" -ge 3 ]; echo $?
 0
 
 $ trace-vars _PSL_ 2>&1
-_PSL_=; 
+_PSL_=''; 
 
 $ [ "$_PSL_" == "" ]; echo $?
 0
