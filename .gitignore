@@ -58,9 +58,16 @@
 ## **/output-files
 ## NOTE: un-ignore output-files dir itself (overriding ~/.gitignore) and ignore contents so .batspp files can be re-included
 !**/output-files/
+## BAD: !**/output-files/archive/*.batspp
 **/output-files/*
 # allows output-files/*.batspp, excluding _*
-!**/output-files/[!_]*.batspp
+## OLD: !**/output-files/[!_]*.batspp
+!**/output-files/[^_]*.batspp
+# likewise for output-files/archive/*.batspp (via Claude)
+# note: directory itself must be un-ignored first, as git skips contents of ignored directories
+!**/output-files/archive/
+**/output-files/archive/*
+!**/output-files/archive/[^_]*.batspp
 # ignore all downloads
 **/downloads
 
