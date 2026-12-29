@@ -407,11 +407,13 @@ def main():
             print(gh.run(f"echo {filename_proper} excerpt:; head -{num_lines} --verbose {filename} | cat -n"))
         return
             
-    def run_batspp(input_file, output_file):
+    def run_batspp(input_file, output_file, skip_run=None, env_opts=None):
         """Run BatsPP over INPUT_FILE to produce OUTPUT_FILE"""
         # Note: for convenience, output is written to disk and returned by the function
         ## TODO2: add log_file argument for stderr; change output_file to output_script_file
         debug.assertion(not my_re.search(r"\s", output_file))
+        if env_opts is None:
+            env_opts = ""
         real_output_file = output_file + ".out"
         log_file = output_file + ".log"
 
@@ -427,9 +429,11 @@ def main():
             eval_log = output_file + ".eval.log"
             lenient_eval = (not STRICT_EVAL)
             ## OLD: run_output = gh.run(f"MATCH_SENTINELS=1 PARA_BLOCKS=1 BASH_EVAL={BASH_EVAL} COPY_DIR=1 KEEP_OUTER_QUOTES=1 GLOBAL_TEST_DIR={BASH_EVAL} FORCE_RUN={FORCE_OPTION} EVAL_LOG={eval_log} NORMALIZE_WHITESPACE={lenient_eval} STRIP_COMMENTS={lenient_eval} IGNORE_ALL_COMMENTS=1 IGNORE_SETUP_OUTPUT=1 CONSOLE_TRACING=0 python3 {parent_dir}/simple_batspp.py {input_file} --output {output_file} {source_spec} > {real_output_file} 2> {log_file}")
-            run_output = gh.run(f"MATCH_SENTINELS=1 PARA_BLOCKS=1 BASH_EVAL={BASH_EVAL} COPY_DIR=1 KEEP_OUTER_QUOTES=1 GLOBAL_TEST_DIR={BASH_EVAL} FORCE_RUN={FORCE_OPTION} EVAL_LOG={eval_log} NORMALIZE_WHITESPACE={lenient_eval} STRIP_COMMENTS={lenient_eval} IGNORE_ALL_COMMENTS=1 IGNORE_SETUP_OUTPUT=1 CONSOLE_TRACING=0 python3 {parent_dir}/simple_batspp.py {input_file} --output {output_file} {source_spec} > {real_output_file} 2> {log_file}")
+            spec_env = "" if not skip_run else "SKIP_RUN=1"
+            run_output = gh.run(f"MATCH_SENTINELS=1 PARA_BLOCKS=1 BASH_EVAL={BASH_EVAL} COPY_DIR=1 KEEP_OUTER_QUOTES=1 GLOBAL_TEST_DIR={BASH_EVAL} FORCE_RUN={FORCE_OPTION} EVAL_LOG={eval_log} NORMALIZE_WHITESPACE={lenient_eval} STRIP_COMMENTS={lenient_eval} IGNORE_ALL_COMMENTS=1 IGNORE_SETUP_OUTPUT=1 CONSOLE_TRACING=0 {spec_env} {env_opts} python3 {parent_dir}/simple_batspp.py {input_file} --output {output_file} {source_spec} > {real_output_file} 2> {log_file}")
         else:
-            run_output = gh.run(f"batspp {input_file} --save {output_file} {source_spec} > {real_output_file} 2> {log_file}")
+            skip_spec = "" if not skip_run else "--skip_run"
+            run_output = gh.run(f"{env_opts} batspp {input_file} --save {output_file} {skip_spec} {source_spec} > {real_output_file} 2> {log_file}")
         # Output excerpts from BatsPP source file, Bats output file and conversion log file.
         # The corresponding extensions follow: .batspp, .bats.outputpp, and .bats.outputpp.log
         # note: BatsPP now output above
@@ -670,7 +674,9 @@ def main():
                 bats_program = "bats"
                 if USE_SIMPLE_BATSPP and BASH_EVAL:
                     bats_program = ""
-                run_batspp(batsppfile_path, f"{BATS_STORE}/{bats_from_batspp}")
+                if not TXT_OPTION:
+                    run_batspp(batsppfile_path, f"{BATS_STORE}/{bats_from_batspp}", skip_run=True)
+
                 ## NOTE: Following was a duplicate run
                 ## BAD: gh.run(f"kcov --bash-method=DEBUG {KCOV_STORE}/{test_extensionless} {bats_program} {BATS_STORE}/{bats_from_batspp}")
                     
