@@ -156,6 +156,7 @@ if [ "${REMAP_TMP:-0}" = "1" ]; then
     BATSPP_TMP="$BATSPP_TEMP"
     TMP="$BATSPP_TEMP"
 fi
+export TMP
 
 ## TEMP: Enable flag for deleting aliases in order to force fail some tests
 ## NOTE: this enables a bunch of alias removals in all-tomohara-aliases-etc.bash
