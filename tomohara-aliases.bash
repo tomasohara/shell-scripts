@@ -89,11 +89,9 @@
 #    -- SC1091: Not following: ... was not specified as input (see shellcheck -x)
 #    -- SC2004: $/${} is unnecessary on arithmetic variables
 #    -- SC2012: Use find instead of ls to better handle non-alphanumeric filenames
-#    ## OLD: -- SC2120: [function] references arguments, but none are ever passed
 #    ## NOTE: unfortunately, shellcheck implicitly disables more serious SC2119 as well
 #    -- FYI: SC2119 [Use [function] "$@" if function's ${1:-} should mean script's ${1:-}]
 #    -- SC2181: Check exit code directly with e.g. 'if mycmd;', not indirectly with $?
-#    ## OLD: shellcheck disable=SC1001,SC1091,SC2004,SC2012,SC2120,SC2181
 #    shellcheck disable=SC1090,SC1091,SC2004,SC2012,SC2181
 # - Directly-related scripts:
 #   all-tomohara-aliases-etc.bash do_setup.bash more-tomohara-aliases.bash tomohara-proper-aliases.bash tomohara-settings.bash
@@ -191,10 +189,6 @@ function conditional-export () {
         var="${1:-}" value="${2:-}";
         ## DEBUG: echo "value for env. var. $var: $(printenv "$var")"
         if [ "$(printenv "$var")" == "" ]; then
-            ## OLD:
-            ## # Ignores SC1066: Don't use $ on the left side of assignments
-            ## # shellcheck disable=SC1066,SC2046,SC2086
-            ## export $var="$value"
             export "$var=$value"
         fi
         args="$*"
@@ -297,7 +291,6 @@ alias tomohara-setup='source "$TOM_BIN/$master_alias_script"'
 
 # Alias for startup-script tracing via startup-trace function
 if [ ! -e "$HOME/temp" ]; then
-   ## OLD: echo "WARNING: creating $HOME/temp for startup script logs"
    echo "FYI: creating $HOME/temp for startup script logs"
    mkdir "$HOME/temp"
 fi
@@ -306,9 +299,6 @@ fi
 function startup-trace () { if [ "${STARTUP_TRACING:-}" = "1" ]; then echo "$@" "[$HOSTNAME $(date)]" >> "$HOME/temp/.startup-$HOSTNAME-$$.log"; fi; }
 # conditional-source(filename): source in bash commands from filename if exists,
 # issuing warning unless SKIP_WARNING=1.
-## OLD:
-## function conditional-source () { if [ -e "${1:-}" ]; then source "${1:-}"; else echo "Warning: bash script file not found (so not sourced):"; echo "    ${1:-}"; fi; }
-## function quiet-conditional-source { source "$@" > /dev/null 2>&1; }
 function conditional-source () {
     startup-trace "conditional-source" "$@"
     if [ -e "${1:-}" ]; then
@@ -503,7 +493,6 @@ function quiet-unalias {
     ## TODO2: drop as unalias only for alias/function reloads and since bats-core little used
     if [ "${BATS_TEST_FILENAME:-}" != "" ]; then
         if [ "${BATCH_MODE:-}" != "1" ]; then
-            ## OLD: echo "Ignoring unalias over $* for sake of bats"
             startup-trace "Warning: Ignoring unalias over $* for sake of bats"
         fi
         return
@@ -612,14 +601,6 @@ if [ "${BAREBONES_HOST:-}" = "1" ]; then export LESS="-cIX-P--Less-- ?f%f:(stdin
 # note: LESS_PAGER must support -p, etc., whereas PAGER should be more compatible with more.
 export PAGER="${PAGER:-less}"
 export LESS_PAGER="${LESS_PAGER:-less}"
-## OLD:
-## cond-export PAGER_CHOPPED "less -S"
-## cond-export PAGER_NOEXIT "less -+F"
-## TODO2: PAGER_CHOPPED=>LESS_CHOPPED
-## OLD:
-## cond-export PAGER_CHOPPED "$PAGER -S"
-## cond-export PAGER_NOEXIT "$PAGER -+F"
-## cond-export PAGER_NOEXIT_TAIL "$PAGER_NOEXIT +G"
 cond-export PAGER_CHOPPED "$LESS_PAGER -S"
 cond-export PAGER_NOEXIT "$LESS_PAGER -+F"
 cond-export PAGER_NOEXIT_TAIL "$LESS_NOEXIT +G"
@@ -635,11 +616,6 @@ function zhead () {
     shift
     zcat "$file" | head "$@"
 }
-## OLD:
-## alias less-='$PAGER_NOEXIT'
-## alias less-clipped='$PAGER_NOEXIT -S'
-## alias less-tail='$PAGER_NOEXIT +G'
-## alias less-tail-clipped='$PAGER_NOEXIT +G -S'
 # shellcheck disable=SC2016
 {
     simple-alias-fn less-no-exit '${PAGER_NOEXIT:-}'
@@ -657,7 +633,6 @@ trace "start of main settings"
 # Path settings
 # TODO: define a function for removing duplicates from the PATH while
 # preserving the order
-## OLD: function show-path-dir () { (echo "${1}:"; printenv "${1:-}" | perl -pe "s/:/\n/g;") | $PAGER; }
 function show-path-dir () {
     (echo "${1}:";
      printenv "${1:-}" | perl -ne '
@@ -779,7 +754,6 @@ cond-export PS_symbol '$'
 function reset-prompt {
     ## DEBUG: echo "reset-prompt" "$@"
     local new_PS_symbol="$*"
-    ## OLD: if [ "$new_PS_symbol" = "" ]; then new_PS_symbol="${DEFAULT_PS_SYMBOL:-$PS_symbol}"; fi
     ## NOTE: above was a no-op when DEFAULT_PS_SYMBOL undefined
     ## BAD: if [ "$new_PS_symbol" = "" ]; then new_PS_symbol="${DEFAULT_PS_SYMBOL:-"$"}"; fi
     if [ "$new_PS_symbol" = "" ]; then new_PS_symbol="${DEFAULT_PS_SYMBOL:-$PS_symbol}"; fi
@@ -963,10 +937,6 @@ function unexpected-error {
     echo "Unexpected error in ${FUNCNAME[1]}";
 }
 if [ "${UNDER_EMACS:-}" != "1" ]; then
-    ## OLD:
-    ## function cd () { builtin cd "$@"; set-title-to-current-dir; }
-    ## function pushd () { builtin pushd "$@"; set-title-to-current-dir; }
-    ## function popd () { builtin popd; set-title-to-current-dir; }
     function cd () { builtin cd "$@" || unexpected-error; set-title-to-current-dir; }
     function pushd () { builtin pushd "$@" || unexpected-error; set-title-to-current-dir; }
     function popd () { builtin popd || unexpected-error; set-title-to-current-dir; }
@@ -978,17 +948,14 @@ function cd-realdir {
     local dir="${1:-}";
     if [ "$dir" = "" ]; then dir=.; fi;
     # note: cd/pwd used so that xterm updated
-    ## OLD: cd "$(realpath "$dir")";
     cd "$(realpath "$dir")" || unexpected-error;
     pwd;
 }
 alias cd-this-realdir='cd-realdir .'
 # shellcheck disable=SC2016
-## OLD: alias-fn pushd-this-realdir 'pushd "$(realpath ".")"'
 alias-fn pushd-this-realdir 'pushd "$(realpath ".")" || unexpected-error'
 # realpath-here: normalized, full path for DIR or .
 # note: slight misnomer with respect to optional dir (i.e., here part)
-## OLD: alias-fn realpath-here 'realpath "${1:-.}"'
 function realpath-here {
     local dir="${1:-.}"
     shift
@@ -996,9 +963,6 @@ function realpath-here {
 }
 
 # pushd-q, popd-q: quiet versions of pushd and popd
-## OLD:
-## function pushd-q () { builtin pushd "$@" &> /dev/null; }
-## function popd-q () { builtin popd &> /dev/null; }
 function pushd-q () { builtin pushd "$@" &> /dev/null || unexpected-error; }
 function popd-q () { builtin popd &> /dev/null || unexpected-error; }
 #
@@ -1015,22 +979,12 @@ if [ "${OSTYPE:-}" = "solaris" ]; then other_file_args=""; fi
 ##    type CTRL+L instead of clear
 ## TAKE1: alias cls="printf '\033[H\033[2J'"
 ##   where \033 is octal code for Escape (i.e., 0x1B)
-## TAKE2
-## OLD: alias clear="echo 'use cls instead (or command clear)'"
 alias clear="echo -e 'use cls instead; or\n\tcommand clear'"
 alias cls="command clear -x"
 # reset: wrapper around command with warning scrollback buffer
 ## TODO3: use reset-terminal?
 simple-alias-fn reset 'sleep-for 3 "Warning: reset might clear scrollback"; command reset'
 #
-## OLD:
-## # ignores SC2034: [MV appears unused. Verify it or export it]
-## # shellcheck disable=SC2034
-## {
-##     ## OLD: # TODO: see if this is a shellcheck bug
-##     MV="command mv -i $other_file_args"
-## }   # end shellcheck block
-##
 MV="command mv -i $other_file_args"
 alias mv='${MV}'
 alias move='mv'
@@ -1089,9 +1043,6 @@ alias delete='command rm -i $other_file_args'
         echo "Warning: run enable-forced-deletions, force_echo='' ${FUNCNAME[1]} ..., or following:"
         echo -n $'\t'
         ## TODO3: for f in "$@"; do echo -n "\"$f"\"; done
-        ## OLD:
-        ## echo "$@"
-        ## echo -e "\t# or: cmd-output $*"
         echo -e "\tcmd-output $*"
     }
 }   # end shellcheck block
@@ -1195,7 +1146,6 @@ function subdirs () { $LS ${dir_options} "$@" 2>&1 | $GREP ^d | $PAGER; }
 # subdirs-proper(): shows subdirs in column format omitting ones w/ leading dots
 # note: omits cases like ./ and ./.cpan from find and then removes ./ prefix
 # TODO3: have option to include dot-file subdirs like .config
-## OLD: quiet-unalias subdirs-proper
 function subdirs-proper () { find . -maxdepth 1 -type d | $EGREP -v '^((\.)|(\.\/\..*))$' | sort | perl -pe "s@^\./@@;" | column; }
 # note: -f option overrides -t: Unix sorts alphabetically by default
 # via man ls:
@@ -1279,8 +1229,6 @@ if [[ $(grep --version) =~ Copyright.*2[0-9][0-9][0-9] ]]; then skip_dirs="-d sk
 ## TODO: add alias for resolving grep binary with fallback to "command grep"
 GREP="command grep"
 # egrep(): issues grep with --perl-regexp
-## OLD: simple-alias-fn egrep "${EGREP:-} --color=auto"
-## OLD: simple-alias-fn egrep '${EGREP:-} --color=auto'
 # shellcheck disable=SC2016
 {
     simple-alias-fn egrep-wrapper '${EGREP:-command egrep} --color=auto'
@@ -1288,9 +1236,6 @@ GREP="command grep"
     simple-alias-fn my-egrep '$EGREP'
     alias egrep=my-egrep
 }   # end shellcheck block
-## OLD:
-## # egrep(): issues grep with --perl-regexp
-## simple-alias-fn egrep "$EGREP --color=auto"
 # MY_GREP_OPTIONS: options for use with grep aliases
 cond-export MY_GREP_OPTIONS "-n $skip_dirs -s"
 # shellcheck disable=SC2086
@@ -1331,7 +1276,6 @@ cond-export MY_GREP_OPTIONS "-n $skip_dirs -s"
             echo "Error: ^ will be intrepretted differently by less (e.g., due to multiple files)" 1>&2
         else
             # NOTE: Only uses pager if more than one screen
-            ## OLD: $EGREP $MY_GREP_OPTIONS "$@" | $PAGER -p"${1:-}";
             $EGREP $MY_GREP_OPTIONS "$@" | $LESS_PAGER -p"${1:-}";
         fi
     }
@@ -1345,11 +1289,8 @@ cond-export MY_GREP_OPTIONS "-n $skip_dirs -s"
     # note: uses redundant grepl for highlighting (with potentially split args noted above for grep-to-less)
     # TODO3: remove redundant item number (due to history and grepl)
     #    7255: 7255  [2026-03-13 22:57:03] my-gnome-terminal --title "copilot: mezcla" --no-xterm-title
-    ## OLD: function grepl-hist-tail { history  | PAGER="$PAGER_NOEXIT +G" grepl "$@"; }
-    ## OLD: function grepl-hist-tail { history | PAGER="${PAGER_NOEXIT_TAIL:-}" grepl "$@"; }
     function grepl-hist-tail {
         # note: removes line-numbers option to avoid two numeric columns at start
-        ## OLD: local grep_opts="$(echo "$MY_GREP_OPTIONS" | perl -pe 's/\-n / /;')"
         local grep_opts
         grep_opts="$(echo "$MY_GREP_OPTIONS" | perl -pe 's/\-n / /;')"
         history | PAGER="${PAGER_NOEXIT_TAIL:-}" MY_GREP_OPTIONS="$grep_opts" grepl "$@";
@@ -1397,10 +1338,10 @@ alias gr-nonascii='alias-perl perlgrep.perl -n "[\x80-\xFF]"'
 {
 function findspec () { if [ "${2:-}" = "" ]; then echo "Usage: findspec dir glob-pattern find-option ... "; else command find ${1:-} -iname \*${2:-}\* ${3:-} ${4:-} ${5:-} ${6:-} ${7:-} ${8:-} ${9:-} 2>&1 | $GREP -v '^find: '; fi; }
 # findspec[-all](dir, pattern, option): find files in directory tried, optionally following links (-all)
+## TODO3: make -follow optional
 function findspec-all () { command find ${1:-} -follow -iname \*${2:-}\* ${3:-} ${4:-} ${5:-} ${6:-} ${7:-} ${8:-} ${9:-} -print 2>&1 | $GREP -v '^find: '; }
 # findspec-filter: filters miscellaneous files from find-file output (e.g., backup, build, etc.);
 function findspec-filter {
-    ## OLD: local regex="/(backup|build)/"
     ## TODO4: local regex="(/(backup|build|old)/)|(/(_.*)/?)"
     local regex="/(backup|build|old|_.*)/?"
     (( DEBUG_LEVEL >= 3 )) && echo "FYI: Filtering '$regex'" 1>&2
@@ -1436,7 +1377,6 @@ function findgrep-ext () { local dir="${1:-}"; local ext="${2:-}"; shift; shift;
 # also, use of '+' for -exec terminator instead of ';' uses xargs-like expansion.
 function alt-findgrep-ext {
     local dir="${1:-}"
-    ## OLD: local exts=${2//,/|}
     local exts="${2:-}"
     exts="${exts//,/|}"
     shift 2;
@@ -1574,10 +1514,8 @@ function em-file() {
     base=$(basename "$file")
     local dir
     dir=$(dirname "$file")
-    ## OLD: command pushd "$dir"
     command pushd "$dir" || unexpected-error
     em "$base"
-    ## OLD: command popd
     command popd || unexpected-error
     }
 alias em-dir=em-file
@@ -1608,7 +1546,6 @@ function em-config-here { XDG_CONFIG_HOME="$HOME/.config" HOME="${PWD:-}" em "$@
 # NOTE: tac is GNU reverse program ('reverse' of cat)
 # TODO: document all bash aliases (and functions) for benefit of others (and yourself!)
 # TODO: revert to using tac; why was reverse.perl used instead???
-## OLD: quiet-unalias view-todo
 # TODO: track down source of following warning
 # maldito shellcheck: [SC2120: ... references arguments, but none are ever passed]
 # shellcheck disable=SC2120
@@ -1687,7 +1624,6 @@ function oct2hex { perl -e "printf '%x', oct(q/${1:-}/);" -e 'print "\n";'; }
 
 # convert-emoticons(...): replace emoticons in input with description
 # EX: convert-emoticons - <<<"💬" => "[speech balloon]"
-## OLD: alias convert-emoticons='alias-python "$(which convert_emoticons.py)"'
 function convert-emoticons {
     alias-python "$(which convert_emoticons.py)" "$@"
 }
@@ -1701,12 +1637,10 @@ trace "Miscellaneous commands"
 ## alias xt='xterm.sh &'
 ## alias gt='gnome-terminal &'
 # hist: shows last Bash history (based on num rows in terminal)
-## OLD: alias hist='history $LINES'
 function hist { history $LINES; }
 # Removes timestamp from history (e.g., " 1972  [2014-05-02 14:34:12] dir *py" => " 1972  dir *py")
 # TEST: function hist { h | perl -pe 's/^(\s*\d+\s*)(\[[^\]]+\])(.*)/${1}${3}/;'; }
 # note: function used to simplify specification of quotes
-## OLD: quiet-unalias h
 # hist-recent: show recent history without timestamp
 # example: "32832  [2026-12-15 17:55:40] hist | tail -3" => "32832   hist | tail -3"
 function hist-recent { hist | perl -pe 's/^(\s*\d+\s*)(\[[^\]]+\])(.*)/${1}${3}/;'; }
@@ -1718,10 +1652,8 @@ function hist-bare { hist-recent | perl -pe 's/^\d+\s+//;'; }
 ## alias new-lynx='lynx-2.8.4'
 ## alias fix-keyboard='kbd_mode -a'
 # EX: $ asctime | perl -pe 's/\d/N/g; s/\w+ \w+/DDD MMM/;' => "DDD MMM NN NN:NN:NN NNNN"
-## OLD: function asctime() { perl -e "print (scalar localtime(${1:-}));"; echo ""; }
 function asctime() { perl -e "print (scalar localtime(${1:-}));"; echo ""; }
 # filter-dirnames: strip directory names from ps listing (TODO: rename as strip-dirnames)
-## OLD: function filter-dirnames () { perl -pe 's/\/[^ \"]+\/([^ \/\"]+)/${1}/g;'; }
 function filter-dirnames () { perl -pe 's/\/[^ \"]+\/([^ \/\"]+)/${1}/g;'; }
 
 # comma-ize-number(): add commas to numbers in stdin
@@ -1756,7 +1688,6 @@ alias usage-pp='usage | apply-usage-numeric-suffixes | $PAGER'
 # number-columns(file): number each column in first line of tabular file
 function number-columns () { head -1 "${1:-}" | perl -0777 -pe '$c = 1; s/^/1: /; s/\t/"\t" . ++$c . ": "/eg;'; }
 # TODO: s/\t/\\t/g;
-## OLD: function number-columns-comma () { head -1 "${1:-}" | perl -pe 's/,/\t/g;' | number-columns -; }
 # number-columns-delim(delim, file): number the DELIM-separated columns in FILE
 function number-columns-delim () {
     local delim="${1:-}"
@@ -1837,10 +1768,6 @@ function check-errors () {
 # note: With -relaxed, the pattern matching is looser (hence more errors show)
 # In addition, all following based on check-errors alias to avoid sanity check assertion
 # that would occur with defining check-all-warnings in terms of check-warnings.
-## OLD:
-## alias check-all-errors='check-errors -relaxed'
-## alias check-warnings='check-errors -warnings -strict'
-## alias check-all-warnings='check-errors -warnings -relaxed -info'
 simple-alias-fn check-all-errors 'check-errors -relaxed'
 simple-alias-fn check-warnings 'check-errors -warnings -strict'
 simple-alias-fn check-all-warnings 'check-errors -warnings -relaxed -info'
@@ -2153,7 +2080,6 @@ function tar-this-dir () {
         sleep-for 1.5 "FYI: basename change in tar-this-dir: $orig_basename => $tar_basename"
     fi
     ## BAD: cd ..
-    ## OLD: command cd ..
     command cd .. || unexpected-error
 
     # Create the archive and then restore working dir
@@ -2217,7 +2143,6 @@ reset-tar-opts
 function view-tar () { $GTAR "t${GTAR_OPTS}" "$@" 2>&1 | $PAGER; }
 function extract-tar () { $NICE $GTAR "x${GTAR_OPTS}k" "$@" 2>&1 | $PAGER; }
 function extract-tar-force () { $NICE $GTAR "x${GTAR_OPTS}" "$@" 2>&1 | $PAGER; }
-## OLD: function extract-tar-here () { pushd ..; $NICE $GTAR "x${GTAR_OPTS}k" "$@" 2>&1 | $PAGER; popd; }
 function extract-tar-here () {
     pushd .. || unexpected-error;
     $NICE $GTAR "x${GTAR_OPTS}k" "$@" 2>&1 | $PAGER;
@@ -2231,7 +2156,6 @@ alias create-tar='make-tar-with-subdirs'
 alias make-full-tar='make-tar'
 # TODO: handle filenames with embedded spaces
 ## PREVIOUS: alias recent-tar-this-dir='make-recent-tar $TEMP/recent-$(basename "${PWD:-}")'
-## OLD: alias-fn recent-tar-this-dir 'make-recent-tar "$TEMP/recent-$(basename "${PWD:-}").tar.gz"'
 ## BAD: function recent-tar-this-dir { make-recent-tar "$TEMP/recent-$(basename "${PWD:-}").tar.gz"; }
 function recent-tar-this-dir { make-recent-tar "$TEMP/recent-$(basename "${PWD:-}").tar.gz" "$@"; }
 function sort-tar-archive() { ($GTAR "t${GTAR_OPTS}" "$@" | sort --key=3 -rn) 2>&1 | $PAGER; }
@@ -2252,7 +2176,6 @@ alias un-zip='command-to-pager unzip'
 
 alias color-xterm='rxvt&'
 
-## OLD: alias count-it='alias-perl count_it.perl'
 simple-alias-fn count-it 'alias-perl count_it.perl'
 alias count_it=count-it
 # count-tokens: count occurrences of space-delimited tokens in input
@@ -2260,7 +2183,6 @@ function count-tokens () { count-it "\S+" "$@"; }
 # count-line-text: count occurences of lines excluding newline or return
 # TODO: rework via chomp; TODO2: fix stupid problems viewing under MacOS
 function count-line-text () { count-it '^([^\n\r]*)[\n\r]*$' "$@"; }
-## OLD: alias extract-matches='alias-perl extract_matches.perl'
 simple-alias-fn extract-matches 'alias-perl extract_matches.perl'
 # EX: echo $'1 one\n2 two\n3' | perlgrep 'o\w' => "1 one"
 alias perlgrep='alias-perl perlgrep.perl'
@@ -2340,12 +2262,10 @@ alias notes-entry-gr='notes-entry-gr-aux "$notes_glob"'
 function notes-entry-gr-less-p { notes-entry-gr "$@" 2>&1 | less-pattern "${1:-}"; }
 alias entry-notes=notes-entry-gr
 # cached-entry-gr(pattern): search for PATTERN in current dir master
-## OLD: alias cached-entry-gr='notes-entry-gr-aux _master-note-info.list'
 ## TODO3: allow _master-note-info.list to be overwritten
 simple-alias-fn cached-entry-gr 'notes-entry-gr-aux _master-note-info.list'
 ## PREVIOUS: function cached-entry-gr-less-p { cached-entry-gr "$@" 2>&1 | less-pattern "${1:-}"; }
 ## TODO2: rework less-tail/-pattern to be more compositional
-## OLD: function cached-entry-gr-less-p { cached-entry-gr "$@" 2>&1 | less-tail -p "${1:-}"; }
 # note: ^K (\x0b) highlights without moving, so -p must come before +G; otherwise less paints several times
 # via Claude 5.5
 function cached-entry-gr-less-p { cached-entry-gr "$@" 2>&1 | less-no-exit -p $'\x0b'"${1:-}" +G; }
@@ -2420,20 +2340,17 @@ function run-app {
     local app
     app=$(basename "$path");
     shift;
-    ## OLD: local log
     declare -g log
     log=$TEMP/"$app-$(TODAY).log"
     if [ -e "$log" ]; then
         echo "FYI: Updating $app's log '$log'"
         python -c 'print("-" * 80)' >> "$log"
     fi
-    ## OLD: local verbose=$(is-true "VERBOSE");
     local verbose
     verbose=$(is-true "VERBOSE");
 
     # Format header with timestamp
     ## TODO2: add new alias for timestamp with hour
-    ## OLD: local date_yyyy_mm_dd_hhmm="$(date '+%Y-%m-%d %H:%M')"
     local date_yyyy_mm_dd_hhmm
     date_yyyy_mm_dd_hhmm="$(date '+%Y-%m-%d %H:%M')"
     echo "$date_yyyy_mm_dd_hhmm"$'\n' >> "$log"
@@ -2542,7 +2459,6 @@ alias perl-slurp='perl -0777'
 alias alt-remove-cr='perl-slurp -pe "s/\r//g;"'
 ## TODO: make obsolete
 function remove-cr-and-backup () { dobackup.sh "${1:-}"; remove-cr < backup/"${1:-}" >| "${1:-}"; }
-## OLD: alias perl-remove-cr='perl -i.bak -pn -e "s/\r//;"'
 alias perl-remove-cr='perl -i.bak -pe "s/\r//;"'
 
 # Text manipulation
@@ -2758,9 +2674,6 @@ function move-versioned-files {
     ## DEBUG: echo *$D${ext_pattern}[0-9]*  *$D*[0-9]*$D${ext_pattern}  *$D${ext_pattern}$D*[0-9][0-9]*   *[0-9][0-9]*$D${ext_pattern}
     move  $(eval ls -l *$D${ext_pattern}[0-9]*  *$D*[0-9]*$D${ext_pattern}  *$D${ext_pattern}$D*[0-9][0-9]*   *[0-9][0-9]*$D${ext_pattern}  2>&1 | perl-grep -v "(No such file)|(^..$perm)" | perl -pe 's/(\S+\s+){7}\S+//;' | sort -u) "$dir"
     #     EXs:     fu.log2                 fu.2.log                    fu.log.14aug21                    fu-14aug21.log
-    ## OLD:
-    ## # maldito shellcheck: SC2119 [Use ... "$@" if function's ${1:-} should mean script's ${1:-}]
-    ## # shellcheck disable=SC2119
     if [ $? != 0 ]; then move-versioned-files; fi
 }
 alias move-log-files='move-versioned-files "{log,debug}" "log-files"'
@@ -2836,10 +2749,6 @@ function rename-with-file-date() {
     if [ "${1:-}" = "--" ]; then
         shift
     fi
-    ## OLD:
-    ## if [[ "${DRY_RUN:-}" == "1" ]]; then
-    ##     move_command="echo todo: $move_command"
-    ## fi
     for f in "$@"; do
         ## DEBUG: echo "f=$f"
         # ex1: usage.list.23Aug23
@@ -2972,7 +2881,6 @@ function kdiff-merge() {
     kdiff3 --merge --output "${4:-}" "${1:-}" "${2:-}" "${3:-}"
 }
 #
-## OLD: quiet-unalias which
 # Disables shellchecks SC2317 [Command appears to be unreachable]
 # TODO3: see why it is complaining
 function which {
@@ -3079,8 +2987,6 @@ function trace-cmd() {
         bash-trace-on;
         # note: The command is normally not evaluated to preserve quoted strings;
         # however, that is useful for certain types of tracing (e.g., alias expansion).
-        ## OLD: eval "$*";
-        ## OLD: local EVAL_COMMAND=$(is-true "EVAL_COMMAND")
         local EVAL_COMMAND
         EVAL_COMMAND=$(is-true "EVAL_COMMAND")
         if [[ ($EVAL_COMMAND != true) && ("" != $(alias "${1:-}" 2> /dev/null)) ]]; then
@@ -3198,7 +3104,6 @@ function cmd-output () {
     fi
     output_file="$(get-free-filename "$output_base" . list)"
     ## TODO3?: use separate invocations for aliases than for other commands
-    ## OLD: ($command || eval "$command") 2>&1 | ansifilter > "$output_file"
     "$@" 2>&1 | ansifilter > "$output_file"
     $PAGER_NOEXIT "$output_file"
 }
@@ -3268,11 +3173,6 @@ alias em-docs='em-dir ~/Documents'
 # TODO: add tomasohara alias for the aliases as well
 alias ed-setup='em-dir "$TOM_BIN/tomohara-aliases.bash"'
 alias em-setup=ed-setup
-## OLD:
-## alias ed-past-info='em-dir ~/organizer/past-info.txt'
-## alias em-past-info=ed-past-info
-## alias ed-tomas='start.sh ~/organizer/tomas.odt'
-## alias em-tomas=ed-tomas
 
 # Truncate text wider than current terminal window
 # TODO: add truncation indicator (e.g., Unicode character for ...)
@@ -3288,7 +3188,6 @@ alias magnifier='run-app kmag'
 # Linux admin
 
 alias apt-install='sudo apt-get install --yes --fix-missing --no-remove'
-## OLD: alias apt-update='sudo apt-get update'
 ## TODO3: add alias-function converter (e.g., `alias='cmd'` => `simple-alias-fn alias 'cmd')
 simple-alias-fn apt-update 'sudo apt-get update'
 alias apt-search='sudo apt-cache search'
@@ -3396,7 +3295,6 @@ function sudo-admin () {
     else
         sudo --login script $script_options "$script_log"
     fi
-    ## OLD: sudo --login script $script_options "$script_log"
     ## TODO2: sudo "$@" --preserve-env=INTERACTIVE_BASH --login script $script_options "$script_log"
     ## BAD: _sudo-usage.list
 }
@@ -3589,7 +3487,6 @@ function mkdir-then-chdir {
     local dir="${1:-}"
     [ "${2:-}" == "" ] || echo "Warning: ignoring '${2:-}' ...";
     mkdir "$dir"
-    ## OLD: cd "$dir"
     cd "$dir" || unexpected-error
 }
 
@@ -3625,10 +3522,8 @@ function script {
     local save_full
     ## HACK: forces shell PID to be parent, working around a MacOS quirk.
     ## TODO2: issue warning if save_full/_icon empty
-    ## OLD: save_full=$(set-xterm-title --print-full)
     save_full=$(PARENT_PID="$$" set-xterm-title --print-full)
     local save_icon
-    ## OLD: save_icon=$(set-xterm-title --print-icon)
     save_icon=$(PARENT_PID="$$" set-xterm-title --print-icon)
     ## DEBUG: echo "save_full='$save_full'; save_icon='$save_icon'"
 
@@ -3695,7 +3590,6 @@ function ansi-filter {
 #    https://unix.stackexchange.com/questions/293940/how-can-i-make-press-any-key-to-continue
 function pause-for-enter () {
     local message="${1:-}"
-    ## OLD: local verbose=$(is-true "VERBOSE")
     local verbose
     verbose=$(is-true "VERBOSE")
     local press_enter="Press enter to continue"
@@ -3813,7 +3707,6 @@ function python-lint-full() {
         root="$git_root";
     fi
     ## TODO: --persistent=n (to avoid caching); record pylint status ($?)
-    ## OLD: PYTHONPATH="$root:.:$PYTHONPATH" $NICE pylint --reports=n --score=n --persistent=n "$@" 2>&1 | $PAGER;
     # note: puts current dir before root (e.g., import test.test_f resolves to test/test_f.py when at ./tests)
     PYTHONPATH=".:$root:$PYTHONPATH" $NICE pylint --reports=n --score=n --persistent=n "$@" 2>&1 | $PAGER;
     ## TODO3:
@@ -4134,25 +4027,6 @@ function invoke-browser() {
 ## TODO: drop which's
 ## BAD: function which { builtin which "${1:-}" 2> /dev/null; }
 function which { command which "${1:-}" 2> /dev/null; }
-## OLD:
-## # maldito shellcheck: SC2139: [This expands when defined, not when used. Consider escaping]
-## # shellcheck disable=SC2139
-## {
-## alias chromium='invoke-browser "'"$(which chromium)"'"'
-## ## TEST: alias firefox='invoke-browser "'"$(which firefox 2> /dev/null)"'"'
-## alias firefox='invoke-browser "'"$(which firefox)"'"'
-## ## TEST: alias opera='invoke-browser "'"$(which opera 2> /dev/null)"'"'
-## alias opera='invoke-browser "'"$(which opera)"'"'
-## alias tor-browser='invoke-browser "'"$(which tor-browser-en.sh)"'"'
-## }   # end shellcheck block
-##
-## OLD:
-## simple-alias-fn chromium 'invoke-browser "$(which chromium)"'
-## ## TEST: simple-alias-fn firefox 'invoke-browser "$(which firefox 2> /dev/null)"'
-## simple-alias-fn firefox 'invoke-browser "$(which firefox)"'
-## ## TEST: simple-alias-fn opera 'invoke-browser "$(which opera 2> /dev/null)"'
-## simple-alias-fn opera 'invoke-browser "$(which opera)"'
-## simple-alias-fn tor-browser 'invoke-browser "$(which tor-browser-en.sh)"'
 function invoke-browser-which {
     local browser="${1:-}"
     shift
@@ -4178,24 +4052,6 @@ function nvidia-smi-loop {
     nvidia-smi --loop="$secs";
 }
 alias nvidia-loop=nvidia-smi-loop
-
-## OLD:
-## # Multilingual
-## # TODO: put other common ones from do_setup.sh here
-## 
-## # Notes:
-## # - Aliases for emacs-qd-trans-sp.sh, which opens an Emacs terminal for running ye olde Quick-N-dirty Spanish word translator.
-## # - ed-trans-sp is used for consistency with recent aliases for editing info (ed-past-info for past-info.odt and ed-tomas for tomas.odt.
-## # - TODO: rename ed-tomas, as doc generalized to be a Spanish cheatsheet.
-## # - TODO: * Add hook(s) into Google and/or Bing translators!
-## ## OLD: alias emacs-qd-trans-sp='pushd ${MULTILINGUAL_DIR:-"$TOM_DIR/multilingual"}; ./emacs-qd-trans-sp.sh; popd'
-## function emacs-qd-trans-sp {
-##     pushd "${MULTILINGUAL_DIR:-"$TOM_DIR/multilingual"}" || unexpected-error
-##     ./emacs-qd-trans-sp.sh;
-##     popd || unexpected-error
-## }
-## alias em-trans-sp=emacs-qd-trans-sp
-## alias ed-trans-sp=em-trans-sp
 
 #-------------------------------------------------------------------------------
 # WordNet related
@@ -4242,7 +4098,6 @@ function shell-check {                  ## TOM-IDIOSYNCRATIC
     if [ "$strict" != "0" ]; then
         exclude_args=""
     fi
-    ## OLD: local verbose=$(is-true "VERBOSE")
     local verbose
     verbose=$(is-true "VERBOSE")
     $verbose && echo "Exclusions: $exclude"
@@ -4322,8 +4177,4 @@ if [[ ("${TERM:-}" = "xterm") || ("${TERM:-}" = "cygwin") ]]; then set-title-to-
 #------------------------------------------------------------------------
 # Optional end tracing
 
-## OLD:
-## trace 'out tomohara-aliases.bash'
-## ## DEBUG: echo 'out tomohara-aliases.bash'
-##
 startup-trace-debug out "${BASH_SOURCE[0]}"
