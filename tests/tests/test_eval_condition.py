@@ -21,6 +21,7 @@ from mezcla import system
 try:
     import tests.eval_condition as THE_MODULE
 except:
+    debug.trace(6, "trying fallback import for THE_MODULE")
     try:
         import tests.tests.eval_condition as THE_MODULE
     except:
