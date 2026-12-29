@@ -12,12 +12,13 @@
 $ alias testnum="sed -r "s/[0-9][0-9]*/N/g""
 $ alias testuser="sed -r "s/"$USER"+/userxf333/g""
 
-# Setup
-## TODO2: remove since not used in test
-## DEBUG
-$ command cd "$TOM_BIN/tests"
-$ basename $PWD
-tests
+## BAD: global setup moved ahead of this
+## NOTE: double whammy bug modifying repo dir besides not using global setup
+## # Setup
+## ## TODO2: remove since not used in test
+## ## DEBUG: 
+## command cd "$TOM_BIN/tests"
+## basename $PWD
 
 # Global Setup
 # Setup temp. dir
