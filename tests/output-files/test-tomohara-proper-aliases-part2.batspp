@@ -68,9 +68,7 @@ $ true
 
 # Global setup
 $ ORIGINAL_TOM_BIN="${TOM_BIN:-}"
-## DEBUG:
-$ trace-vars repo_dir ORIGINAL_TOM_BIN 2>&1
-repo_dir=/tpo/misc/programs/bash/shell-scripts-devel; ORIGINAL_TOM_BIN=/home/testuser/bin-clone; 
+## DEBUG: trace-vars repo_dir ORIGINAL_TOM_BIN 2>&1
 
 # Global setup: helper aliases for the tests
 # note: masks machine-specific text (temp dir, repo dir, home dir, ddmmmyy dates)
@@ -334,7 +332,7 @@ $ revised_PS1="$( PS_symbol='ai-user $'; reset-prompt-label ADHOC >/dev/null 2>&
 
 # Show result
 $ trace-vars revised_PS1 2>&1
-revised_PS1=ADHOC $; 
+revised_PS1='ADHOC $ '; 
 
 # Make sure the hyphenated part was removed
 $ [ "$revised_PS1" = "ADHOC $ " ]; echo $?
