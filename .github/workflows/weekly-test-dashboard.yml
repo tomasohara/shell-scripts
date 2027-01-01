@@ -250,7 +250,7 @@ jobs:
         ## NOTE: Local-run workaround facilitated by Claude Code (Sonnet 5.5).
         ## TODO1: upload archive of test-results dir when debugging
         if: always() && !env.ACT
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: weekly-test-dashboard
           path: |
