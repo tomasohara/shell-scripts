@@ -21,7 +21,9 @@
 import unittest
 import re
 import os
+import shutil
 ## OLD: import subprocess
+import subprocess
 from pathlib import Path
 
 # Installed packages
@@ -85,6 +87,7 @@ class TestBatsppReport(TestWrapper):
         debug.trace(4, f"TestBatsppReport.test_txt_report_format(); self={self}")
         txt_report_format = r"(\d+) out of (\d+) successful"
         report_file = gh.form_path(OUTPUT_DIR, "txt-reports", "hello-world.txt")
+        ## TODO1: use system.read_lines (change other old usages in repo)
         txt_report_from_dir = gh.read_lines(report_file)
         txt_report_search_cond = [
             "True" for line in txt_report_from_dir if re.search(txt_report_format, line)
@@ -246,7 +249,7 @@ class TestBatsppReport(TestWrapper):
             "OUTPUT_DIR": str(output_dir),
             "FORCE_RUN": "1",
             "UNDER_TESTING_VM": "1",
-            "CLEAN_OUTPUT": "1",
+            ## OLD: "CLEAN_OUTPUT": "1",
             "DEBUG_LEVEL": "0",
         })
         result = gh.subprocess_run(
@@ -296,7 +299,7 @@ class TestBatsppReport(TestWrapper):
             "OUTPUT_DIR": str(output_dir),
             "FORCE_RUN": "1",
             "UNDER_TESTING_VM": "1",
-            "CLEAN_OUTPUT": "1",
+            ## OLD: "CLEAN_OUTPUT": "1",
             "BASH_EVAL": "1",
             "STRICT_BASH_EVAL": "1",
             "DEBUG_LEVEL": "0",
@@ -313,6 +316,70 @@ class TestBatsppReport(TestWrapper):
         assert "Success Score: 1 out of 2 (50.0%)" in output
         assert "(1/2)" in output
         
+    def check_kcov_run(self, report_options, expected_runs):
+        """Run report with REPORT_OPTIONS, checking for kcov report and that test evaluated EXPECTED_RUNS times"""
+        tmp_path = Path(self.get_temp_dir())
+        tests_dir = tmp_path / "defs"
+        output_dir = tmp_path / "out"
+        tests_dir.mkdir()
+        output_dir.mkdir()
+        run_log = tmp_path / "runs.list"
+        (tests_dir / "temp-kcov.batspp").write_text(
+            "# Test run tally\n"
+            f"$ echo run >> {run_log}; echo done\n"
+            "done\n",
+            encoding="utf-8")
+
+        env = os.environ.copy()
+        env.update({
+            "PYTHONPATH": f"..:.:{env.get('PYTHONPATH', '')}",
+            "TEST_DIR": str(tests_dir),
+            "OUTPUT_DIR": str(output_dir),
+            "FORCE_RUN": "1",
+            "UNDER_TESTING_VM": "1",
+            ## OLD: "CLEAN_OUTPUT": "1",
+            "BASH_EVAL": "1",
+            "DEBUG_LEVEL": "0",
+        })
+        # note: bypasses gh.subprocess_run as that ignores cwd and env
+        ## TODO1: use gh.subprocess_run after fixing glue_helpers.py
+        ## TODO2: create helper to reduce rampant redundancy with test_direct_batspp_temp_suite_macro_micro_differ and the other method recently added
+        script_path = system.real_path(THE_MODULE.__file__)
+        result = subprocess.run(
+            ["python3", script_path, *report_options, "--all", "--batspp-files", "--force"],
+            cwd=gh.dirname(script_path),
+            env=env,
+            text=True,
+            capture_output=True,
+            check=False)
+        output = result.stdout + "\n" + result.stderr
+        assert "no kcov report" not in output, output
+        assert (output_dir / "kcov-output" / "temp-kcov" / "index.html").exists(), output
+        assert len(run_log.read_text(encoding="utf-8").splitlines()) == expected_runs, output
+
+    @pytest.mark.xfail
+    @pytest.mark.skipif(not shutil.which("kcov"), reason="kcov not installed")
+    def test_kcov_with_text_report(self):
+        """Make sure kcov uses the script generated for text report"""
+        debug.trace(4, f"TestBatsppReport.test_kcov_with_text_report(); self={self}")
+        # note: evaluated once for text report and once under kcov
+        self.check_kcov_run(["--txt", "--kcov"], expected_runs=2)
+
+    @pytest.mark.xfail
+    @pytest.mark.skipif(not shutil.which("kcov"), reason="kcov not installed")
+    def test_kcov_without_text_report(self):
+        """Make sure test only evaluated under kcov when no text report"""
+        debug.trace(4, f"TestBatsppReport.test_kcov_without_text_report(); self={self}")
+        self.check_kcov_run(["--kcov"], expected_runs=1)
+
+@pytest.mark.xfail
+def test_run_kcov_missing_report_warning(tmp_path, capsys):
+    """Make sure command output shown if kcov produces no report"""
+    assert THE_MODULE.run_kcov("echo bad input", report_dir=str(tmp_path))
+    output = capsys.readouterr().out
+    assert "no kcov report" in output
+    assert "bad input" in output
+
 def test_round3_precision():
     """Round helper should keep three decimal digits"""
     assert THE_MODULE.round3(1/3) == "0.333"
