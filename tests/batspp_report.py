@@ -17,6 +17,7 @@
 #   as if the current directory changes (e.g., in summary_stats.bash).
 # - Use `jupyter console` to invoke a CLI verson of Jupyter (i.e., not ipython).
 #
+## UPDATE 2026-12-29: runs kcov over script from text report and warns if no kcov report (facilitated by Claude Code using Opus 5.6)
 ## UPDATE 2026-12-25: processes test files in sorted order
 ## UPDATE 2026-12-19: fix repo-root execution paths (facilitated by Antigravity using Gemini 4 Hydrogen)
 ## UPDATE 2026-12-18: allows for running from repo dir
@@ -229,15 +230,22 @@ def run_cmd_trapped(command, timeout=None, use_stdin=None, label="command"):
     return (completed, output)
 
 
-def run_kcov(command, timeout=None):
+## OLD: def run_kcov(command, timeout=None):
+def run_kcov(command, timeout=None, report_dir=None):
     """Run kcov COMMAND with empty stdin, giving up after TIMEOUT seconds (KCOV_TIMEOUT by default).
     Returns True unless the command timed out.
+    Note: If REPORT_DIR given, warns with kcov output when no report produced there.
     """
     ## NOTE: This addresses kcov never returning for git-aliases-tests-3 under Github Actions
     ## (see weekly-test-dashboard.yml runs from Nov 2026).
     if timeout is None:
         timeout = KCOV_TIMEOUT
-    (completed, _output) = run_cmd_trapped(command, timeout=timeout, label="kcov")
+    ## OLD: (completed, _output) = run_cmd_trapped(command, timeout=timeout, label="kcov")
+    (completed, output) = run_cmd_trapped(command, timeout=timeout, label="kcov")
+    # Make sure problems like missing input are not silently ignored
+    if completed and report_dir and not system.file_exists(gh.form_path(report_dir, "index.html")):
+        print(f"Warning: no kcov report under {report_dir}; kcov output:")
+        print(gh.indent_lines(output) if output.strip() else "    n/a")
     return completed
 
 
@@ -429,7 +437,8 @@ def main():
             eval_log = output_file + ".eval.log"
             lenient_eval = (not STRICT_EVAL)
             ## OLD: run_output = gh.run(f"MATCH_SENTINELS=1 PARA_BLOCKS=1 BASH_EVAL={BASH_EVAL} COPY_DIR=1 KEEP_OUTER_QUOTES=1 GLOBAL_TEST_DIR={BASH_EVAL} FORCE_RUN={FORCE_OPTION} EVAL_LOG={eval_log} NORMALIZE_WHITESPACE={lenient_eval} STRIP_COMMENTS={lenient_eval} IGNORE_ALL_COMMENTS=1 IGNORE_SETUP_OUTPUT=1 CONSOLE_TRACING=0 python3 {parent_dir}/simple_batspp.py {input_file} --output {output_file} {source_spec} > {real_output_file} 2> {log_file}")
-            spec_env = "" if not skip_run else "SKIP_RUN=1"
+            ## BAD: spec_env = "" if not skip_run else "SKIP_RUN=1"
+            spec_env = "" if not skip_run else "SKIP_BATS=1"
             run_output = gh.run(f"MATCH_SENTINELS=1 PARA_BLOCKS=1 BASH_EVAL={BASH_EVAL} COPY_DIR=1 KEEP_OUTER_QUOTES=1 GLOBAL_TEST_DIR={BASH_EVAL} FORCE_RUN={FORCE_OPTION} EVAL_LOG={eval_log} NORMALIZE_WHITESPACE={lenient_eval} STRIP_COMMENTS={lenient_eval} IGNORE_ALL_COMMENTS=1 IGNORE_SETUP_OUTPUT=1 CONSOLE_TRACING=0 {spec_env} {env_opts} python3 {parent_dir}/simple_batspp.py {input_file} --output {output_file} {source_spec} > {real_output_file} 2> {log_file}")
         else:
             skip_spec = "" if not skip_run else "--skip_run"
@@ -674,8 +683,15 @@ def main():
                 bats_program = "bats"
                 if USE_SIMPLE_BATSPP and BASH_EVAL:
                     bats_program = ""
-                if not TXT_OPTION:
-                    run_batspp(batsppfile_path, f"{BATS_STORE}/{bats_from_batspp}", skip_run=True)
+                ## BAD:
+                ## if not TXT_OPTION:
+                ##     run_batspp(batsppfile_path, f"{BATS_STORE}/{bats_from_batspp}", skip_run=True)
+                # Use script from text report if available; otherwise, generate without running
+                kcov_script = f"{BATS_STORE}/{bats_from_batspp}"
+                if TXT_OPTION:
+                    kcov_script = output_from_batspp_path
+                else:
+                    run_batspp(batsppfile_path, kcov_script, skip_run=True)
 
                 ## NOTE: Following was a duplicate run
                 ## BAD: gh.run(f"kcov --bash-method=DEBUG {KCOV_STORE}/{test_extensionless} {bats_program} {BATS_STORE}/{bats_from_batspp}")
@@ -691,7 +707,10 @@ def main():
                 ## BAD: gh.run(f"kcov {misc_args} {KCOV_STORE}/{test_extensionless} {bats_program} {BATS_STORE}/{bats_from_batspp}")
                 ## NOTE: The plain run led to hangups under Github Actions (e.g., kcov never returning for
                 ## git-aliases-tests-3), so now run with empty stdin and a timeout (see KCOV_TIMEOUT).
-                run_kcov(f"kcov {misc_args} {KCOV_STORE}/{test_extensionless} {bats_program} {BATS_STORE}/{bats_from_batspp}")
+                ## BAD: run_kcov(f"kcov {misc_args} {KCOV_STORE}/{test_extensionless} {bats_program} {BATS_STORE}/{bats_from_batspp}")
+                kcov_report_dir = f"{KCOV_STORE}/{test_extensionless}"
+                run_kcov(f"kcov {misc_args} {kcov_report_dir} {bats_program} {kcov_script}",
+                         report_dir=kcov_report_dir)
 
         batspp_count = i - 1 
 
