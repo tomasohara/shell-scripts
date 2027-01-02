@@ -1702,6 +1702,7 @@ function backup-file () { local file="${1:-}"; if [ -e "$file" ]; then dobackup.
 # default_assignment(value1, value2): return VALUE1 if defined else VALUE2
 # TODO: echo $([ ${1:-} ] && echo ${1:-} || echo ${2:-})
 # See https://unix.stackexchange.com/questions/126706/bashs-conditional-operator-and-assignment.
+# note: equivalent to local _var1=value1; echo "${_var1:-value2}"
 function default_assignment {
     local result="${1:-}"
     if [ "$result" = "" ]; then result="${2:-}"; fi
@@ -1714,7 +1715,8 @@ function default_assignment {
 function usage {
     ## TODO: output_file=(("${1:-}"||"usage.list"));
     local output_file
-    output_file=$(default_assignment "${1:-}" "usage.list")
+    ## OLD: output_file=$(default_assignment "${1:-}" "usage.list")
+    output_file="${1:-usage.list}"
     rename-with-file-date "$output_file";
     $NICE du --block-size=1K --one-file-system 2>&1 | $NICE sort -rn | apply-usage-numeric-suffixes > "$output_file" 2>&1;
     $PAGER "$output_file";
@@ -1733,7 +1735,8 @@ function usage-alt {
 ## BAD:function byte-usage () { output_file="usage.bytes.list"; backup-file $output_file; $NICE du --bytes --one-file-system 2>&1 | $NICE sort -rn | apply-usage-numeric-suffixes >| $output_file 2>&1; $PAGER $output_file; }
 function byte-usage () {
     local output_file
-    output_file=$(default_assignment "${1:-}" "usage.bytes.list")
+    ## OLD: output_file=$(default_assignment "${1:-}" "usage.bytes.list")
+    output_file="${1:-usage.bytes.list}"
     rename-with-file-date "$output_file";
     $NICE du --bytes --one-file-system 2>&1 | $NICE sort -rn | apply-numeric-suffixes 1 > "$output_file" 2>&1;
     $PAGER "$output_file";
